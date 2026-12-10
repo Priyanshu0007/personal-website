@@ -1,4 +1,4 @@
-name: Automated Unit & E2E Testing Pipeline
+name: Automated Unit, Integration & E2E Testing Pipeline
 
 on:
   push:
@@ -29,6 +29,9 @@ jobs:
 
       - name: Run Vitest Unit Tests
         run: npm run test:unit
+
+      - name: Run Vitest Integration Tests
+        run: npm run test:integration
 
       - name: Install Playwright Browsers
         run: npx playwright install --with-deps chromium
