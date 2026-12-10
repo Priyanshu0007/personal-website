@@ -23,7 +23,7 @@ const DOM_SETUP = [...NODE_SETUP, "./tests/setup/dom.setup.ts"];
 export default defineConfig({
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./"),
+      "@": path.resolve(import.meta.dirname, "./"),
     },
   },
   oxc: {

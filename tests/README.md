@@ -77,7 +77,7 @@ Anything that renders JSX is written as `.tsx` and gets jsdom plus the DOM setup
 - Query the way a user would: `getByRole`, then `getByLabelText`, then `getByText`. Use `data-*` or class selectors only for purely visual state.
 - Interact with `userEvent` through `renderWithUser()`, not `fireEvent`.
 - `clearMocks`, `restoreMocks`, `unstubEnvs` and `unstubGlobals` are on globally. Every test starts clean, so don't reset mocks by hand.
-- Fake env vars live in `vitest.config.ts → test.env`. No test talks to Neon, Resend or Firebase.
+- Fake env vars live in `vitest.config.mts → test.env`. No test talks to Neon, Resend or Firebase.
 - `utils/envConfig.ts` reads the environment once, at import time. To change env for a module under test, use `vi.stubEnv` together with `vi.resetModules()` and a dynamic `import()`, or put the `vi.stubEnv` calls inside `vi.hoisted()`.
 
 ## Mocks (`tests/mocks/`)

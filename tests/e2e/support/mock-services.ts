@@ -138,8 +138,7 @@ export async function startMockServices(port: number) {
     switch (route) {
       case "POST /sql": {
         const body = (await readBody(req)) as
-          | NeonQuery
-          | { queries: NeonQuery[] };
+          NeonQuery | { queries: NeonQuery[] };
         try {
           if ("queries" in body) {
             const results = await pg.transaction(async (tx) => {

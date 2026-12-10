@@ -42,8 +42,7 @@ type ChainMethod = (typeof CHAIN_METHODS)[number];
 export type QueryChain = { [K in ChainMethod]: Mock } & PromiseLike<unknown>;
 
 type QueuedResult =
-  | { kind: "value"; value: unknown }
-  | { kind: "error"; error: unknown };
+  { kind: "value"; value: unknown } | { kind: "error"; error: unknown };
 
 function createQueryChain(result: QueuedResult): QueryChain {
   const chain = {} as QueryChain;
