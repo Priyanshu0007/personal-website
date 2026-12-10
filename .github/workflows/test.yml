@@ -9,7 +9,9 @@ on:
 jobs:
   test:
     timeout-minutes: 25
-    runs-on: ubuntu-latest
+    # Pinned: Playwright 1.62's --with-deps install fails on Ubuntu 26.04
+    # (ubuntu-latest), which dropped some of the font packages it installs.
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout repository
