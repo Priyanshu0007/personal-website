@@ -101,7 +101,7 @@ A personal portfolio/developer website built with **Next.js 16.3** (App Router),
 │   ├── helpers/            # render, HTTP, FormData, Next errors, in-memory test DB
 │   ├── unit/               # Mirrors the source tree (actions/, app/, components/, lib/, utils/)
 │   ├── integration/        # By capability: actions, api, auth, lib, pages, seo, flows
-│   └── e2e/                # Playwright specs (never loaded by Vitest)
+│   └── e2e/                # Playwright: specs/, fixtures/, pages/, support/ (never loaded by Vitest)
 ├── drizzle.config.ts       # Drizzle Kit configuration
 ├── vitest.config.ts        # Vitest projects (unit/integration × node/dom), env, coverage
 ├── playwright.config.ts    # Playwright E2E config (testDir: tests/e2e)
@@ -216,6 +216,16 @@ Full guide: `tests/README.md`. Key rules:
 - **`notFound()` / `redirect()`** are the real Next implementations; assert with `isNotFoundError` / `isRedirectTo` from `tests/helpers/next-errors.ts`.
 - **Mocks reset automatically** (`clearMocks`, `restoreMocks`, `unstubEnvs`, `unstubGlobals`) — don't reset by hand.
 - `envConfig` reads env at import time: use `vi.stubEnv` + `vi.resetModules()` + dynamic `import()`, or `vi.stubEnv` inside `vi.hoisted()`.
+- **E2E** (full guide: `tests/e2e/README.md`):
+  - It runs `next build` into `.next/e2e` + `next start` on port 3100, with mock services on port 4010 (a PGlite-backed Neon HTTP endpoint and a fake Resend). It never reads `.env`.
+  - `E2E_SKIP_BUILD=1` reuses the last build.
+  - Import `test`/`expect` from `@/tests/e2e/fixtures/test`, not `@playwright/test`. External requests are blocked and uncaught page errors fail the test.
+  - Assert against `tests/e2e/support/seed.ts`, not hard-coded copy. When you change the seed or app code, rebuild.
+  - Tests share one database and run in parallel:
+    - Create content with `uniqueId()` and delete it through the admin UI.
+    - Never assert on totals.
+    - Give every login test its own `LOGIN_ADMINS[n]`.
+  - Write known app bugs as `test.fail()` + a `known-bug` annotation; remove it once the bug is fixed.
 - Test files are type-checked by `tsc` and `next build` — the strict TypeScript rules apply to them too. `_`-prefixed unused params are allowed in `tests/`.
 
 ---
@@ -266,7 +276,9 @@ Full guide: `tests/README.md`. Key rules:
 | `npm run test:integration` | Run integration tests only                 |
 | `npm run test:watch`       | Vitest watch mode                          |
 | `npm run test:coverage`    | Run Vitest with v8 coverage (`./coverage`) |
-| `npm run test:e2e`         | Run Playwright E2E tests                   |
+| `npm run test:e2e`         | Build + run Playwright E2E tests           |
+| `npm run test:e2e:ui`      | Playwright UI mode                         |
+| `npm run test:e2e:report`  | Open the last Playwright HTML report       |
 
 ---
 

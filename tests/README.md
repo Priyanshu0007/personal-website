@@ -16,7 +16,7 @@ npm run test:unit         # unit only
 npm run test:integration  # integration only
 npm run test:watch        # watch mode
 npm run test:coverage     # v8 coverage → ./coverage
-npm run test:e2e          # Playwright (separate, needs a running app)
+npm run test:e2e          # Playwright (builds and starts the app itself; see tests/e2e/README.md)
 
 # Narrow it down
 npx vitest run tests/unit/components/ui/ProjectCard.test.tsx
@@ -115,4 +115,4 @@ Anything that renders JSX is written as `.tsx` and gets jsdom plus the DOM setup
 
 ## E2E
 
-`tests/e2e/` belongs to Playwright (`playwright.config.ts → testDir`). Vitest never loads it. Add specs there as `*.spec.ts` and run them with `npm run test:e2e`.
+`tests/e2e/` belongs to Playwright. Vitest never loads it. The suite runs a production build against local fakes for Neon, Resend, Clarity and the CDNs. Its architecture, fixtures and rules are in [`tests/e2e/README.md`](e2e/README.md).
