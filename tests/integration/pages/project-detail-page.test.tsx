@@ -1,0 +1,215 @@
+/**
+ * Integration: /projects/[slug] rendered from a real in-memory Postgres,
+ * including metadata, static params, prev/next navigation and the
+ * lazily-loaded media gallery.
+ */
+import { describe, it, expect, vi, beforeAll } from "vitest";
+import { screen, within } from "@testing-library/react";
+import ProjectDetailPage, {
+  generateMetadata,
+  generateStaticParams,
+  revalidate,
+} from "@/app/projects/[slug]/page";
+import { getTestDb, seedProjects, type TestDb } from "@/tests/helpers/test-db";
+import { renderServerComponent } from "@/tests/helpers/render";
+import { isNotFoundError } from "@/tests/helpers/next-errors";
+import { buildProject } from "@/tests/fixtures/projects";
+
+vi.mock("@/db", () =>
+  import("@/tests/helpers/test-db").then((m) => m.mockDbModule())
+);
+vi.mock("@/lib/analytics", () => import("@/tests/mocks/analytics"));
+
+const params = (slug: string) => ({ params: Promise.resolve({ slug }) });
+
+const PROJECTS = [
+  buildProject({
+    slug: "first",
+    title: "First Project",
+    category: "react-js",
+  }),
+  buildProject({
+    slug: "weather",
+    title: "Weather Now",
+    category: "next-js",
+    description: "Hyper-local forecasts.",
+    longDescription: "Paragraph one.\n\nParagraph two.",
+    techStack: ["Next.js", "SWR", "Mapbox", "Vercel"],
+    highlights: ["Lighthouse 100", "Offline mode"],
+    images: [
+      "https://cdn.jsdelivr.net/w1.png",
+      "https://cdn.jsdelivr.net/w2.png",
+    ],
+    liveUrl: "https://weather.example.com",
+    githubUrl: "https://github.com/test/weather",
+    isFavorite: true,
+  }),
+  buildProject({
+    slug: "no-links",
+    title: "No Links",
+    category: "other",
+    liveUrl: null,
+    githubUrl: null,
+    highlights: [],
+    images: [],
+  }),
+  buildProject({ slug: "draft", title: "Draft", hide: true }),
+];
+
+let testDb: TestDb;
+
+beforeAll(async () => {
+  testDb = await getTestDb();
+  await testDb.reset();
+  await seedProjects(testDb.db, PROJECTS);
+});
+
+describe("/projects/[slug]", () => {
+  it("revalidates hourly (ISR)", () => {
+    expect(revalidate).toBe(3600);
+  });
+
+  describe("generateStaticParams", () => {
+    it("pre-renders every visible project", async () => {
+      const slugs = (await generateStaticParams()).map((p) => p.slug).sort();
+      expect(slugs).toEqual(["first", "no-links", "weather"]);
+    });
+  });
+
+  describe("generateMetadata", () => {
+    it("describes the project with its top 3 technologies", async () => {
+      const meta = await generateMetadata(params("weather"));
+      expect(meta.title).toBe("Weather Now");
+      expect(meta.description).toBe(
+        "Hyper-local forecasts. Built by Priyanshu Gupta with Next.js, SWR, Mapbox."
+      );
+      expect(meta.keywords).toEqual(
+        expect.arrayContaining(["Weather Now", "Vercel"])
+      );
+      expect(meta.alternates?.canonical).toBe("/projects/weather");
+      expect(meta.openGraph).toMatchObject({
+        type: "article",
+        images: ["https://cdn.jsdelivr.net/w1.png"],
+      });
+    });
+
+    it("omits OG images when the project has no screenshots", async () => {
+      const meta = await generateMetadata(params("no-links"));
+      expect(meta.openGraph).toMatchObject({ images: [] });
+    });
+
+    it.each(["missing", "draft"])(
+      "returns 'Project Not Found' for %s",
+      async (slug) => {
+        await expect(generateMetadata(params(slug))).resolves.toEqual({
+          title: "Project Not Found",
+        });
+      }
+    );
+  });
+
+  describe("page", () => {
+    it("renders the title, description and paragraphs of the long description", async () => {
+      await renderServerComponent(ProjectDetailPage(params("weather")));
+
+      expect(
+        screen.getByRole("heading", { level: 1, name: "Weather Now" })
+      ).toBeInTheDocument();
+      expect(
+        screen.getAllByText("Hyper-local forecasts.").length
+      ).toBeGreaterThan(0);
+      expect(screen.getByText("Paragraph one.")).toBeInTheDocument();
+      expect(screen.getByText("Paragraph two.")).toBeInTheDocument();
+    });
+
+    it("links to the live demo and source code", async () => {
+      await renderServerComponent(ProjectDetailPage(params("weather")));
+
+      for (const link of screen.getAllByRole("link", {
+        name: "View live demo of Weather Now",
+      })) {
+        expect(link).toHaveAttribute("href", "https://weather.example.com");
+        expect(link).toHaveAttribute("target", "_blank");
+      }
+      for (const link of screen.getAllByRole("link", {
+        name: "View source code of Weather Now on GitHub",
+      })) {
+        expect(link).toHaveAttribute("href", "https://github.com/test/weather");
+      }
+    });
+
+    it("hides demo/source links when the project has none", async () => {
+      await renderServerComponent(ProjectDetailPage(params("no-links")));
+      expect(
+        screen.queryByRole("link", { name: /View live demo/ })
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("link", { name: /View source code/ })
+      ).not.toBeInTheDocument();
+    });
+
+    it("lists highlights and the full tech stack", async () => {
+      await renderServerComponent(ProjectDetailPage(params("weather")));
+      expect(screen.getByText("Lighthouse 100")).toBeInTheDocument();
+      expect(screen.getByText("Offline mode")).toBeInTheDocument();
+      for (const tech of ["Next.js", "SWR", "Mapbox", "Vercel"]) {
+        expect(screen.getAllByText(tech).length).toBeGreaterThan(0);
+      }
+    });
+
+    it("lazily loads the media gallery with every screenshot", async () => {
+      await renderServerComponent(ProjectDetailPage(params("weather")));
+      expect(
+        await screen.findByRole("img", { name: "Weather Now screenshot 1" })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("img", { name: "Weather Now screenshot 2" })
+      ).toBeInTheDocument();
+    });
+
+    it("links to the previous and next visible projects", async () => {
+      await renderServerComponent(ProjectDetailPage(params("weather")));
+
+      const prev = document.getElementById("project-prev");
+      const next = document.getElementById("project-next");
+      expect(prev).toHaveAttribute("href", "/projects/first");
+      expect(
+        within(prev as HTMLElement).getByText("First Project")
+      ).toBeInTheDocument();
+      expect(next).toHaveAttribute("href", "/projects/no-links");
+    });
+
+    it("has no 'previous' link on the first project", async () => {
+      await renderServerComponent(ProjectDetailPage(params("first")));
+      expect(document.getElementById("project-prev")).toBeNull();
+      expect(document.getElementById("project-next")).toHaveAttribute(
+        "href",
+        "/projects/weather"
+      );
+    });
+
+    it("has no 'next' link on the last project and never links to drafts", async () => {
+      await renderServerComponent(ProjectDetailPage(params("no-links")));
+      expect(document.getElementById("project-next")).toBeNull();
+      expect(screen.queryByText("Draft")).not.toBeInTheDocument();
+    });
+
+    it("embeds a 3-level BreadcrumbList", async () => {
+      await renderServerComponent(ProjectDetailPage(params("weather")));
+      const breadcrumb = Array.from(
+        document.querySelectorAll('script[type="application/ld+json"]')
+      )
+        .map((s) => JSON.parse(s.textContent ?? "{}"))
+        .find((b) => b["@type"] === "BreadcrumbList");
+      expect(
+        breadcrumb?.itemListElement.map((i: { name: string }) => i.name)
+      ).toEqual(["Home", "Projects", "Weather Now"]);
+    });
+
+    it.each(["missing", "draft"])("404s for %s", async (slug) => {
+      await expect(ProjectDetailPage(params(slug))).rejects.toSatisfy(
+        isNotFoundError
+      );
+    });
+  });
+});
