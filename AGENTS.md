@@ -18,25 +18,28 @@ A personal portfolio/developer website built with **Next.js 16.3** (App Router),
 
 ## Technology Stack
 
-| Layer           | Technology                                     |
-| --------------- | ---------------------------------------------- |
-| Framework       | Next.js 16.3 (App Router)                      |
-| UI Library      | React 19                                       |
-| Language        | TypeScript 5 (strict mode)                     |
-| Styling         | Tailwind CSS 4 via `@tailwindcss/postcss`      |
-| Animations      | Framer Motion 12                               |
-| Database        | Neon PostgreSQL (serverless) via `drizzle-orm` |
-| Auth            | NextAuth v4 (OTP-based email login)            |
-| PDF Viewer      | `@embedpdf` (core, engines, plugins)           |
-| Email           | Resend SDK                                     |
-| Validation      | Zod 4                                          |
-| Icons           | Lucide React                                   |
-| Analytics       | Firebase Analytics + Microsoft Clarity         |
-| Theme           | `next-themes` (light/dark, class-based)        |
-| Fonts           | Bricolage Grotesque (headings), DM Sans (body) |
-| Package Manager | npm (with bun.lock also present)               |
-| Linting         | ESLint 9 (flat config) + `eslint-config-next`  |
-| Formatting      | Prettier 3 + `prettier-plugin-tailwindcss`     |
+| Layer            | Technology                                     |
+| ---------------- | ---------------------------------------------- |
+| Framework        | Next.js 16.3 (App Router)                      |
+| UI Library       | React 19                                       |
+| Language         | TypeScript 5 (strict mode)                     |
+| Styling          | Tailwind CSS 4 via `@tailwindcss/postcss`      |
+| Animations       | Framer Motion 12                               |
+| Database         | Neon PostgreSQL (serverless) via `drizzle-orm` |
+| Auth             | NextAuth v4 (OTP-based email login)            |
+| PDF Viewer       | `@embedpdf` (core, engines, plugins)           |
+| Email            | Resend SDK                                     |
+| Validation       | Zod 4                                          |
+| Icons            | Lucide React                                   |
+| Analytics        | Firebase Analytics + Microsoft Clarity         |
+| Theme            | `next-themes` (light/dark, class-based)        |
+| Fonts            | Bricolage Grotesque (headings), DM Sans (body) |
+| Package Manager  | npm (with bun.lock also present)               |
+| Linting          | ESLint 9 (flat config) + `eslint-config-next`  |
+| Formatting       | Prettier 3 + `prettier-plugin-tailwindcss`     |
+| Unit/Integration | Vitest 4 + React Testing Library + jsdom       |
+| Test Database    | PGlite (in-memory Postgres) for integration    |
+| E2E              | Playwright (`tests/e2e/`)                      |
 
 ---
 
@@ -91,7 +94,17 @@ A personal portfolio/developer website built with **Next.js 16.3** (App Router),
 │   ├── envConfig.ts        # Centralized environment variable access
 │   └── formatters.ts       # URL cleaning utilities
 ├── public/                 # Static assets (SVGs, custom cursors, service worker)
+├── tests/                  # All tests — see tests/README.md
+│   ├── setup/              # Global + DOM setup files (run before every test file)
+│   ├── mocks/              # Reusable test doubles (next/*, db, resend, firebase, analytics)
+│   ├── fixtures/           # Data builders (buildProject, buildBlog) + canonical catalogs
+│   ├── helpers/            # render, HTTP, FormData, Next errors, in-memory test DB
+│   ├── unit/               # Mirrors the source tree (actions/, app/, components/, lib/, utils/)
+│   ├── integration/        # By capability: actions, api, auth, lib, pages, seo, flows
+│   └── e2e/                # Playwright: specs/, fixtures/, pages/, support/ (never loaded by Vitest)
 ├── drizzle.config.ts       # Drizzle Kit configuration
+├── vitest.config.ts        # Vitest projects (unit/integration × node/dom), env, coverage
+├── playwright.config.ts    # Playwright E2E config (testDir: tests/e2e)
 ├── proxy.ts                # NextAuth route protection for /admin
 └── next.config.ts          # Next.js config (image remote patterns)
 ```
@@ -187,6 +200,34 @@ A personal portfolio/developer website built with **Next.js 16.3** (App Router),
 - Individual route segments (e.g., `blogs/`, `projects/`) have their own `error.tsx` and `loading.tsx`.
 - Always provide `loading.tsx` skeletons for new route segments that fetch data.
 
+### 12. Testing
+
+Full guide: `tests/README.md`. Key rules:
+
+- **Layers**: `tests/unit/` (one module, collaborators mocked), `tests/integration/` (real modules together: UI → Server Action → Zod → Drizzle → real Postgres), `tests/e2e/` (Playwright only).
+- **Placement**: unit tests mirror the source path — `components/ui/Foo.tsx` → `tests/unit/components/ui/Foo.test.tsx`. Integration tests go in the capability folder (`actions/`, `api/`, `auth/`, `lib/`, `pages/`, `seo/`, `flows/`).
+- **Environment by extension**: `*.test.ts` runs in `node` (server code), `*.test.tsx` runs in `jsdom` (anything rendering JSX). Projects: `unit:node`, `unit:dom`, `integration:node`, `integration:dom`.
+- **Never hit real services**: fake env vars live in `vitest.config.ts → test.env`. Mock Resend/Firebase/Clarity with the doubles in `tests/mocks/`.
+- **Database**:
+  - Unit tests mock `@/db` with `dbMock` from `tests/mocks/db.ts` (`queueResult`, `lastChain`).
+  - Integration tests swap in PGlite: `vi.mock("@/db", () => import("@/tests/helpers/test-db").then((m) => m.mockDbModule()))`, then `getTestDb()` in `beforeAll` and `reset()` in `beforeEach`. The schema is generated from `db/schema.ts` automatically.
+- **Components**: use `renderWithUser()` from `tests/helpers/render.tsx` and `userEvent` (not `fireEvent`). Query by role → label → text.
+- **Server Components**: `await renderServerComponent(Page(props))`; for pages with nested async components inside `<Suspense>`, use `await prerenderToDocument(await Page())`.
+- **`notFound()` / `redirect()`** are the real Next implementations; assert with `isNotFoundError` / `isRedirectTo` from `tests/helpers/next-errors.ts`.
+- **Mocks reset automatically** (`clearMocks`, `restoreMocks`, `unstubEnvs`, `unstubGlobals`) — don't reset by hand.
+- `envConfig` reads env at import time: use `vi.stubEnv` + `vi.resetModules()` + dynamic `import()`, or `vi.stubEnv` inside `vi.hoisted()`.
+- **E2E** (full guide: `tests/e2e/README.md`):
+  - It runs `next build` into `.next/e2e` + `next start` on port 3100, with mock services on port 4010 (a PGlite-backed Neon HTTP endpoint and a fake Resend). It never reads `.env`.
+  - `E2E_SKIP_BUILD=1` reuses the last build.
+  - Import `test`/`expect` from `@/tests/e2e/fixtures/test`, not `@playwright/test`. External requests are blocked and uncaught page errors fail the test.
+  - Assert against `tests/e2e/support/seed.ts`, not hard-coded copy. When you change the seed or app code, rebuild.
+  - Tests share one database and run in parallel:
+    - Create content with `uniqueId()` and delete it through the admin UI.
+    - Never assert on totals.
+    - Give every login test its own `LOGIN_ADMINS[n]`.
+  - Write known app bugs as `test.fail()` + a `known-bug` annotation; remove it once the bug is fixed.
+- Test files are type-checked by `tsc` and `next build` — the strict TypeScript rules apply to them too. `_`-prefixed unused params are allowed in `tests/`.
+
 ---
 
 ## Code Style & Formatting
@@ -220,16 +261,24 @@ A personal portfolio/developer website built with **Next.js 16.3** (App Router),
 
 ## Commands Reference
 
-| Command             | Purpose                        |
-| ------------------- | ------------------------------ |
-| `npm run dev`       | Start development server       |
-| `npm run build`     | Production build               |
-| `npm run start`     | Start production server        |
-| `npm run lint`      | Run ESLint                     |
-| `npm run format`    | Run Prettier on all files      |
-| `npm run db:push`   | Push Drizzle schema to Neon DB |
-| `npm run db:studio` | Open Drizzle Studio (DB GUI)   |
-| `npm run analyze`   | Build with bundle analyzer     |
+| Command                    | Purpose                                    |
+| -------------------------- | ------------------------------------------ |
+| `npm run dev`              | Start development server                   |
+| `npm run build`            | Production build                           |
+| `npm run start`            | Start production server                    |
+| `npm run lint`             | Run ESLint                                 |
+| `npm run format`           | Run Prettier on all files                  |
+| `npm run db:push`          | Push Drizzle schema to Neon DB             |
+| `npm run db:studio`        | Open Drizzle Studio (DB GUI)               |
+| `npm run analyze`          | Build with bundle analyzer                 |
+| `npm test`                 | Run all Vitest tests (unit + integration)  |
+| `npm run test:unit`        | Run unit tests only                        |
+| `npm run test:integration` | Run integration tests only                 |
+| `npm run test:watch`       | Vitest watch mode                          |
+| `npm run test:coverage`    | Run Vitest with v8 coverage (`./coverage`) |
+| `npm run test:e2e`         | Build + run Playwright E2E tests           |
+| `npm run test:e2e:ui`      | Playwright UI mode                         |
+| `npm run test:e2e:report`  | Open the last Playwright HTML report       |
 
 ---
 
@@ -263,6 +312,7 @@ All env vars are accessed via `utils/envConfig.ts`. See `.env.example` for the f
 - Export `metadata` from every page for SEO.
 - Use `cleanUrl()`/`cleanUrls()` when processing user-submitted URLs.
 - Test with `npm run build` — it must pass without errors.
+- Run `npm test` (and `npx tsc --noEmit`) — all tests must pass; add or update tests alongside every change.
 - Run `npm run lint` and `npm run format` before finalizing changes.
 
 ### ❌ Don't
@@ -278,6 +328,8 @@ All env vars are accessed via `utils/envConfig.ts`. See `.env.example` for the f
 - Don't use `useEffect` for data fetching — use Server Components or Server Actions.
 - Don't commit `.env` files or hardcode secrets.
 - Don't add dependencies without a strong reason — this project keeps deps minimal.
+- Don't let tests call real external services (Neon, Resend, Firebase) — use the doubles in `tests/mocks/` and PGlite.
+- Don't put Playwright specs outside `tests/e2e/` or Vitest tests inside it.
 
 ---
 
@@ -290,3 +342,4 @@ All env vars are accessed via `utils/envConfig.ts`. See `.env.example` for the f
 5. **New API Route**: Create `route.ts` in `app/api/`, handle errors properly, return `NextResponse.json()`.
 6. **New Env Var**: Add to `.env`, `.env.example`, and `utils/envConfig.ts`.
 7. **New Analytics Event**: Add event key to `AnalyticsEvents` in `lib/analytics.ts`, call via `trackUserAction()`.
+8. **Tests for every change**: add a unit test under `tests/unit/` mirroring the source path; add an integration test under `tests/integration/` when the change crosses layers (UI ↔ action ↔ DB). New pages get a test in `tests/integration/pages/`, new actions in `tests/integration/actions/`, new routes in `tests/integration/api/`.

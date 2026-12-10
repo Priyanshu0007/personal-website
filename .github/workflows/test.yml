@@ -1,4 +1,4 @@
-name: Automated Unit & E2E Testing Pipeline
+name: Automated Unit, Integration & E2E Testing Pipeline
 
 on:
   push:
@@ -8,8 +8,10 @@ on:
 
 jobs:
   test:
-    timeout-minutes: 15
-    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # Pinned: Playwright 1.62's --with-deps install fails on Ubuntu 26.04
+    # (ubuntu-latest), which dropped some of the font packages it installs.
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout repository
@@ -18,7 +20,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: "npm"
 
       - name: Install dependencies
@@ -30,8 +32,21 @@ jobs:
       - name: Run Vitest Unit Tests
         run: npm run test:unit
 
+      - name: Run Vitest Integration Tests
+        run: npm run test:integration
+
       - name: Install Playwright Browsers
         run: npx playwright install --with-deps chromium
 
-      - name: Run Playwright E2E Smoke Tests
+      - name: Run Playwright E2E Tests
         run: npm run test:e2e
+
+      - name: Upload Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/e2e/
+          retention-days: 14

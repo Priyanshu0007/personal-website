@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "@/tests/e2e/fixtures/test";
 
 test.describe("Portfolio E2E Smoke Tests", () => {
   test("1. Landing page loads correctly with hero text and navigation", async ({
