@@ -21,7 +21,10 @@ playwright.config.ts → webServer: tsx tests/e2e/support/start-app.ts
        POST /sql              Neon serverless HTTP protocol, backed by PGlite + seed data
        POST /resend/emails    fake Resend; every email is captured
        /__e2e/*               control API for tests (emails, failures, raw SQL)
+       GET /fonts/*.woff2     stand-in font files for the build
   2. next build      into .next/e2e (NEXT_DIST_DIR), so it never clobbers `npm run dev`
+       NEXT_FONT_GOOGLE_MOCKED_RESPONSES=support/google-fonts-mock.cjs
+       next/font/google never calls Google (keeps CI builds offline and stable)
   3. next start      http://localhost:3100
        NODE_OPTIONS=--import support/neon-fetch-shim.mjs
        sends the Neon driver's https://<host>/sql calls to the mock services

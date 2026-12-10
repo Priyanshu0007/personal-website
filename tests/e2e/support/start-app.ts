@@ -46,6 +46,11 @@ const appEnv: NodeJS.ProcessEnv = {
   NODE_ENV: "production",
   NEXT_TELEMETRY_DISABLED: "1",
   NEXT_DIST_DIR: E2E_DIST_DIR,
+  // next/font/google reads these instead of calling Google (see the file).
+  NEXT_FONT_GOOGLE_MOCKED_RESPONSES: resolve(
+    root,
+    "tests/e2e/support/google-fonts-mock.cjs"
+  ),
   NODE_OPTIONS: [process.env.NODE_OPTIONS, `--import=${shim}`]
     .filter(Boolean)
     .join(" "),

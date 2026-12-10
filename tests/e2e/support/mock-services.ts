@@ -11,6 +11,8 @@
  *                                `to` or `replyTo` equals `match`
  *   DELETE /__e2e/email-failures clear injected failures
  *   POST /__e2e/sql          { query, params } – run SQL, returns parsed rows
+ *   GET  /fonts/*.woff2      font files for the build's mocked Google Fonts
+ *                            (see google-fonts-mock.cjs)
  *
  * The Next server reaches `/sql` through `neon-fetch-shim.mjs`, and `/resend`
  * through RESEND_BASE_URL.
@@ -20,6 +22,8 @@ import {
   type IncomingMessage,
   type ServerResponse,
 } from "node:http";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import type { PGlite } from "@electric-sql/pglite";
 import * as schema from "@/db/schema";
 import { createTestDb } from "@/tests/helpers/test-db";
@@ -44,6 +48,14 @@ interface NeonQuery {
   query: string;
   params?: unknown[];
 }
+
+/** Stand-in for every Google font: a small Latin woff2 that ships with Next. */
+const FONT_FILE = readFileSync(
+  resolve(
+    process.cwd(),
+    "node_modules/next/dist/next-devtools/server/font/geist-latin.woff2"
+  )
+);
 
 /** Returns every value exactly as Postgres sends it as text, the way Neon does. */
 const RAW_TEXT = new Proxy({}, { get: () => (value: unknown) => value });
@@ -116,6 +128,12 @@ export async function startMockServices(port: number) {
   async function handle(req: IncomingMessage, res: ServerResponse) {
     const url = new URL(req.url ?? "/", "http://localhost");
     const route = `${req.method} ${url.pathname}`;
+
+    if (req.method === "GET" && /^\/fonts\/[\w-]+\.woff2$/.test(url.pathname)) {
+      res.writeHead(200, { "content-type": "font/woff2" });
+      res.end(FONT_FILE);
+      return;
+    }
 
     switch (route) {
       case "POST /sql": {
