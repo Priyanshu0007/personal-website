@@ -1,7 +1,8 @@
 /**
  * Test double for the client hooks of `next/navigation`.
  *
- * jsdom has no App Router, so `useRouter`, `usePathname` and `useSearchParams`
+ * jsdom has no App Router, so `useRouter`, `usePathname`, `useSearchParams` and
+ * `useSelectedLayoutSegment`
  * read from the in-memory state below. `router.push()` / `router.replace()`
  * update that state, so a component re-rendered after a navigation sees the
  * new URL.
@@ -38,6 +39,10 @@ export const mockRouter = {
 export const useRouter = vi.fn(() => mockRouter);
 export const usePathname = vi.fn(() => currentPathname);
 export const useSearchParams = vi.fn(() => currentSearchParams);
+/** The root layout's child segment: "/projects/x" → "projects", "/" → null. */
+export const useSelectedLayoutSegment = vi.fn(
+  () => currentPathname.split("/")[1] || null
+);
 
 export function setPathname(pathname: string) {
   currentPathname = pathname;

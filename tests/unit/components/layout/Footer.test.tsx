@@ -106,9 +106,35 @@ describe("<Footer />", () => {
     ).toBeInTheDocument();
   });
 
-  it("credits the stack with an accessible emoji", () => {
+  it("credits the stack", () => {
     renderFooter();
-    expect(screen.getByRole("img", { name: "love" })).toBeInTheDocument();
-    expect(screen.getByText(/using Next\.js & React/)).toBeInTheDocument();
+    expect(
+      screen.getByText("Built with Next.js & TypeGPU")
+    ).toBeInTheDocument();
+  });
+
+  it("links every navigation entry it is given", () => {
+    renderWithUser(
+      <Footer
+        name="Test Person"
+        socials={socials}
+        navigation={[{ label: "Writing", href: "/blogs" }]}
+        location="Somewhere"
+      />
+    );
+    const nav = screen.getByRole("navigation", { name: "Footer" });
+    expect(screen.getAllByRole("link", { name: "Writing" })[0]).toHaveAttribute(
+      "href",
+      "/blogs"
+    );
+    expect(nav).toBeInTheDocument();
+    expect(screen.getByText("based in Somewhere")).toBeInTheDocument();
+  });
+
+  it("hides the giant wordmark from assistive tech", () => {
+    renderFooter();
+    const wordmark = document.querySelector(".wordmark");
+    expect(wordmark).toHaveAttribute("aria-hidden", "true");
+    expect(wordmark).toHaveTextContent("test");
   });
 });

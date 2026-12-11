@@ -6,16 +6,13 @@ import { test, expect } from "@/tests/e2e/fixtures/test";
 import type { Page } from "@playwright/test";
 import personal from "@/data/personal.json";
 
-const tabBar = (page: Page) =>
-  page.locator("nav").filter({ has: page.locator("#nav-home-mobile") });
+const tabBar = (page: Page) => page.getByRole("navigation", { name: "Tabs" });
 
-test("shows the mobile chrome instead of the desktop navbar", async ({
-  page,
-}) => {
+test("shows the floating top bar and the bottom tab bar", async ({ page }) => {
   await page.goto("/");
 
-  await expect(page.locator("#nav-logo-desktop")).toBeHidden();
-  await expect(page.locator("#nav-logo-mobile")).toBeVisible();
+  await expect(page.locator("#nav-logo")).toBeVisible();
+  await expect(page.locator("#nav-projects-desktop")).toBeHidden();
   await expect(tabBar(page)).toBeVisible();
   for (const item of personal.navigation) {
     await expect(
@@ -24,12 +21,7 @@ test("shows the mobile chrome instead of the desktop navbar", async ({
   }
 });
 
-// The active tab is drawn with a highlight pill. (Unlike the desktop links,
-// the mobile tabs do not set aria-current.)
-const activePill = (page: Page) =>
-  tabBar(page).locator('[class*="bg-primary/10"]');
-
-test("bottom tabs navigate and highlight the current page", async ({
+test("bottom tabs navigate and slide the pill to the current page", async ({
   page,
 }) => {
   await page.goto("/");
@@ -38,31 +30,33 @@ test("bottom tabs navigate and highlight the current page", async ({
     const tab = page.locator(`#nav-${item.label.toLowerCase()}-mobile`);
     await tab.tap();
     await expect(page).toHaveURL(new RegExp(`${item.href}$`));
-    await expect(activePill(page)).toHaveCount(1);
-    await expect(tab.locator('[class*="bg-primary/10"]')).toHaveCount(1);
+    await expect(tab).toHaveAttribute("aria-current", "page");
+    // Exactly one pill, and it sits inside the current tab.
+    await expect(tabBar(page).locator(".bg-text")).toHaveCount(1);
+    await expect(tab.locator(".bg-text")).toHaveCount(1);
   }
   await page.locator("#nav-home-mobile").tap();
   await expect(page).toHaveURL(/\/$/);
 });
 
-test("the tab bar collapses while scrolling down and expands scrolling up", async ({
+test("tab labels fold away scrolling down and return scrolling up", async ({
   page,
 }) => {
   await page.goto("/");
   const bar = tabBar(page);
-  const width = () => bar.evaluate((el) => el.getBoundingClientRect().width);
-  // Wait for the entrance animation to settle at full width.
-  await expect.poll(width).toBeGreaterThan(300);
+  const label = page.locator("#nav-projects-mobile .tab-label");
+  const height = () => bar.evaluate((el) => el.getBoundingClientRect().height);
+  await expect(bar).not.toHaveAttribute("data-compact");
+  const open = await height();
 
   await page.evaluate(() => window.scrollTo(0, 1500));
-  await expect.poll(width).toBeLessThan(250);
-  // Labels are hidden when collapsed.
-  await expect(
-    page.locator("#nav-projects-mobile").getByText("Projects")
-  ).toBeHidden();
+  await expect(bar).toHaveAttribute("data-compact", "");
+  await expect.poll(height).toBeLessThan(open - 5);
+  await expect(label).toHaveCSS("opacity", "0");
 
   await page.evaluate(() => window.scrollBy(0, -400));
-  await expect.poll(width).toBeGreaterThan(300);
+  await expect(bar).not.toHaveAttribute("data-compact");
+  await expect.poll(height).toBeGreaterThan(open - 1);
 });
 
 test("the page has no horizontal overflow on a phone", async ({ page }) => {

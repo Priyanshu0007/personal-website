@@ -64,7 +64,7 @@ test.describe("404", () => {
     page,
   }) => {
     await page.goto("/nowhere");
-    await expect(page.locator("#nav-logo-desktop")).toBeVisible();
+    await expect(page.locator("#nav-logo")).toBeVisible();
     await expect(page.locator("footer")).toBeAttached();
   });
 });

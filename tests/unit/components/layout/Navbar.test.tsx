@@ -9,8 +9,8 @@ import personal from "@/data/personal.json";
 
 vi.mock("@/lib/analytics", () => import("@/tests/mocks/analytics"));
 vi.mock("@/components/ui/ThemeToggle", () => ({
-  default: ({ className }: { className?: string }) => (
-    <button data-testid="theme-toggle" className={className}>
+  default: ({ className, id }: { className?: string; id?: string }) => (
+    <button data-testid="theme-toggle" id={id} className={className}>
       theme
     </button>
   ),
@@ -27,24 +27,14 @@ const props = {
 };
 
 const renderNavbar = () => renderWithUser(<Navbar {...props} />);
-const desktopMenu = () => screen.getByRole("menubar");
-const desktopHeader = () => document.querySelector("header") as HTMLElement;
+const mainNav = () => screen.getByRole("navigation", { name: "Main" });
 
-/**
- * Framer Motion's useScroll() measures the document's scrolling element.
- * jsdom has no layout, so fake the measurements and fire a scroll event.
- */
+/** Inline links: everything except Home (the mark) and Resume (the CTA). */
+const inline = personal.navigation.filter(
+  (item) => item.href !== "/" && item.label !== "Resume"
+);
+
 function scrollTo(y: number) {
-  const root = document.documentElement;
-  Object.defineProperty(root, "scrollTop", { value: y, configurable: true });
-  Object.defineProperty(root, "scrollHeight", {
-    value: 5000,
-    configurable: true,
-  });
-  Object.defineProperty(root, "clientHeight", {
-    value: 800,
-    configurable: true,
-  });
   Object.defineProperty(window, "scrollY", {
     value: y,
     configurable: true,
@@ -57,198 +47,157 @@ function scrollTo(y: number) {
 
 describe("<Navbar />", () => {
   describe("branding", () => {
-    it("links the logo home on desktop and mobile with the owner's name", () => {
+    it("links the block mark and name home", () => {
       renderNavbar();
-      const logos = screen.getAllByRole("link", {
-        name: `Home - ${personal.name}`,
+      const logo = screen.getByRole("link", {
+        name: `${personal.name} — home`,
       });
-      expect(logos.map((l) => l.id).sort()).toEqual([
-        "nav-logo-desktop",
-        "nav-logo-mobile",
-      ]);
-      for (const logo of logos) expect(logo).toHaveAttribute("href", "/");
+      expect(logo).toHaveAttribute("id", "nav-logo");
+      expect(logo).toHaveAttribute("href", "/");
+      expect(within(logo).getByText(personal.name)).toBeInTheDocument();
+      expect(within(logo).getByText(personal.shortName)).toHaveClass("sr-only");
     });
 
-    it("shows the initials and full name", () => {
-      renderNavbar();
-      expect(
-        screen.getAllByText(personal.shortName).length
-      ).toBeGreaterThanOrEqual(2);
-      expect(screen.getByText(personal.name)).toBeInTheDocument();
+    it("tracks a logo click as Home", async () => {
+      const { user } = renderNavbar();
+      await user.click(document.getElementById("nav-logo") as HTMLElement);
+      expect(trackUserAction).toHaveBeenCalledWith(
+        AnalyticsEvents.NAV_LINK_CLICK,
+        { link_name: "Home", destination: "/", location: "navbar" }
+      );
     });
   });
 
-  describe("desktop navigation", () => {
-    it("renders a menu item per navigation entry, in order", () => {
+  describe("inline links", () => {
+    it("renders every entry except Home and Resume, in order, with stable ids", () => {
       renderNavbar();
-      const items = within(desktopMenu()).getAllByRole("menuitem");
-      expect(items.map((i) => i.textContent)).toEqual(
-        personal.navigation.map((n) => n.label)
+      const links = within(mainNav())
+        .getAllByRole("listitem")
+        .map((li) => within(li).getByRole("link"));
+      expect(links.map((l) => l.textContent)).toEqual(
+        inline.map((n) => n.label)
       );
-      expect(items.map((i) => i.getAttribute("href"))).toEqual(
-        personal.navigation.map((n) => n.href)
-      );
-    });
-
-    it("gives each item a stable id", () => {
-      renderNavbar();
-      for (const item of personal.navigation) {
+      for (const item of inline) {
         expect(
           document.getElementById(`nav-${item.label.toLowerCase()}-desktop`)
-        ).toBeInTheDocument();
+        ).toHaveAttribute("href", item.href);
       }
     });
 
-    it.each(personal.navigation.map((n) => [n.href, n.label]))(
+    it.each(inline.map((n) => [n.href, n.label]))(
       "marks %s (%s) as the current page",
       (href, label) => {
         setPathname(href);
         renderNavbar();
-        const current = within(desktopMenu()).getByRole("menuitem", {
+        const current = within(mainNav()).getByRole("link", {
           current: "page",
         });
         expect(current).toHaveTextContent(label);
-        expect(current).toHaveClass("bg-primary");
-        expect(
-          within(desktopMenu()).getAllByRole("menuitem", { current: false })
-        ).toHaveLength(personal.navigation.length - 1);
       }
     );
 
-    it("marks nothing as current on a page outside the navigation", () => {
+    it("marks a nested route's section as current", () => {
       setPathname("/projects/kanban");
       renderNavbar();
       expect(
-        within(desktopMenu()).queryByRole("menuitem", { current: "page" })
-      ).toBeNull();
+        within(mainNav()).getByRole("link", { current: "page" })
+      ).toHaveTextContent("Projects");
     });
 
-    it("tracks NAV_LINK_CLICK with label and destination", async () => {
+    it("tracks NAV_LINK_CLICK with label, destination and location", async () => {
       const { user } = renderNavbar();
       await user.click(
-        within(desktopMenu()).getByRole("menuitem", { name: "Projects" })
+        document.getElementById("nav-projects-desktop") as HTMLElement
       );
       expect(trackUserAction).toHaveBeenCalledWith(
         AnalyticsEvents.NAV_LINK_CLICK,
-        {
-          link_name: "Projects",
-          destination: "/projects",
-        }
+        { link_name: "Projects", destination: "/projects", location: "navbar" }
       );
     });
 
-    it("prefetches every route", () => {
+    it("offers Resume as the call to action", () => {
       renderNavbar();
-      for (const item of within(desktopMenu()).getAllByRole("menuitem")) {
-        expect(item).toHaveAttribute("data-prefetch", "true");
-      }
+      const resume = document.getElementById("nav-resume-desktop");
+      expect(resume).toHaveAttribute("href", "/resume");
+      expect(resume).toHaveTextContent("Resume");
+    });
+
+    it("renders one theme toggle in the bar", () => {
+      renderNavbar();
+      expect(screen.getAllByTestId("theme-toggle")).toHaveLength(1);
     });
   });
 
-  describe("social links", () => {
-    it("opens GitHub and LinkedIn in a new, safe tab", () => {
+  describe("scroll", () => {
+    it("tucks into a narrower pill once the page scrolls", async () => {
       renderNavbar();
-      const github = within(desktopMenu()).getByRole("link", {
-        name: "Visit GitHub Profile",
-      });
-      const linkedin = within(desktopMenu()).getByRole("link", {
-        name: "Visit LinkedIn Profile",
-      });
-      expect(github).toHaveAttribute("href", personal.socials.github);
-      expect(linkedin).toHaveAttribute("href", personal.socials.linkedin);
-      for (const link of [github, linkedin]) {
-        expect(link).toHaveAttribute("target", "_blank");
-        expect(link).toHaveAttribute("rel", "noopener noreferrer");
-      }
-    });
-
-    it.each([
-      ["Visit GitHub Profile", "github"],
-      ["Visit LinkedIn Profile", "linkedin"],
-    ])("tracks SOCIAL_LINK_CLICK for %s", async (name, platform) => {
-      const { user } = renderNavbar();
-      await user.click(within(desktopMenu()).getByRole("link", { name }));
-      expect(trackUserAction).toHaveBeenCalledWith(
-        AnalyticsEvents.SOCIAL_LINK_CLICK,
-        {
-          platform,
-        }
-      );
-    });
-  });
-
-  describe("theme toggles", () => {
-    it("renders one toggle on desktop and one on mobile", () => {
-      renderNavbar();
-      expect(screen.getAllByTestId("theme-toggle")).toHaveLength(2);
+      expect(mainNav()).toHaveClass("max-w-full");
+      scrollTo(200);
+      await waitFor(() => expect(mainNav()).toHaveClass("max-w-[820px]"));
+      scrollTo(0);
+      await waitFor(() => expect(mainNav()).toHaveClass("max-w-full"));
     });
   });
 
   describe("mobile tab bar", () => {
-    it("renders a tab per navigation entry with stable ids", () => {
+    const tabs = () => screen.getByRole("navigation", { name: "Tabs" });
+
+    it("renders a tab per navigation entry, in order, with stable ids", () => {
       renderNavbar();
+      const links = within(tabs()).getAllByRole("link");
+      expect(links.map((l) => l.textContent)).toEqual(
+        personal.navigation.map((n) => n.label)
+      );
       for (const item of personal.navigation) {
         const tab = document.getElementById(
           `nav-${item.label.toLowerCase()}-mobile`
         );
         expect(tab).toHaveAttribute("href", item.href);
-        expect(tab).toHaveTextContent(item.label);
-        expect(tab?.querySelector("svg")).toBeInTheDocument();
+        expect(tab?.querySelector("svg")).toHaveAttribute(
+          "aria-hidden",
+          "true"
+        );
       }
     });
 
-    it("tracks mobile clicks with is_mobile", async () => {
+    it.each(personal.navigation.map((n) => [n.href, n.label]))(
+      "puts the sliding pill on %s (%s)",
+      (href, label) => {
+        setPathname(href);
+        renderNavbar();
+        const current = within(tabs()).getByRole("link", { current: "page" });
+        expect(current).toHaveTextContent(label);
+        expect(tabs().querySelectorAll(".bg-text")).toHaveLength(1);
+        expect(current.querySelector(".bg-text")).toBeInTheDocument();
+      }
+    );
+
+    it("tracks a tab tap with location tabbar", async () => {
       const { user } = renderNavbar();
-      const tab = document.getElementById("nav-blogs-mobile");
-      if (!tab) throw new Error("tab missing");
-      await user.click(tab);
+      await user.click(
+        document.getElementById("nav-uses-mobile") as HTMLElement
+      );
       expect(trackUserAction).toHaveBeenCalledWith(
         AnalyticsEvents.NAV_LINK_CLICK,
-        {
-          link_name: "Blogs",
-          destination: "/blogs",
-          is_mobile: true,
-        }
+        { link_name: "Uses", destination: "/uses", location: "tabbar" }
       );
     });
 
-    it("falls back to a generic icon for unknown labels", () => {
-      renderWithUser(
-        <Navbar {...props} navigation={[{ label: "Talks", href: "/talks" }]} />
-      );
-      expect(
-        document.getElementById("nav-talks-mobile")?.querySelector("svg")
-      ).toHaveClass("lucide-file-text");
-    });
-
-    it("does not lock page scrolling (the drawer is closed)", () => {
+    it("folds the labels while scrolling down and restores them on the way up", async () => {
       renderNavbar();
-      expect(document.body.style.overflow).toBe("");
-      expect(screen.queryByText("Social Profiles")).not.toBeInTheDocument();
-    });
-  });
-
-  describe("scroll behaviour", () => {
-    it("starts expanded at the top of the page", () => {
-      renderNavbar();
-      expect(desktopHeader()).toHaveClass("top-6");
-      expect(desktopHeader()).not.toHaveClass("top-3");
-    });
-
-    it("shrinks once scrolled past 20px and expands again at the top", async () => {
-      // jsdom has no document.scrollingElement, which Framer needs to attach
-      // its window scroll listener.
-      Object.defineProperty(document, "scrollingElement", {
-        value: document.documentElement,
-        configurable: true,
-      });
-      renderNavbar();
-
+      expect(tabs()).not.toHaveAttribute("data-compact");
       scrollTo(400);
-      await waitFor(() => expect(desktopHeader()).toHaveClass("top-3"));
+      await waitFor(() => expect(tabs()).toHaveAttribute("data-compact"));
+      scrollTo(300);
+      await waitFor(() => expect(tabs()).not.toHaveAttribute("data-compact"));
+    });
 
-      scrollTo(0);
-      await waitFor(() => expect(desktopHeader()).toHaveClass("top-6"));
+    it("always shows the labels near the top", async () => {
+      renderNavbar();
+      scrollTo(400);
+      await waitFor(() => expect(tabs()).toHaveAttribute("data-compact"));
+      scrollTo(20);
+      await waitFor(() => expect(tabs()).not.toHaveAttribute("data-compact"));
     });
   });
 });
