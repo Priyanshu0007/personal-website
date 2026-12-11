@@ -1363,15 +1363,6 @@ html[data-intro="play"] [data-enter] > * {
     text-transform: uppercase;
     color: var(--color-text-secondary);
   }
-  /* A short indigo rule leads every label. */
-  .eyebrow::before {
-    content: "";
-    width: 18px;
-    height: 2px;
-    flex: none;
-    border-radius: 2px;
-    background-color: var(--color-primary);
-  }
 
   /* Open source */
   .stat-number {
