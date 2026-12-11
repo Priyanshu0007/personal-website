@@ -126,7 +126,7 @@ export default function Navbar({ name, shortName, navigation }: NavbarProps) {
               className="group flex min-h-11 items-center gap-3 rounded-lg"
               onClick={() => track({ label: "Home", href: "/" }, "navbar")}
             >
-              <LogoMark className="h-6 w-6 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:rotate-90" />
+              <LogoMark className="h-7 w-7 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-rotate-6" />
               <span className="sr-only">{shortName}</span>
               <span className="text-[0.9375rem] font-semibold tracking-[-0.02em]">
                 {name}

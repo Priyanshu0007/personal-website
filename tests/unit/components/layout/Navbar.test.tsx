@@ -59,7 +59,9 @@ describe("<Navbar />", () => {
       );
       expect(logo).toHaveAttribute("href", "/");
       expect(within(logo).getByText(personal.name)).toBeInTheDocument();
-      expect(within(logo).getByText(personal.shortName)).toHaveClass("sr-only");
+      expect(logo.querySelector(".sr-only")).toHaveTextContent(
+        personal.shortName
+      );
     });
 
     it("tracks a logo click as Home", async () => {

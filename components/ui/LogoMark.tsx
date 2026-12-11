@@ -1,35 +1,15 @@
 /**
- * The site mark: an indigo diamond with a square cut from its centre, the
- * same tilted square the intro loader spins. Decorative; the link around it
- * carries the accessible name.
+ * The site mark: the "PG" monogram on an indigo tile, the same mark as the
+ * favicon. Decorative; the link around it carries the accessible name.
  */
-export default function LogoMark({ className }: { className?: string }) {
+export default function LogoMark({ className = "" }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      className={className}
+    <span
       aria-hidden="true"
-      focusable="false"
       data-testid="logo-mark"
+      className={`bg-primary text-on-primary inline-grid shrink-0 place-items-center rounded-[9px] font-sans text-[0.75rem] leading-none font-bold tracking-[-0.06em] ${className}`}
     >
-      <rect
-        x="4.5"
-        y="4.5"
-        width="15"
-        height="15"
-        rx="3"
-        transform="rotate(45 12 12)"
-        fill="var(--color-primary)"
-      />
-      <rect
-        x="9.25"
-        y="9.25"
-        width="5.5"
-        height="5.5"
-        rx="1.2"
-        transform="rotate(45 12 12)"
-        fill="var(--color-bg)"
-      />
-    </svg>
+      PG
+    </span>
   );
 }
