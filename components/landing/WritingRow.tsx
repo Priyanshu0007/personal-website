@@ -1,5 +1,6 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { trackUserAction, AnalyticsEvents } from "@/lib/analytics";
 import type { Blog } from "@/types";
@@ -13,7 +14,11 @@ function formatDate(date: string): string {
   });
 }
 
-/** One article row; a lime fill rises behind it on hover. */
+/**
+ * One article row. On hover the row lights up in place (no slide), the title
+ * steps right with an underline drawing beneath it, the arrow fills and
+ * turns, and the other rows dim.
+ */
 export default function WritingRow({
   blog,
   index,
@@ -22,7 +27,11 @@ export default function WritingRow({
   index: number;
 }) {
   return (
-    <li className="border-line border-b">
+    <li
+      className="border-line border-b"
+      data-reveal=""
+      style={{ "--reveal-i": index } as CSSProperties}
+    >
       <a
         href={blog.url}
         target="_blank"
@@ -40,10 +49,10 @@ export default function WritingRow({
           {String(index + 1).padStart(2, "0")}
         </span>
         <span className="min-w-0">
-          <span className="block text-[clamp(1.25rem,2.4vw,2rem)] leading-tight font-semibold tracking-[-0.03em]">
-            {blog.title}
+          <span className="row-title block text-[clamp(1.25rem,2.4vw,2rem)] leading-tight font-semibold tracking-[-0.03em]">
+            <span className="row-title-text">{blog.title}</span>
           </span>
-          <span className="row-meta text-text-muted mt-1.5 block text-sm">
+          <span className="row-meta row-title text-text-muted mt-1.5 block text-sm">
             {blog.platform} · {formatDate(blog.date)}
           </span>
         </span>

@@ -10,6 +10,7 @@ import {
 } from "react";
 import {
   motion,
+  type MotionValue,
   useMotionValueEvent,
   useReducedMotion,
   useScroll,
@@ -47,6 +48,27 @@ const ramp = (p: number, from: number, to: number) =>
 export function stageAt(position: number): number {
   if (position < 0.5) return -1;
   return Math.min(STOPS - 2, Math.round(position) - 1);
+}
+
+/**
+ * Phone stepper segment: fills while its stage is the current one, so the
+ * bar reads as a progress track for the whole flight.
+ */
+function StepFill({
+  progress,
+  index,
+}: {
+  progress: MotionValue<number>;
+  index: number;
+}) {
+  const scaleX = useTransform(progress, (p) =>
+    ramp(storyAt(p), index + 0.5, Math.min(index + 1.5, STOPS - 1))
+  );
+  return (
+    <span className="world-step-track" aria-hidden="true">
+      <motion.span className="world-step-fill" style={{ scaleX }} />
+    </span>
+  );
 }
 
 const hexToRgb = (hex: string): [number, number, number] => {
@@ -465,6 +487,9 @@ export default function HeroWorld({
                     aria-current={active === i ? "step" : undefined}
                     onClick={() => goTo(i)}
                   >
+                    {!staticLayout && (
+                      <StepFill progress={scrollYProgress} index={i} />
+                    )}
                     <span className="world-step-index">
                       {String(i + 1).padStart(2, "0")}
                     </span>

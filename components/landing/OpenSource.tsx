@@ -82,7 +82,7 @@ export default function OpenSource({ data, githubUrl }: OpenSourceProps) {
       aria-busy={state.status === "loading"}
     >
       <div className="container grid gap-14 lg:grid-cols-[1fr_1.15fr] lg:gap-20">
-        <div className="flex flex-col">
+        <div className="flex flex-col" data-reveal="">
           <p className="eyebrow">{data.eyebrow}</p>
           <h2 id="open-source-title" className="display-md mt-4 max-w-[12ch]">
             {data.heading}
@@ -138,10 +138,15 @@ export default function OpenSource({ data, githubUrl }: OpenSourceProps) {
               <h3 className="eyebrow">Merged into</h3>
               <ul className="mt-5 flex flex-col gap-3">
                 {stats
-                  ? stats.repos.slice(0, 5).map((repo) => {
+                  ? stats.repos.slice(0, 5).map((repo, i) => {
                       const [owner, name] = splitRepo(repo.repo);
                       return (
-                        <li key={repo.repo} className="repo-row">
+                        <li
+                          key={repo.repo}
+                          className="repo-row"
+                          data-reveal=""
+                          style={{ "--reveal-i": i } as CSSProperties}
+                        >
                           <a
                             href={`https://github.com/${repo.repo}`}
                             target="_blank"
@@ -184,8 +189,13 @@ export default function OpenSource({ data, githubUrl }: OpenSourceProps) {
               <h3 className="eyebrow">Latest merges</h3>
               <ul className="border-line mt-5 border-t">
                 {stats
-                  ? stats.recent.map((pr) => (
-                      <li key={pr.url} className="border-line border-b">
+                  ? stats.recent.map((pr, i) => (
+                      <li
+                        key={pr.url}
+                        className="border-line border-b"
+                        data-reveal=""
+                        style={{ "--reveal-i": i } as CSSProperties}
+                      >
                         <a
                           href={pr.url}
                           target="_blank"

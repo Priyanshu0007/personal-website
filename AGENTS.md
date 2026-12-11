@@ -78,7 +78,7 @@ A personal portfolio/developer website built with **Next.js 16.5** (App Router),
 ├── components/
 │   ├── landing/            # Landing sections: IntroLoader, HeroWorld, OpenSource, QuestionsPanel, WorkCard…
 │   ├── layout/             # Navbar (floating pill + mobile tab bar), Footer, SmoothScroll (Lenis), ClientEnhancements
-│   ├── ui/                 # Reusable UI: LogoMark (site mark), cards, MediaGallery, ContactForm, etc.
+│   ├── ui/                 # Reusable UI: LogoMark (the "PG" monogram, same as app/icon.svg), cards, MediaGallery, ContactForm, etc.
 │   ├── admin/              # Admin-specific: dashboard, forms
 │   ├── FirebaseAnalytics.tsx
 │   └── MsClarity.tsx
@@ -149,7 +149,8 @@ A personal portfolio/developer website built with **Next.js 16.5** (App Router),
 
 - **Server Components by default** — use `"use client"` only when necessary (event handlers, hooks, browser APIs).
 - Client components that need `"use client"` should be as small as possible, wrapping minimal interactivity.
-- Use Framer Motion for animations — established patterns: the navbar pill narrowing on scroll, the mobile tab bar's shared `layoutId` pill (spring) with labels that fold while scrolling down, scroll-linked reveals (`useScroll`/`useTransform`) and the pinned loop dial.
+- Use Framer Motion for animations — established patterns: the navbar pill narrowing on scroll, the mobile tab bar's shared `layoutId` pill (spring) with labels that fold while scrolling down, scroll-linked reveals (`useScroll`/`useTransform`), the questions panel's scroll zoom and the hero stepper (progress segments on phones).
+- **Scroll reveals**: add `data-reveal` (and an inline `--reveal-i` to stagger siblings) to fade an element up as it enters the viewport. It is pure CSS (`animation-timeline: view()` in `globals.css`): no JS, no DOM writes, so it is safe on streamed Suspense content (a JS observer that added attributes caused hydration mismatches). Browsers without view timelines, and reduced motion, just show the element. The keyframes animate `translate`, so they don't clash with `transform` hovers.
 - **Smooth scroll**: `components/layout/SmoothScroll.tsx` runs Lenis site-wide (off under reduced motion and on `/admin`). Add `data-lenis-prevent` to anything that must scroll natively (the PDF viewer has it). `getLenis()` returns the instance.
 - **WebGPU**: `lib/gpu/worldScene.ts` is written with TypeGPU using WGSL bodies (no `unplugin-typegpu`: it has no Turbopack integration). Import it dynamically from client code only; the SVG still from `lib/gpu/worldLayout.ts` (`buildStill`) is the server-rendered, no-WebGPU and reduced-motion picture. WGSL reserves many everyday words (`active`, `cast`, `filter`, `target`, `type`, …): never use them as struct fields or locals, or the scene silently falls back to the still. Scroll fades in `HeroWorld` use function-form `useTransform`; the range form gets handed to a native ViewTimeline with the wrong range.
 - **Open-source stats**: `GET /api/open-source` holds the rules (merged PRs in repositories the owner doesn't own, ranked repos, newest merges) and calls GitHub through `lib/github.ts`, cached for a day. `components/landing/OpenSource.tsx` reads that route from the browser and shows a skeleton, the numbers, or a "GitHub didn't answer" state. Nothing about the stats is hard-coded in `data/`.

@@ -6,6 +6,7 @@ import {
   motion,
   useMotionValue,
   useReducedMotion,
+  useScroll,
   useSpring,
   useTransform,
   type MotionValue,
@@ -40,13 +41,8 @@ function Chip({
       <motion.span
         className="chip"
         variants={{
-          hidden: {
-            opacity: 0,
-            y: 40 + (index % 3) * 18,
-            scale: 0.85,
-            filter: "blur(10px)",
-          },
-          shown: { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" },
+          hidden: { opacity: 0, y: 24 + (index % 3) * 12, scale: 0.6 },
+          shown: { opacity: 1, y: 0, scale: 1 },
         }}
         transition={{ type: "spring", stiffness: 140, damping: 18 }}
         whileHover={reduce ? undefined : { scale: 1.06, rotate: -2 }}
@@ -56,6 +52,9 @@ function Chip({
     </motion.li>
   );
 }
+
+const ramp = (p: number, from: number, to: number) =>
+  Math.min(Math.max((p - from) / (to - from), 0), 1);
 
 /**
  * Dark full-width panel: the questions that get asked before anything ships,
@@ -72,6 +71,17 @@ export default function QuestionsPanel({
   const px = useSpring(rawX, { stiffness: 80, damping: 20 });
   const py = useSpring(rawY, { stiffness: 80, damping: 20 });
 
+  // Zoom: the panel grows from an inset card to full width as it reaches the
+  // middle of the viewport, holds, then eases back a little on the way out.
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start end", "end start"],
+  });
+  const scale = useTransform(scrollYProgress, (p) =>
+    p < 0.5 ? 0.84 + 0.16 * ramp(p, 0.05, 0.42) : 1 - 0.06 * ramp(p, 0.7, 1)
+  );
+  const innerScale = useTransform(scale, (s) => 1 + (1 - s) * 0.6);
+
   const onMove = (event: React.PointerEvent<HTMLDivElement>) => {
     if (reduce || event.pointerType !== "mouse" || !ref.current) return;
     const rect = ref.current.getBoundingClientRect();
@@ -80,9 +90,10 @@ export default function QuestionsPanel({
   };
 
   return (
-    <div
+    <motion.div
       ref={ref}
       className="ink-panel"
+      style={reduce ? undefined : { scale }}
       onPointerMove={onMove}
       onPointerLeave={() => {
         rawX.set(0);
@@ -90,13 +101,19 @@ export default function QuestionsPanel({
       }}
     >
       {photoUrl && (
-        <Image
-          src={photoUrl}
-          alt=""
-          fill
-          sizes="100vw"
-          className="-z-10 scale-125 object-cover opacity-55 blur-[70px]"
-        />
+        <motion.div
+          aria-hidden="true"
+          className="ink-panel-photo"
+          style={reduce ? undefined : { scale: innerScale }}
+        >
+          <Image
+            src={photoUrl}
+            alt=""
+            fill
+            sizes="100vw"
+            className="scale-125 object-cover opacity-55 blur-[70px]"
+          />
+        </motion.div>
       )}
       <div
         aria-hidden="true"
@@ -176,6 +193,6 @@ export default function QuestionsPanel({
           {data.headingTail}
         </p>
       </div>
-    </div>
+    </motion.div>
   );
 }

@@ -1152,45 +1152,108 @@ html[data-intro="play"] [data-enter] > * {
     display: none;
   }
 
+  .world-step-track {
+    display: none;
+  }
+
   @media (max-width: 767px) {
-    /* Phones: only the current step shows its copy; the others are a row
-       of numbered pills so the panel stays short. */
+    /* Phones: four progress segments on top, and the current stage's copy
+       in one shared slot below. Every body sits in the same grid cell, so
+       the panel keeps the height of the longest one and never jumps; the
+       copy slides in from the side the story is moving towards. */
+    .world-steps {
+      padding: 12px 14px 14px;
+    }
     .world-steps ol {
-      display: flex;
-      flex-wrap: wrap;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      column-gap: 8px;
     }
     .world-steps ol > li {
-      /* A real basis so the pills wrap onto their own row above the
-         full-width current step. */
-      flex: 1 1 56px;
-      min-width: 44px;
+      display: contents;
     }
     .world-steps ol > li + li {
       border-top: 0;
     }
-    .world-steps ol > li[data-current] {
-      flex-basis: 100%;
-      order: 1;
+    .world-step {
+      grid-row: 1;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      min-height: 44px;
+      padding: 6px 0 4px;
+      border-radius: 8px;
+      font-size: 0.8125rem;
     }
-    .world-steps li:not([data-current]) .world-step {
-      justify-content: center;
-    }
-    .world-steps li:not([data-current]) .world-step-title {
-      position: absolute;
-      width: 1px;
-      height: 1px;
+    .world-step-track {
+      position: relative;
+      display: block;
+      height: 3px;
       overflow: hidden;
-      clip-path: inset(50%);
+      border-radius: 99px;
+      background-color: var(--color-line);
+    }
+    .world-step-fill {
+      position: absolute;
+      inset: 0;
+      display: block;
+      border-radius: inherit;
+      background-color: var(--color-primary);
+      transform-origin: 0 50%;
+    }
+    .world-step-index {
+      display: inline;
+      width: auto;
+      height: auto;
+      margin-right: 6px;
+      border: 0;
+      border-radius: 0;
+      color: var(--color-text-muted);
+    }
+    [data-current] > .world-step .world-step-index {
+      background-color: transparent;
+      color: var(--color-primary);
+    }
+    .world-step-title {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .world-steps li:not([data-current]) .world-step-body {
-      display: none;
+    .world-step .world-step-index + .world-step-title {
+      margin-top: -2px;
+    }
+    .world-step-body {
+      grid-row: 2;
+      grid-column: 1 / -1;
+      display: block;
+      visibility: hidden;
+      opacity: 0;
+      transform: translateX(-18px);
+      pointer-events: none;
+      transition:
+        opacity 260ms ease,
+        transform 420ms var(--ease-out-strong),
+        visibility 0s linear 420ms;
+    }
+    [data-current] ~ li > .world-step-body {
+      transform: translateX(18px);
+    }
+    [data-current] > .world-step-body {
+      visibility: visible;
+      opacity: 1;
+      transform: none;
+      pointer-events: auto;
+      transition:
+        opacity 360ms ease 80ms,
+        transform 520ms var(--ease-out-strong) 40ms,
+        visibility 0s;
     }
     .world-step-body p {
-      padding-left: 14px;
+      padding: 10px 0 0;
     }
     .world-step-tools {
-      padding-left: 14px;
+      padding: 10px 0 0;
     }
   }
 
@@ -1250,6 +1313,30 @@ html[data-intro="play"] [data-enter] > * {
     width: min(1100px, calc(100% - 2 * var(--container-padding)));
     margin-inline: auto;
     transform: none;
+  }
+  @media (max-width: 767px) {
+    /* All four steps are current here: stack them instead of sharing a slot. */
+    .world[data-static] .world-steps ol {
+      display: block;
+    }
+    .world[data-static] .world-steps ol > li {
+      display: block;
+    }
+    .world[data-static] .world-steps ol > li + li {
+      border-top: 1px solid var(--color-line);
+    }
+    .world[data-static] .world-step {
+      flex-direction: row;
+      align-items: center;
+      font-size: 1.0625rem;
+    }
+    .world[data-static] .world-step-body {
+      transform: none;
+    }
+    .world[data-static] .world-step-body p,
+    .world[data-static] .world-step-tools {
+      padding-inline: 0;
+    }
   }
   @media (min-width: 768px) {
     .world[data-static] .world-steps ol {
@@ -1351,6 +1438,16 @@ html[data-intro="play"] [data-enter] > * {
     border-radius: 28px;
     color: #eef1ff;
     background-color: var(--color-ink-panel);
+    /* Its own layer: the zoom is a transform, so the blurred photo inside is
+       rasterised once instead of on every scroll frame. */
+    will-change: transform;
+    transform-origin: 50% 50%;
+  }
+  .ink-panel-photo {
+    position: absolute;
+    inset: 0;
+    z-index: -10;
+    will-change: transform;
   }
   .ink-panel p {
     color: rgba(238, 241, 255, 0.72);
@@ -1440,24 +1537,80 @@ html[data-intro="play"] [data-enter] > * {
     transform: rotate(-8deg) scale(1.06);
   }
 
+  /* Scroll reveals: `[data-reveal]` fades up as it enters the viewport,
+     driven by the scroll position itself (CSS scroll-driven animations), so
+     it runs off the main thread, needs no JS and never touches the DOM.
+     `--reveal-i` staggers siblings. Browsers without view timelines, and
+     reduced motion, simply show the content. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      [data-reveal] {
+        animation: reveal-in linear both;
+        animation-timeline: view();
+        animation-range: entry calc(var(--reveal-i, 0) * 28px) entry
+          calc(220px + var(--reveal-i, 0) * 28px);
+      }
+    }
+  }
+  @keyframes reveal-in {
+    from {
+      opacity: 0;
+      translate: 0 32px;
+    }
+    to {
+      opacity: 1;
+      translate: none;
+    }
+  }
+
   /* Writing rows */
   .row-sweep {
     position: relative;
     isolation: isolate;
+    transition: opacity 300ms ease;
   }
+  /* The highlight fades and widens a touch in place: nothing moves up or
+     down, so the list doesn't feel like it shifts under the pointer. */
   .row-sweep::before {
     content: "";
     position: absolute;
-    inset: 0;
+    inset: 4px 0;
     z-index: -1;
+    border-radius: 18px;
     background-color: var(--color-world);
-    transform: scaleY(0);
-    transform-origin: bottom;
-    transition: transform 450ms var(--ease-out-strong);
+    opacity: 0;
+    transform: scaleX(0.97);
+    transition:
+      opacity 280ms ease,
+      transform 500ms var(--ease-out-strong);
   }
   .row-sweep:hover::before,
   .row-sweep:focus-visible::before {
-    transform: scaleY(1);
+    opacity: 1;
+    transform: none;
+  }
+  .row-title {
+    transition: transform 450ms var(--ease-out-strong);
+  }
+  .row-sweep:hover .row-title,
+  .row-sweep:focus-visible .row-title {
+    transform: translateX(10px);
+  }
+  .row-title-text {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    background-size: 0% 2px;
+    transition: background-size 500ms var(--ease-out-strong);
+  }
+  .row-sweep:hover .row-title-text,
+  .row-sweep:focus-visible .row-title-text {
+    background-size: 100% 2px;
+  }
+  @media (hover: hover) {
+    ul:has(> li > .row-sweep:hover) .row-sweep:not(:hover) {
+      opacity: 0.45;
+    }
   }
   .row-sweep:hover .row-meta,
   .row-sweep:focus-visible .row-meta {

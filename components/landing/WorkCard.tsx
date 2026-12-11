@@ -14,6 +14,26 @@ const TONES = [
   "bg-signal-soft",
 ] as const;
 
+const KINDS: Record<Project["category"], string> = {
+  "react-native": "Mobile app",
+  "next-js": "Web app",
+  "react-js": "Web app",
+  other: "Project",
+};
+
+/**
+ * The idea behind a project in one sentence: the opening line of its long
+ * description (which says what it is for), falling back to the short one.
+ */
+export function ideaOf(
+  project: Pick<Project, "description" | "longDescription">
+) {
+  const long = project.longDescription.trim();
+  if (!long) return project.description;
+  const [first] = long.split(/(?<=[.!?])\s+(?=[A-Z"“])/);
+  return first ?? long;
+}
+
 interface WorkCardProps {
   project: Project;
   index: number;
@@ -21,7 +41,8 @@ interface WorkCardProps {
 }
 
 /**
- * One card of the "Selected work" stack: copy on a white half, the
+ * One card of the "Selected work" stack: what the project is for on a
+ * white half (the stack is only a footnote), the
  * screenshot framed on a tinted half. From md up the cards are sticky and
  * pile onto each other as you scroll; on phones they simply stack, with the
  * screenshot on top so the next card never covers it.
@@ -36,16 +57,20 @@ export default function WorkCard({ project, index, total }: WorkCardProps) {
     });
 
   return (
-    <article className="border-border grid overflow-hidden rounded-[28px] border shadow-[0_-20px_50px_-30px_rgba(10,11,31,0.25)] md:min-h-[min(560px,72svh)] md:grid-cols-2">
+    <article
+      data-reveal=""
+      className="border-border grid overflow-hidden rounded-[28px] border shadow-[0_-20px_50px_-30px_rgba(10,11,31,0.25)] md:min-h-[min(560px,72svh)] md:grid-cols-2"
+    >
       <div className="bg-surface flex flex-col p-7 md:p-12">
-        <p
-          className="text-text-muted font-mono text-xs tracking-[0.08em]"
-          aria-hidden="true"
-        >
-          {String(index + 1).padStart(2, "0")} /{" "}
-          {String(total).padStart(2, "0")}
+        <p className="text-text-muted flex items-center gap-3 font-mono text-xs tracking-[0.08em] uppercase">
+          <span aria-hidden="true">
+            {String(index + 1).padStart(2, "0")} /{" "}
+            {String(total).padStart(2, "0")}
+          </span>
+          <span aria-hidden="true" className="bg-border-strong h-px w-6" />
+          <span>{KINDS[project.category]}</span>
         </p>
-        <h3 className="mt-3 text-[clamp(1.75rem,3vw,2.5rem)]">
+        <h3 className="mt-4 text-[clamp(1.75rem,3vw,2.5rem)]">
           <Link
             href={href}
             id={`project-card-${project.slug}`}
@@ -57,14 +82,15 @@ export default function WorkCard({ project, index, total }: WorkCardProps) {
             {project.title}
           </Link>
         </h3>
-        <p className="text-text mt-3 max-w-[46ch] font-medium">
-          {project.description}
+        <p className="text-text mt-4 line-clamp-5 max-w-[42ch] text-[clamp(1.0625rem,1.5vw,1.25rem)] leading-snug font-medium tracking-[-0.01em]">
+          {ideaOf(project)}
         </p>
-        <ul className="square-list mt-6 max-w-md text-[0.9375rem]">
-          {project.techStack.slice(0, 4).map((tech) => (
-            <li key={tech}>{tech}</li>
-          ))}
-        </ul>
+        {project.techStack.length > 0 && (
+          <p className="text-text-muted mt-5 font-mono text-xs">
+            <span className="sr-only">Built with </span>
+            {project.techStack.slice(0, 3).join(" · ")}
+          </p>
+        )}
         <div className="mt-auto flex flex-wrap items-center gap-3 pt-8">
           <Link
             href={href}

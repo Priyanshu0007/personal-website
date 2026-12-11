@@ -5,7 +5,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import ScrollRevealText from "@/components/landing/ScrollRevealText";
 import QuestionsPanel from "@/components/landing/QuestionsPanel";
-import WorkCard from "@/components/landing/WorkCard";
+import WorkCard, { ideaOf } from "@/components/landing/WorkCard";
 import WritingRow from "@/components/landing/WritingRow";
 import { AnalyticsEvents } from "@/lib/analytics";
 import { trackUserAction } from "@/tests/mocks/analytics";
@@ -66,20 +66,29 @@ describe("<WorkCard />", () => {
   const project = buildProject({
     slug: "kanban",
     title: "Kanban",
-    description: "Boards that sync.",
+    description: "A Kanban board built with React.",
+    longDescription:
+      "Kanban keeps a team's work on one board that syncs live. It uses React.",
+    category: "next-js",
     techStack: ["React", "Redux", "Node", "Postgres", "Docker"],
     liveUrl: "https://example.com",
   });
 
-  it("shows the counter, copy, first four technologies and screenshot", () => {
+  it("leads with the idea, then the first three technologies", () => {
     render(<WorkCard project={project} index={1} total={3} />);
     expect(screen.getByText("02 / 03")).toBeInTheDocument();
+    expect(screen.getByText("Web app")).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { level: 3, name: "Kanban" })
     ).toBeInTheDocument();
-    expect(screen.getByText("Boards that sync.")).toBeInTheDocument();
-    expect(screen.getByText("Postgres")).toBeInTheDocument();
-    expect(screen.queryByText("Docker")).toBeNull();
+    expect(
+      screen.getByText(
+        "Kanban keeps a team's work on one board that syncs live."
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/It uses React/)).toBeNull();
+    expect(screen.getByText(/React · Redux · Node/)).toBeInTheDocument();
+    expect(screen.queryByText(/Postgres/)).toBeNull();
     expect(screen.getByAltText("Screenshot of Kanban")).toBeInTheDocument();
   });
 
@@ -117,6 +126,23 @@ describe("<WorkCard />", () => {
       <WorkCard project={{ ...project, liveUrl: null }} index={0} total={1} />
     );
     expect(screen.queryByRole("link", { name: /Live site/ })).toBeNull();
+  });
+});
+
+describe("ideaOf", () => {
+  it("takes the first sentence of the long description", () => {
+    expect(
+      ideaOf({
+        description: "short",
+        longDescription: "Tijori is a card vault. It encrypts.",
+      })
+    ).toBe("Tijori is a card vault.");
+  });
+
+  it("falls back to the short description", () => {
+    expect(ideaOf({ description: "short", longDescription: "  " })).toBe(
+      "short"
+    );
   });
 });
 

@@ -98,7 +98,9 @@ export default function Home() {
       {/* ===================== WHAT I DO ===================== */}
       <section id="about" className="section">
         <div className="container grid gap-6 md:grid-cols-[1fr_2.4fr]">
-          <p className="eyebrow">{statement.eyebrow}</p>
+          <p className="eyebrow" data-reveal="">
+            {statement.eyebrow}
+          </p>
           <ScrollRevealText
             text={statement.text}
             className="!text-text text-[clamp(1.75rem,3.6vw,3.25rem)] leading-[1.1] font-medium tracking-[-0.035em]"
@@ -119,7 +121,7 @@ export default function Home() {
 
       {/* ===================== SELECTED WORK ===================== */}
       <section id="work" className="section">
-        <div className="container text-center">
+        <div className="container text-center" data-reveal="">
           <p className="eyebrow">{work.eyebrow}</p>
           <h2 className="display-md mx-auto mt-4 max-w-[16ch]">
             {work.heading}
@@ -129,7 +131,7 @@ export default function Home() {
           <Suspense fallback={<StackSkeleton />}>
             <WorkStack />
           </Suspense>
-          <div className="mt-14 flex justify-center">
+          <div className="mt-14 flex justify-center" data-reveal="">
             <Link
               href={work.cta.href}
               id="view-all-projects"
@@ -145,15 +147,22 @@ export default function Home() {
       {/* ===================== OFF THE CLOCK ===================== */}
       <section id="off-the-clock" className="section">
         <div className="container">
-          <p className="eyebrow">{offTheClock.eyebrow}</p>
-          <h2 className="display-md mt-4 max-w-[14ch]">
-            {offTheClock.heading}
-          </h2>
+          <div data-reveal="">
+            <p className="eyebrow">{offTheClock.eyebrow}</p>
+            <h2 className="display-md mt-4 max-w-[14ch]">
+              {offTheClock.heading}
+            </h2>
+          </div>
           <ul className="hobby-grid mt-12">
             {offTheClock.hobbies.map((hobby, i) => {
               const Icon = HOBBY_ICONS[hobby.icon];
               return (
-                <li key={hobby.title} className="hobby-card">
+                <li
+                  key={hobby.title}
+                  className="hobby-card"
+                  data-reveal=""
+                  style={{ "--reveal-i": i } as CSSProperties}
+                >
                   <div className="flex items-center justify-between">
                     <span className="hobby-icon" aria-hidden="true">
                       <Icon className="h-5 w-5" />
@@ -181,7 +190,10 @@ export default function Home() {
       {/* ===================== WRITING ===================== */}
       <section id="latest-blogs" className="section">
         <div className="container">
-          <div className="flex flex-wrap items-end justify-between gap-6">
+          <div
+            className="flex flex-wrap items-end justify-between gap-6"
+            data-reveal=""
+          >
             <div>
               <p className="eyebrow">{writing.eyebrow}</p>
               <h2 className="display-md mt-4">{writing.heading}</h2>
@@ -205,7 +217,10 @@ export default function Home() {
 
       {/* ===================== CONTACT ===================== */}
       <section id="contact" className="px-3 pb-10 md:px-5">
-        <div className="contact-panel grid gap-10 rounded-[32px] p-7 md:p-14 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+        <div
+          data-reveal=""
+          className="contact-panel grid gap-10 rounded-[32px] p-7 md:p-14 lg:grid-cols-[1.1fr_1fr] lg:gap-16"
+        >
           <div className="flex flex-col">
             <p className="eyebrow">{contact.eyebrow}</p>
             <h2 className="display-md mt-4 max-w-[10ch]">{contact.heading}</h2>
