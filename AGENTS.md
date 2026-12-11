@@ -14,7 +14,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Project Overview
 
-A personal portfolio/developer website built with **Next.js 16.5** (App Router), **React 19**, **TypeScript 6**, and **Tailwind CSS 4**. The site showcases projects, blogs, a resume viewer, and includes an admin dashboard for content management. Uses a cool **Glacier** design system (pale steel-blue world, clay-white blocks, one electric-indigo accent, a coral signal colour); the landing hero is a scroll-driven isometric **WebGPU** world rendered with **TypeGPU**.
+A personal portfolio/developer website built with **Next.js 16.5** (App Router), **React 19**, **TypeScript 6**, and **Tailwind CSS 4**. The site showcases projects, blogs, a resume viewer, and includes an admin dashboard for content management. Uses a cool **Glacier** design system (pale steel-blue world, clay-white blocks, one electric-indigo accent, a coral signal colour); the landing hero is a scroll-driven isometric **WebGPU** world rendered with **TypeGPU**, and the hobbies section has live TypeGPU windows.
 
 ---
 
@@ -51,7 +51,7 @@ A personal portfolio/developer website built with **Next.js 16.5** (App Router),
 ```
 ├── app/                    # Next.js App Router pages & layouts
 │   ├── layout.tsx          # Root layout (fonts, SEO, JSON-LD, providers)
-│   ├── page.tsx            # Landing: intro, hero world (with the loop stepper), statement, open source, questions, work stack, hobbies, writing, contact
+│   ├── page.tsx            # Landing: intro, hero world (with the loop stepper), statement, open source, questions, work stack, writing, hobbies (OffTheClock), contact
 │   ├── globals.css         # Design system tokens + all global styles
 │   ├── admin/              # Protected admin dashboard (NextAuth proxy)
 │   │   ├── login/          # OTP-based login page
@@ -76,7 +76,7 @@ A personal portfolio/developer website built with **Next.js 16.5** (App Router),
 │   ├── admin.ts            # CRUD for projects & blogs (Zod-validated)
 │   └── contact.ts          # Contact form submission via Resend
 ├── components/
-│   ├── landing/            # Landing sections: IntroLoader, HeroWorld, OpenSource, QuestionsPanel, WorkCard…
+│   ├── landing/            # Landing sections: IntroLoader, HeroWorld, OpenSource, QuestionsPanel, WorkCard, OffTheClock…
 │   ├── layout/             # Navbar (floating pill + mobile tab bar), Footer, SmoothScroll (Lenis), ClientEnhancements
 │   ├── ui/                 # Reusable UI: LogoMark (the "PG" monogram, same as app/icon.svg), cards, MediaGallery, ContactForm, etc.
 │   ├── admin/              # Admin-specific: dashboard, forms
@@ -93,7 +93,8 @@ A personal portfolio/developer website built with **Next.js 16.5** (App Router),
 │   ├── data.ts             # Data-fetching functions (DB queries + static data)
 │   ├── analytics.ts        # Unified analytics helper (Firebase + Clarity)
 │   ├── intro.ts            # Landing intro boot script + loader/hero signals
-│   ├── gpu/                # TypeGPU hero world (worldScene.ts) and its shared layout (worldLayout.ts)
+│   ├── gpu/                # TypeGPU: hero world (worldScene.ts + worldLayout.ts), hobby windows (hobbyScene.ts), CSS palette reader (palette.ts)
+│   ├── hooks/              # Client hooks (usePrefersReducedMotion)
 │   ├── github.ts           # GitHub search client used by /api/open-source
 │   └── firebase.ts         # Firebase client initialization
 ├── types/
@@ -153,6 +154,8 @@ A personal portfolio/developer website built with **Next.js 16.5** (App Router),
 - **Scroll reveals**: add `data-reveal` (and an inline `--reveal-i` to stagger siblings) to fade an element up as it enters the viewport. It is pure CSS (`animation-timeline: view()` in `globals.css`): no JS, no DOM writes, so it is safe on streamed Suspense content (a JS observer that added attributes caused hydration mismatches). Browsers without view timelines, and reduced motion, just show the element. The keyframes animate `translate`, so they don't clash with `transform` hovers.
 - **Smooth scroll**: `components/layout/SmoothScroll.tsx` runs Lenis site-wide (off under reduced motion and on `/admin`). Add `data-lenis-prevent` to anything that must scroll natively (the PDF viewer has it). `getLenis()` returns the instance.
 - **WebGPU**: `lib/gpu/worldScene.ts` is written with TypeGPU using WGSL bodies (no `unplugin-typegpu`: it has no Turbopack integration). Import it dynamically from client code only; the SVG still from `lib/gpu/worldLayout.ts` (`buildStill`) is the server-rendered, no-WebGPU and reduced-motion picture. WGSL reserves many everyday words (`active`, `cast`, `filter`, `target`, `type`, …): never use them as struct fields or locals, or the scene silently falls back to the still. Scroll fades in `HeroWorld` use function-form `useTransform`; the range form gets handed to a native ViewTimeline with the wrong range.
+- **Hobby windows**: `lib/gpu/hobbyScene.ts` draws all four "Off the clock" windows into one canvas over the card grid with one full-screen draw (the shader masks to the window rects). It boots only when the section nears the viewport, draws only while visible, and its governor steps resolution and frame rate down under slow frames (and back up), never stopping the loop. Cards must not move on their own (no hover lift): the canvas would drift off them. Without WebGPU the windows keep their CSS art; reduced motion gets one still frame.
+- **Reduced motion in markup**: branch rendered markup on `usePrefersReducedMotion()` (`lib/hooks/`), not Framer's `useReducedMotion()`, which reads the media query during hydration and breaks it. `useReducedMotion` is fine for transition values only.
 - **Open-source stats**: `GET /api/open-source` holds the rules (merged PRs in repositories the owner doesn't own, ranked repos, newest merges) and calls GitHub through `lib/github.ts`, cached for a day. `components/landing/OpenSource.tsx` reads that route from the browser and shows a skeleton, the numbers, or a "GitHub didn't answer" state. Nothing about the stats is hard-coded in `data/`.
 - **Landing intro**: `lib/intro.ts` holds the boot script (inlined in the root layout `<head>`, runs before paint on a hard load of `/`, once per session) and the hero/loader signals. E2E specs skip it via the `skipIntro` fixture; opt in with `test.use({ playIntro: true })`.
 - Lucide React for icons — do NOT add other icon libraries.

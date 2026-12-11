@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense, type CSSProperties } from "react";
-import { ArrowUpRight, Bike, Dumbbell, Gamepad2, Waves } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import {
   getAllBlogs,
   getFeaturedProjects,
@@ -14,22 +14,15 @@ import OpenSource from "@/components/landing/OpenSource";
 import QuestionsPanel from "@/components/landing/QuestionsPanel";
 import WorkCard from "@/components/landing/WorkCard";
 import WritingRow from "@/components/landing/WritingRow";
+import OffTheClock from "@/components/landing/OffTheClock";
 import ContactForm from "@/components/ui/ContactForm";
 import { envConfig } from "@/utils/envConfig";
-import type { HobbyIcon } from "@/types";
 
 // Revalidate every hour (3600 seconds) - ISR for incremental updates
 export const revalidate = 3600;
 
 const PROFILE_FALLBACK =
   "https://cdn.statically.io/gh/Priyanshu0007/CDN@main/profile.png";
-
-const HOBBY_ICONS: Record<HobbyIcon, typeof Waves> = {
-  waves: Waves,
-  bike: Bike,
-  gamepad: Gamepad2,
-  dumbbell: Dumbbell,
-};
 
 async function WorkStack() {
   const projects = await getFeaturedProjects();
@@ -144,49 +137,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ===================== OFF THE CLOCK ===================== */}
-      <section id="off-the-clock" className="section">
-        <div className="container">
-          <div data-reveal="">
-            <p className="eyebrow">{offTheClock.eyebrow}</p>
-            <h2 className="display-md mt-4 max-w-[14ch]">
-              {offTheClock.heading}
-            </h2>
-          </div>
-          <ul className="hobby-grid mt-12">
-            {offTheClock.hobbies.map((hobby, i) => {
-              const Icon = HOBBY_ICONS[hobby.icon];
-              return (
-                <li
-                  key={hobby.title}
-                  className="hobby-card"
-                  data-reveal=""
-                  style={{ "--reveal-i": i } as CSSProperties}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="hobby-icon" aria-hidden="true">
-                      <Icon className="h-5 w-5" />
-                    </span>
-                    <span
-                      className="text-text-muted font-mono text-xs"
-                      aria-hidden="true"
-                    >
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                  </div>
-                  <h3 className="mt-10 text-xl font-semibold tracking-[-0.02em]">
-                    {hobby.title}
-                  </h3>
-                  <p className="text-text-secondary mt-2 text-[0.9375rem] leading-snug">
-                    {hobby.description}
-                  </p>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      </section>
-
       {/* ===================== WRITING ===================== */}
       <section id="latest-blogs" className="section">
         <div className="container">
@@ -214,6 +164,9 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* ===================== OFF THE CLOCK ===================== */}
+      <OffTheClock data={offTheClock} />
 
       {/* ===================== CONTACT ===================== */}
       <section id="contact" className="px-3 pb-10 md:px-5">
