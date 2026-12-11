@@ -1,0 +1,80 @@
+"use client";
+
+import { useRef } from "react";
+import {
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+  type MotionValue,
+} from "framer-motion";
+
+interface ScrollRevealTextProps {
+  text: string;
+  className?: string;
+}
+
+function Word({
+  word,
+  index,
+  total,
+  progress,
+}: {
+  word: string;
+  index: number;
+  total: number;
+  progress: MotionValue<number>;
+}) {
+  const start = index / total;
+  const end = Math.min(1, start + 2.5 / total);
+  const opacity = useTransform(progress, [start, end], [0.14, 1]);
+  const blur = useTransform(progress, [start, end], [8, 0]);
+  const filter = useTransform(blur, (b) => `blur(${b}px)`);
+  return (
+    <motion.span style={{ opacity, filter }} className="inline-block">
+      {word}&nbsp;
+    </motion.span>
+  );
+}
+
+/**
+ * A paragraph that sharpens word by word as it scrolls through the viewport.
+ * Reduced motion renders it plain. Screen readers always get the plain text.
+ */
+export default function ScrollRevealText({
+  text,
+  className,
+}: ScrollRevealTextProps) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start 0.9", "end 0.55"],
+  });
+  const words = text.split(" ");
+
+  if (reduce) {
+    return (
+      <p ref={ref} className={className}>
+        {text}
+      </p>
+    );
+  }
+
+  return (
+    <p ref={ref} className={className}>
+      <span className="sr-only">{text}</span>
+      <span aria-hidden="true">
+        {words.map((word, i) => (
+          <Word
+            key={`${word}-${i}`}
+            word={word}
+            index={i}
+            total={words.length}
+            progress={scrollYProgress}
+          />
+        ))}
+      </span>
+    </p>
+  );
+}

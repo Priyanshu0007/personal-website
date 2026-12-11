@@ -155,9 +155,7 @@ test.describe("create", () => {
 
     // Featured projects appear on the landing page.
     await expectEventually(page, "/", async () => {
-      await expect(
-        page.locator("#featured-projects").getByText(title)
-      ).toBeVisible();
+      await expect(page.locator("#work").getByText(title)).toBeVisible();
     });
   });
 

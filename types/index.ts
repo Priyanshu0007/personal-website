@@ -63,53 +63,91 @@ export interface PersonalData {
   seo: SEOConfig;
 }
 
-export interface HeroData {
-  greeting: string;
-  name: string;
-  tagline: string;
-  description: string;
-  roles: string[];
-  ctaPrimary: { label: string; href: string };
-  ctaSecondary: { label: string; href: string };
+export interface LinkAction {
+  label: string;
+  href: string;
 }
+
+export interface HeroData {
+  eyebrow: string;
+  headlineLead: string;
+  rotatingWords: string[];
+  summary: string;
+  meta: { label: string; value: string }[];
+  ctaPrimary: LinkAction;
+  ctaSecondary: LinkAction;
+}
+
+export interface StatementData {
+  eyebrow: string;
+  text: string;
+}
+
+export interface QuestionsData {
+  headingLead: string;
+  headingTail: string;
+  items: string[];
+}
+
+export interface ProofItem {
+  value: string;
+  label: string;
+}
+
+export interface SectionIntro {
+  eyebrow: string;
+  heading: string;
+}
+
+export interface WorkSectionData extends SectionIntro {
+  cta: LinkAction;
+}
+
+export interface LoopStage {
+  title: string;
+  /** One handwritten word on the stage card. */
+  hand: string;
+  body: string;
+  tools: string[];
+}
+
+export interface LoopSectionData extends SectionIntro {
+  note: string;
+  stages: LoopStage[];
+}
+
+export type HobbyIcon = "waves" | "bike" | "gamepad" | "dumbbell";
+export type PastelTone = "sky" | "sage" | "apricot" | "coral";
 
 export interface Hobby {
-  emoji: string;
+  icon: HobbyIcon;
   title: string;
   description: string;
-  color: string;
-  tags?: string[];
+  tone: PastelTone;
 }
 
-export interface AboutData {
-  heading: string;
-  bio: string;
-  bioExtended: string;
-  skills: string[];
-  experience: {
-    years: string;
-    projects: string;
-    technologies: string;
-  };
-}
-
-export interface BeyondCodeData {
-  heading: string;
-  subheading: string;
+export interface OffTheClockData extends SectionIntro {
   hobbies: Hobby[];
 }
 
-export interface ContactData {
-  heading: string;
+export interface WritingSectionData extends SectionIntro {
+  cta: LinkAction;
+}
+
+export interface ContactData extends SectionIntro {
   subheading: string;
   email: string;
 }
 
 export interface LandingData {
   hero: HeroData;
-  about: AboutData;
-  beyondCode: BeyondCodeData;
-  techStack: string[];
+  statement: StatementData;
+  proof: ProofItem[];
+  questions: QuestionsData;
+  work: WorkSectionData;
+  loop: LoopSectionData;
+  offTheClock: OffTheClockData;
+  writing: WritingSectionData;
   contact: ContactData;
 }
 

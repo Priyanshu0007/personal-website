@@ -73,97 +73,137 @@ describe("Landing page (/)", () => {
   it("renders the hero from landing.json with both calls to action", async () => {
     await renderServerComponent(Home());
 
-    expect(
-      screen.getByRole("heading", {
-        level: 1,
-        name: new RegExp(landing.hero.name),
-      })
-    ).toBeInTheDocument();
-    expect(screen.getByText(landing.hero.tagline)).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", {
-        name: new RegExp(landing.hero.ctaPrimary.label),
-      })
-    ).toHaveAttribute("href", landing.hero.ctaPrimary.href);
-    expect(
-      screen.getByRole("link", {
-        name: new RegExp(landing.hero.ctaSecondary.label),
-      })
-    ).toHaveAttribute("href", landing.hero.ctaSecondary.href);
-    expect(
-      screen.getByAltText(`Profile picture of ${landing.hero.name}`)
-    ).toBeInTheDocument();
+    const h1 = screen.getByRole("heading", { level: 1 });
+    expect(h1).toHaveTextContent(landing.hero.headlineLead);
+    // Every rotating word is announced once, in the sr-only list.
+    expect(h1).toHaveTextContent(landing.hero.rotatingWords.join(", "));
+    expect(screen.getByText(landing.hero.summary)).toBeInTheDocument();
+    expect(document.getElementById("hero-cta-primary")).toHaveAttribute(
+      "href",
+      landing.hero.ctaPrimary.href
+    );
+    expect(document.getElementById("hero-cta-secondary")).toHaveAttribute(
+      "href",
+      landing.hero.ctaSecondary.href
+    );
+    for (const item of landing.hero.meta) {
+      expect(screen.getByText(item.value)).toBeInTheDocument();
+    }
   });
 
-  it("renders the about section with experience stats and skills", async () => {
+  it("server-renders the mosaic still and ships the intro loader", async () => {
+    await renderServerComponent(Home());
+
+    const mosaic = document.querySelector(".mosaic") as HTMLElement;
+    expect(mosaic).toHaveAttribute("aria-hidden", "true");
+    expect(
+      mosaic.querySelectorAll("svg.mosaic-still path").length
+    ).toBeGreaterThan(10);
+    expect(mosaic.querySelector("canvas")).toBeInTheDocument();
+    expect(screen.getByTestId("intro-loader")).toHaveAttribute(
+      "aria-hidden",
+      "true"
+    );
+  });
+
+  it("renders the statement and every proof number", async () => {
     await renderServerComponent(Home());
     const about = within(section("about"));
 
-    expect(about.getByText(landing.about.experience.years)).toBeInTheDocument();
+    expect(about.getByText(landing.statement.eyebrow)).toBeInTheDocument();
+    for (const item of landing.proof) {
+      expect(about.getByText(item.value)).toBeInTheDocument();
+      expect(about.getByText(item.label)).toBeInTheDocument();
+    }
+  });
+
+  it("asks every question in the dark panel", async () => {
+    await renderServerComponent(Home());
+    const questions = within(section("questions"));
+
     expect(
-      about.getByText(landing.about.experience.projects)
+      questions.getByRole("heading", {
+        level: 2,
+        name: landing.questions.headingLead,
+      })
     ).toBeInTheDocument();
-    for (const skill of landing.about.skills) {
-      expect(about.getAllByText(skill).length).toBeGreaterThan(0);
+    for (const item of landing.questions.items) {
+      expect(questions.getByText(item)).toBeInTheDocument();
     }
   });
 
   it("streams in only visible featured projects from the database", async () => {
-    await prerenderToDocument(await Home());
-    const featured = within(section("featured-projects"));
+    await prerenderToDocument(Home());
+    const work = within(section("work"));
 
-    expect(featured.getByText("Star Project")).toBeInTheDocument();
-    expect(featured.getByText("Also Star")).toBeInTheDocument();
-    expect(featured.queryByText("Plain Project")).not.toBeInTheDocument();
-    expect(featured.queryByText("Hidden Star")).not.toBeInTheDocument();
-    expect(
-      featured.getByRole("link", { name: /View All Projects/i })
-    ).toHaveAttribute("href", "/projects");
+    expect(work.getByText("Star Project")).toBeInTheDocument();
+    expect(work.getByText("Also Star")).toBeInTheDocument();
+    expect(work.queryByText("Plain Project")).not.toBeInTheDocument();
+    expect(work.queryByText("Hidden Star")).not.toBeInTheDocument();
+    expect(work.getByText("1/2")).toBeInTheDocument();
+    expect(document.getElementById("view-all-projects")).toHaveAttribute(
+      "href",
+      "/projects"
+    );
   });
 
-  it("streams in the three newest blogs", async () => {
-    await prerenderToDocument(await Home());
+  it("renders the four loop stages with their tools", async () => {
+    await renderServerComponent(Home());
+    const loop = within(section("how-i-work"));
+
+    for (const stage of landing.loop.stages) {
+      expect(loop.getAllByText(stage.title).length).toBeGreaterThan(0);
+      expect(loop.getAllByText(stage.body).length).toBeGreaterThan(0);
+    }
+  });
+
+  it("streams in the four newest blogs", async () => {
+    await testDb.reset();
+    await seedBlogs(testDb.db, [
+      buildBlog({ id: "b1", title: "Blog One", date: "2025-05-01" }),
+      buildBlog({ id: "b2", title: "Blog Two", date: "2025-04-01" }),
+      buildBlog({ id: "b3", title: "Blog Three", date: "2025-03-01" }),
+      buildBlog({ id: "b4", title: "Blog Four", date: "2025-02-01" }),
+      buildBlog({ id: "b5", title: "Blog Five", date: "2025-01-01" }),
+    ]);
+    await prerenderToDocument(Home());
     const blogs = within(section("latest-blogs"));
 
-    expect(blogs.getByText("Blog One")).toBeInTheDocument();
-    expect(blogs.getByText("Blog Two")).toBeInTheDocument();
-    expect(blogs.getByText("Blog Three")).toBeInTheDocument();
-    expect(blogs.queryByText("Blog Four")).not.toBeInTheDocument();
+    for (const title of ["Blog One", "Blog Two", "Blog Three", "Blog Four"]) {
+      expect(blogs.getByText(title)).toBeInTheDocument();
+    }
+    expect(blogs.queryByText("Blog Five")).not.toBeInTheDocument();
+    expect(document.getElementById("view-all-blogs")).toHaveAttribute(
+      "href",
+      "/blogs"
+    );
   });
 
-  it("renders hobbies, the contact form and social links", async () => {
+  it("renders the hobby folders and the contact form", async () => {
     await renderServerComponent(Home());
 
-    const beyond = within(section("beyond-code"));
-    for (const hobby of landing.beyondCode.hobbies) {
-      expect(beyond.getByText(hobby.title)).toBeInTheDocument();
+    const hobbies = within(section("off-the-clock"));
+    for (const hobby of landing.offTheClock.hobbies) {
+      expect(hobbies.getByText(hobby.description)).toBeInTheDocument();
     }
 
     const contact = within(section("contact"));
+    expect(
+      contact.getByRole("heading", { level: 2, name: landing.contact.heading })
+    ).toBeInTheDocument();
     expect(contact.getByLabelText("Name")).toBeInTheDocument();
     expect(
       contact.getByRole("button", { name: /Send Message/ })
     ).toBeInTheDocument();
-    const hrefs = contact
-      .getAllByRole("link")
-      .map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual(
-      expect.arrayContaining([
-        personal.socials.linkedin,
-        personal.socials.github,
-      ])
-    );
   });
 
   it("still renders the static sections when the database is empty", async () => {
     await testDb.reset();
-    await renderServerComponent(Home());
+    await prerenderToDocument(Home());
 
-    expect(screen.getByText(landing.hero.tagline)).toBeInTheDocument();
-    expect(section("featured-projects")).toBeInTheDocument();
-    expect(
-      within(section("featured-projects")).queryAllByRole("article")
-    ).toHaveLength(0);
+    expect(screen.getByText(landing.hero.summary)).toBeInTheDocument();
+    expect(section("work")).toBeInTheDocument();
+    expect(within(section("work")).queryAllByRole("article")).toHaveLength(0);
   });
 });
 

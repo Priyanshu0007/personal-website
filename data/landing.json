@@ -1,110 +1,164 @@
 {
   "hero": {
-    "greeting": "Hey, I'm",
-    "name": "Priyanshu Gupta",
-    "tagline": "I build things for the web & mobile.",
-    "description": "Frontend-focused SDE with 1.5+ years of experience owning and shipping production-grade React Native and React applications at scale. Effective user of AI-assisted development tools to accelerate delivery.",
-    "roles": [
-      "React Developer",
-      "Tech Geek",
-      "React Native Engineer",
-      "Frontend Architect",
-      "AI Enthusiast"
+    "eyebrow": "Hi, I'm Priyanshu",
+    "headlineLead": "I build",
+    "rotatingWords": [
+      "React Native apps",
+      "React web apps",
+      "fast interfaces",
+      "things that ship"
+    ],
+    "summary": "Frontend-focused SDE at Spinny. I own React Native and React apps in production, from the first sketch to the crash dashboard.",
+    "meta": [
+      {
+        "label": "Role",
+        "value": "SDE @ Spinny"
+      },
+      {
+        "label": "Base",
+        "value": "Gurgaon, India"
+      },
+      {
+        "label": "Status",
+        "value": "Open to collaborations"
+      }
     ],
     "ctaPrimary": {
-      "label": "View My Work",
-      "href": "/projects"
+      "label": "See selected work",
+      "href": "#work"
     },
     "ctaSecondary": {
-      "label": "Get In Touch",
+      "label": "Start a conversation",
       "href": "#contact"
     }
   },
-  "about": {
-    "heading": "About Me",
-    "bio": "I'm a Frontend-focused SDE with 1.5+ years of experience owning and shipping production-grade React Native and React applications at scale. At Spinny, I delivered 10+ features and took ownership across 3 internal products and 1 B2B app, reduced app crashes by 98%, and cut build times by 50%.",
-    "bioExtended": "I consistently drive measurable performance improvements and take full ownership of domains end-to-end. I'm also an effective user of AI-assisted development tools (Claude Code, Cursor, Antigravity) to significantly accelerate delivery and optimize workflows.",
-    "skills": [
-      "JavaScript",
-      "TypeScript",
-      "React",
-      "React Native",
-      "Next.js",
-      "Expo",
-      "Redux",
-      "Context API",
-      "CSS",
-      "Sass",
-      "Tailwind CSS",
-      "React Navigation",
-      "Git",
-      "Firebase",
-      "Sentry",
-      "GrowthBook",
-      "Claude Code",
-      "Cursor",
-      "Antigravity",
-      "Figma"
-    ],
-    "experience": {
-      "years": "1.5+",
-      "projects": "10+",
-      "technologies": "15+"
+  "statement": {
+    "eyebrow": "What I do",
+    "text": "I take React Native and React apps from a rough sketch to production, then keep them fast and stable once real people start using them."
+  },
+  "proof": [
+    {
+      "value": "98%",
+      "label": "fewer app crashes at Spinny"
+    },
+    {
+      "value": "50%",
+      "label": "shorter build times at Spinny"
+    },
+    {
+      "value": "10+",
+      "label": "features shipped to production at Spinny"
+    },
+    {
+      "value": "4",
+      "label": "products owned end to end: 3 internal, 1 B2B"
+    }
+  ],
+  "questions": {
+    "headingLead": "Questions I ask",
+    "headingTail": "before anything ships",
+    "items": [
+      "Is it 60fps?",
+      "What does Sentry say?",
+      "Can it ship behind a flag?",
+      "Will it hold on old Androids?",
+      "Who reads this code next?",
+      "Did the build get faster?",
+      "Is it accessible?",
+      "Can we measure it?",
+      "Does it work offline?",
+      "Is the bundle smaller?"
+    ]
+  },
+  "work": {
+    "eyebrow": "Selected work",
+    "heading": "Projects I designed, built and shipped.",
+    "cta": {
+      "label": "Browse all projects",
+      "href": "/projects"
     }
   },
-  "beyondCode": {
-    "heading": "Beyond The Code",
-    "subheading": "Life isn't just about semicolons and merge conflicts.",
-    "hobbies": [
+  "loop": {
+    "eyebrow": "How I work",
+    "heading": "Every project runs the same loop.",
+    "note": "Claude Code and Cursor ride along at every step",
+    "stages": [
       {
-        "emoji": "🏊",
-        "title": "Swimming",
-        "description": "Nothing beats the calm of slicing through water. My go-to reset button.",
-        "color": "#3B82F6"
+        "title": "Plan",
+        "body": "Read the problem, sketch the screens in Figma and agree on what done looks like before a line of code.",
+        "tools": ["Figma", "Claude Code", "Git"],
+        "hand": "think"
       },
       {
-        "emoji": "🚴",
-        "title": "Cycling",
-        "description": "Exploring the city on two wheels — best way to clear my head and find new coffee spots.",
-        "color": "#10B981"
+        "title": "Build",
+        "body": "Typed React and React Native, small components, state that is easy to follow six months later.",
+        "tools": [
+          "TypeScript",
+          "React",
+          "React Native",
+          "Next.js",
+          "Expo",
+          "Redux",
+          "Tailwind CSS"
+        ],
+        "hand": "make"
       },
       {
-        "emoji": "🎮",
-        "title": "Gaming",
-        "description": "Story mode first, always. I sink into rich narratives, unforgettable characters, and worlds that stay with me long after the credits roll.",
-        "color": "#8B5CF6"
+        "title": "Ship",
+        "body": "Release behind flags, watch the rollout and keep the build fast enough that shipping stays boring.",
+        "tools": ["GrowthBook", "Firebase", "Git"],
+        "hand": "send"
       },
       {
-        "emoji": "💪",
-        "title": "HIIT Training",
-        "description": "Maximum intensity. Explosive power. A full-body storm that leaves me breathless, stronger, and completely alive. This isn't a workout — it's a war cry.",
-        "color": "#EF4444"
-      },
-      {
-        "emoji": "🤖",
-        "title": "AI Tools",
-        "description": "Building faster and smarter with AI by my side. The future isn't waiting — and neither am I.",
-        "color": "#F59E0B"
+        "title": "Measure",
+        "body": "Crash reports and numbers decide what comes next, and that feeds straight back into Plan.",
+        "tools": ["Sentry", "Firebase", "GrowthBook"],
+        "hand": "learn"
       }
     ]
   },
-  "techStack": [
-    "JavaScript",
-    "TypeScript",
-    "CSS",
-    "Sass",
-    "React",
-    "React Native",
-    "Next.js",
-    "Expo",
-    "Redux",
-    "Firebase",
-    "Sentry",
-    "Git"
-  ],
+  "offTheClock": {
+    "eyebrow": "Off the clock",
+    "heading": "Life outside the editor.",
+    "hobbies": [
+      {
+        "icon": "waves",
+        "title": "Swimming",
+        "description": "Laps are my reset button. No notifications underwater.",
+        "tone": "sky"
+      },
+      {
+        "icon": "bike",
+        "title": "Cycling",
+        "description": "Long rides around the city to clear my head and find new coffee spots.",
+        "tone": "sage"
+      },
+      {
+        "icon": "gamepad",
+        "title": "Story games",
+        "description": "Story mode first, always. Worlds and characters that stay with me after the credits.",
+        "tone": "apricot"
+      },
+      {
+        "icon": "dumbbell",
+        "title": "HIIT",
+        "description": "Short, loud, full-body sessions that leave nothing in the tank.",
+        "tone": "coral"
+      }
+    ]
+  },
+  "writing": {
+    "eyebrow": "Writing",
+    "heading": "Notes from the work.",
+    "cta": {
+      "label": "Read all articles",
+      "href": "/blogs"
+    }
+  },
   "contact": {
-    "heading": "Let's Build Something Bold",
-    "subheading": "Got a project in mind? Or just want to say hi? I'm always open to new conversations and collaborations.",
+    "eyebrow": "Contact",
+    "heading": "Got something to build?",
+    "subheading": "Tell me what you are working on. The form lands straight in my inbox.",
     "email": "abcd.pg0007@gmail.com"
   }
 }

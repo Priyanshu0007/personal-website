@@ -67,7 +67,17 @@ describe("lib/data", () => {
 
     it("has the sections the home page renders", () => {
       expect(Object.keys(data.getLandingData()).sort()).toEqual(
-        ["about", "beyondCode", "contact", "hero", "techStack"].sort()
+        [
+          "contact",
+          "hero",
+          "loop",
+          "offTheClock",
+          "proof",
+          "questions",
+          "statement",
+          "work",
+          "writing",
+        ].sort()
       );
     });
   });

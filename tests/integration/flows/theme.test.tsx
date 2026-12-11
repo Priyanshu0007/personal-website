@@ -1,12 +1,11 @@
 /**
  * Integration: the real next-themes provider (as configured by our
- * <ThemeProvider />) + <ThemeToggle /> + <BackgroundOrbs />.
+ * <ThemeProvider />) + <ThemeToggle />.
  * Checks the visible result: the `dark` class on <html> and its persistence.
  */
 import { describe, it, expect, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import ThemeToggle from "@/components/ui/ThemeToggle";
-import BackgroundOrbs from "@/components/ui/BackgroundOrbs";
 import { AnalyticsEvents } from "@/lib/analytics";
 import { trackUserAction } from "@/tests/mocks/analytics";
 import { renderWithUser } from "@/tests/helpers/render";
@@ -46,23 +45,5 @@ describe("Theme switching", () => {
     await waitFor(() => expect(html).toHaveClass("dark"));
     // In dark mode the toggle offers the sun icon (switch to light).
     expect(toggle.querySelector("svg")).toHaveClass("lucide-sun");
-  });
-
-  it("background orbs follow the active theme", async () => {
-    const { user, container } = renderWithUser(
-      <>
-        <ThemeToggle />
-        <BackgroundOrbs />
-      </>,
-      { withTheme: true, defaultTheme: "light" }
-    );
-    const firstOrb = () => container.querySelector(".animate-float");
-    await waitFor(() => expect(firstOrb()).toHaveClass("bg-primary/20"));
-
-    await user.click(
-      await screen.findByRole("button", { name: "Toggle Theme" })
-    );
-
-    await waitFor(() => expect(firstOrb()).toHaveClass("bg-primary/30"));
   });
 });

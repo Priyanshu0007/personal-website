@@ -15,35 +15,42 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
 
-test("has the site title and a single h1 with the owner's name", async ({
+test("has the site title and a single h1 built from the hero copy", async ({
   page,
 }) => {
   await expect(page).toHaveTitle(personal.seo.title);
   const h1 = page.getByRole("heading", { level: 1 });
   await expect(h1).toHaveCount(1);
-  await expect(h1).toContainText(landing.hero.name);
+  await expect(h1).toContainText(landing.hero.headlineLead);
+  // Screen readers get every rotating word once.
+  await expect(h1).toContainText(landing.hero.rotatingWords.join(", "));
 });
 
-test("hero shows the tagline, description, roles and profile picture", async ({
+test("hero shows the greeting, summary and the band labels", async ({
   page,
 }) => {
   const hero = page.locator("#hero");
-  await expect(hero.getByText(landing.hero.tagline)).toBeVisible();
-  await expect(hero.getByText(landing.hero.description)).toBeVisible();
-  for (const role of landing.hero.roles) {
-    await expect(hero.getByText(role, { exact: true }).first()).toBeAttached();
+  await expect(hero.getByText(landing.hero.eyebrow)).toBeVisible();
+  await expect(hero.getByText(landing.hero.summary)).toBeVisible();
+  for (const item of landing.hero.meta) {
+    await expect(hero.getByText(item.value, { exact: true })).toBeVisible();
   }
-  const avatar = hero.getByAltText(`Profile picture of ${landing.hero.name}`);
-  await expect(avatar).toBeVisible();
-  await expect(avatar).toHaveJSProperty("complete", true);
 });
 
-test("primary call to action opens the projects page", async ({ page }) => {
+test("the hero mosaic is a decorative picture", async ({ page }) => {
+  const mosaic = page.locator("#hero .mosaic");
+  await expect(mosaic).toBeVisible();
+  await expect(mosaic).toHaveAttribute("aria-hidden", "true");
+  // Without WebGPU (headless CI) the server-rendered SVG stays the picture.
+  await expect(mosaic.locator("svg.mosaic-still").first()).toBeAttached();
+});
+
+test("primary call to action scrolls to the selected work", async ({
+  page,
+}) => {
   await page.locator("#hero-cta-primary").click();
-  await expect(page).toHaveURL(/\/projects$/);
-  await expect(
-    page.getByRole("heading", { level: 1, name: "All Projects" })
-  ).toBeVisible();
+  await expect(page).toHaveURL(/#work$/);
+  await expect(page.locator("#work h2")).toBeInViewport();
 });
 
 test("secondary call to action scrolls to the contact section", async ({
@@ -54,44 +61,47 @@ test("secondary call to action scrolls to the contact section", async ({
   await expect(page.locator("#contact")).toBeInViewport();
 });
 
-test("about section shows the bio, experience stats and skills", async ({
+test("about section shows the statement and every proof number", async ({
   page,
 }) => {
   const about = page.locator("#about");
-  await expect(
-    about.getByRole("heading", { name: landing.about.heading })
-  ).toBeVisible();
-  await expect(about.getByText(landing.about.bio)).toBeVisible();
-  for (const stat of Object.values(landing.about.experience)) {
-    await expect(about.getByText(stat, { exact: true })).toBeVisible();
-  }
-  for (const skill of landing.about.skills) {
-    await expect(about.getByText(skill, { exact: true }).first()).toBeVisible();
+  await expect(about.getByText(landing.statement.eyebrow)).toBeVisible();
+  for (const item of landing.proof) {
+    await expect(about.getByText(item.value, { exact: true })).toBeVisible();
+    await expect(about.getByText(item.label, { exact: true })).toBeVisible();
   }
 });
 
-test("featured section lists only visible featured projects", async ({
+test("the questions panel asks every question", async ({ page }) => {
+  const panel = page.locator("#questions");
+  await expect(
+    panel.getByRole("heading", { name: landing.questions.headingLead })
+  ).toBeVisible();
+  for (const question of landing.questions.items) {
+    await expect(panel.getByText(question, { exact: true })).toBeVisible();
+  }
+});
+
+test("selected work stacks only visible featured projects", async ({
   page,
 }) => {
-  const featured = page.locator("#featured-projects");
+  const work = page.locator("#work");
   const expected = visibleProjects
     .filter((p) => p.featured)
     .map((p) => p.title);
 
-  await expect(
-    featured.getByRole("link", { name: /^View project:/ })
-  ).toHaveCount(expected.length);
+  await expect(work.getByRole("article")).toHaveCount(expected.length);
   for (const title of expected) {
     await expect(
-      featured.getByRole("link", { name: `View project: ${title}` })
-    ).toBeVisible();
+      work.getByRole("heading", { level: 3, name: title })
+    ).toBeAttached();
   }
-  await expect(featured.getByText(hiddenProject.title)).toHaveCount(0);
+  await expect(work.getByText(hiddenProject.title)).toHaveCount(0);
 });
 
-test("a featured project card opens its detail page", async ({ page }) => {
+test("a work card opens its case study", async ({ page }) => {
   await page
-    .getByRole("link", { name: "View project: Orbit Analytics" })
+    .getByRole("link", { name: "Read the case study: Orbit Analytics" })
     .click();
   await expect(page).toHaveURL(/\/projects\/orbit-analytics$/);
   await expect(
@@ -99,26 +109,47 @@ test("a featured project card opens its detail page", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("latest blogs shows the three newest visible articles", async ({
-  page,
-}) => {
-  const blogs = page.locator("#latest-blogs");
-  const newest = [...visibleBlogs]
-    .sort((a, b) => b.date.localeCompare(a.date))
-    .slice(0, 3);
-
-  const cards = blogs.getByRole("link", { name: /^Read article:/ });
-  await expect(cards).toHaveCount(3);
-  for (const [i, blog] of newest.entries()) {
-    await expect(cards.nth(i)).toHaveAccessibleName(
-      `Read article: ${blog.title} on ${blog.platform}`
-    );
-    await expect(cards.nth(i)).toHaveAttribute("href", blog.url);
-    await expect(cards.nth(i)).toHaveAttribute("target", "_blank");
+test("the loop section shows all four stages", async ({ page }) => {
+  const loop = page.locator("#how-i-work");
+  await expect(
+    loop.getByRole("heading", { level: 2, name: landing.loop.heading }).first()
+  ).toBeAttached();
+  for (const [i, stage] of landing.loop.stages.entries()) {
+    const label = `${String(i + 1).padStart(2, "0")} ${stage.title}`;
+    await expect(
+      loop.getByRole("heading", { level: 3, name: label }).first()
+    ).toBeAttached();
   }
 });
 
-test("'view all' links lead to the full listings", async ({ page }) => {
+test("off-the-clock folders show every hobby", async ({ page }) => {
+  const section = page.locator("#off-the-clock");
+  await expect(
+    section.getByRole("heading", { name: landing.offTheClock.heading })
+  ).toBeVisible();
+  for (const hobby of landing.offTheClock.hobbies) {
+    await expect(section.getByText(hobby.description)).toBeVisible();
+  }
+});
+
+test("writing lists the four newest visible articles", async ({ page }) => {
+  const blogs = page.locator("#latest-blogs");
+  const newest = [...visibleBlogs]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, 4);
+
+  const rows = blogs.getByRole("link", { name: /^Read article:/ });
+  await expect(rows).toHaveCount(newest.length);
+  for (const [i, blog] of newest.entries()) {
+    await expect(rows.nth(i)).toHaveAccessibleName(
+      `Read article: ${blog.title} on ${blog.platform}`
+    );
+    await expect(rows.nth(i)).toHaveAttribute("href", blog.url);
+    await expect(rows.nth(i)).toHaveAttribute("target", "_blank");
+  }
+});
+
+test("'browse all' links lead to the full listings", async ({ page }) => {
   await page.locator("#view-all-projects").click();
   await expect(page).toHaveURL(/\/projects$/);
 
@@ -127,28 +158,7 @@ test("'view all' links lead to the full listings", async ({ page }) => {
   await expect(page).toHaveURL(/\/blogs$/);
 });
 
-test("tech marquee lists the whole stack", async ({ page }) => {
-  for (const tech of landing.techStack) {
-    await expect(page.getByText(tech, { exact: true }).first()).toBeAttached();
-  }
-});
-
-test("beyond-code section shows every hobby", async ({ page }) => {
-  const section = page.locator("#beyond-code");
-  await expect(
-    section.getByRole("heading", { name: landing.beyondCode.heading })
-  ).toBeVisible();
-  for (const hobby of landing.beyondCode.hobbies) {
-    await expect(
-      section.getByRole("heading", { level: 3, name: hobby.title })
-    ).toBeVisible();
-    await expect(
-      section.getByRole("img", { name: `${hobby.title} icon` })
-    ).toBeVisible();
-  }
-});
-
-test("contact section has the form and social links", async ({ page }) => {
+test("contact section has the form", async ({ page }) => {
   const contact = page.locator("#contact");
   await expect(
     contact.getByRole("heading", { name: landing.contact.heading })
@@ -157,9 +167,24 @@ test("contact section has the form and social links", async ({ page }) => {
   await expect(contact.getByLabel("Email")).toBeVisible();
   await expect(contact.getByLabel("Message")).toBeVisible();
   await expect(
-    contact.locator(`a[href="${personal.socials.linkedin}"]`)
+    contact.getByRole("button", { name: "Send Message" })
   ).toBeVisible();
-  await expect(
-    contact.locator(`a[href="${personal.socials.github}"]`)
-  ).toBeVisible();
+});
+
+test.describe("intro loader", () => {
+  test.use({ playIntro: true });
+
+  test("plays once per session without a percentage, then lifts", async ({
+    page,
+  }) => {
+    // beforeEach already loaded the page with the intro enabled.
+    const loader = page.getByTestId("intro-loader");
+    await expect(loader).toBeHidden({ timeout: 5_000 });
+    await expect(loader).not.toContainText(/\d/);
+    await expect(page.locator("html")).not.toHaveAttribute("data-intro");
+
+    await page.reload();
+    await expect(page.locator("html")).not.toHaveAttribute("data-intro");
+    await expect(loader).toBeHidden();
+  });
 });
