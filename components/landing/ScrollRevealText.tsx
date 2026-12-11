@@ -28,8 +28,14 @@ function Word({
   const start = index / total;
   const end = Math.min(1, start + 2.5 / total);
   // Opacity only: a scroll-driven blur() on every word repaints the whole
-  // paragraph each frame and stutters on mid-range machines.
-  const opacity = useTransform(progress, [start, end], [0.14, 1]);
+  // paragraph each frame and stutters on mid-range machines. A function
+  // transform on purpose: Framer Motion hands range transforms of opacity to
+  // a native ViewTimeline whose range doesn't match the offsets below, so
+  // words lit up out of step with the scroll.
+  const opacity = useTransform(progress, (p) => {
+    const t = Math.min(Math.max((p - start) / (end - start), 0), 1);
+    return 0.14 + 0.86 * t;
+  });
   return (
     <motion.span style={{ opacity }} className="inline-block">
       {word}&nbsp;

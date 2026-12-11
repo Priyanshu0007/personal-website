@@ -54,7 +54,8 @@ export default function SmoothScroll() {
       if (instance || query.matches) return;
       instance = new Lenis({
         autoRaf: false,
-        lerp: 0.1,
+        // 0.1 trailed the wheel noticeably; this settles in ~150ms.
+        lerp: 0.16,
         // In-page anchors (#work, #contact) glide, offset for the fixed nav.
         anchors: { offset: -88 },
       });
