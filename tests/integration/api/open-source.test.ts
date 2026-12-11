@@ -5,6 +5,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { GET } from "@/app/api/open-source/route";
 import { getPersonalData } from "@/lib/data";
+import { EXCLUDED_REPOS } from "@/lib/github";
 import { readJson } from "@/tests/helpers/http";
 import type { OpenSourceStats } from "@/types";
 
@@ -38,9 +39,11 @@ describe("GET /api/open-source", () => {
       new URL(String(input)).searchParams.get("q")
     );
     expect(getPersonalData().socials.github.toLowerCase()).toContain(login);
+    const skip = EXCLUDED_REPOS.map((repo) => ` -repo:${repo}`).join("");
+    expect(skip).toContain("-repo:ashivliving/react-threesixty");
     expect(queries).toEqual([
-      `author:${login} type:pr -user:${login} is:merged`,
-      `author:${login} type:pr -user:${login}`,
+      `author:${login} type:pr -user:${login}${skip} is:merged`,
+      `author:${login} type:pr -user:${login}${skip}`,
     ]);
   });
 
@@ -88,6 +91,20 @@ describe("GET /api/open-source", () => {
       mergedAt: "2026-04-01T00:00:00Z",
     });
     expect(Number.isNaN(Date.parse(body.asOf))).toBe(false);
+  });
+
+  it("leaves excluded repositories out even if search returns them", async () => {
+    stubGitHub(
+      [
+        pr(1, "a/kit", "2026-01-01T00:00:00Z"),
+        pr(2, "AshivLiving/React-ThreeSixty", "2026-02-01T00:00:00Z"),
+      ],
+      5
+    );
+    const body = await readJson<OpenSourceStats>(await GET());
+    expect(body.mergedPrs).toBe(1);
+    expect(body.repos).toEqual([{ repo: "a/kit", merged: 1 }]);
+    expect(body.recent.map((p) => p.repo)).toEqual(["a/kit"]);
   });
 
   it("answers 502 when GitHub can't be reached", async () => {

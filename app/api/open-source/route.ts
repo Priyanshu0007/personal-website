@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { getPersonalData } from "@/lib/data";
-import { githubLogin, repoOf, searchIssues } from "@/lib/github";
+import {
+  EXCLUDED_REPOS,
+  githubLogin,
+  isExcludedRepo,
+  repoOf,
+  searchIssues,
+} from "@/lib/github";
 import type { OpenSourceStats } from "@/types";
 
 /** How many of the latest merged pull requests the landing page lists. */
@@ -14,7 +20,8 @@ const PAGE_SIZE = 100;
  * What counts: pull requests the owner (the GitHub profile in
  * data/personal.json) opened in repositories they don't own. Merged ones
  * are counted per repository and the newest are listed; the opened total
- * includes the ones still open or closed without merging.
+ * includes the ones still open or closed without merging. Repositories on
+ * EXCLUDED_REPOS (lib/github.ts) are left out of every number and list.
  *
  * GitHub answers are cached for a day (see GITHUB_REVALIDATE); when GitHub
  * can't be reached the route answers 502 and the section says so.
@@ -28,27 +35,34 @@ export async function GET() {
     );
   }
 
-  const external = `author:${login} type:pr -user:${login}`;
+  const skip = EXCLUDED_REPOS.map((repo) => ` -repo:${repo}`).join("");
+  const external = `author:${login} type:pr -user:${login}${skip}`;
   try {
     const [merged, opened] = await Promise.all([
       searchIssues(`${external} is:merged`, PAGE_SIZE),
       searchIssues(external, 1),
     ]);
 
+    // Belt and braces: drop excluded repositories even if search kept them.
+    const items = merged.items.filter(
+      (item) => !isExcludedRepo(repoOf(item.repository_url))
+    );
+    const dropped = merged.items.length - items.length;
+
     const counts = new Map<string, number>();
-    for (const item of merged.items) {
+    for (const item of items) {
       const repo = repoOf(item.repository_url);
       counts.set(repo, (counts.get(repo) ?? 0) + 1);
     }
 
     const stats: OpenSourceStats = {
       login,
-      mergedPrs: merged.total_count,
+      mergedPrs: Math.max(0, merged.total_count - dropped),
       openedPrs: opened.total_count,
       repos: [...counts.entries()]
         .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
         .map(([repo, count]) => ({ repo, merged: count })),
-      recent: merged.items
+      recent: items
         .flatMap((item) =>
           item.closed_at
             ? [

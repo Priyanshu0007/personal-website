@@ -1,7 +1,9 @@
 import { describe, it, expect, vi } from "vitest";
 import {
+  EXCLUDED_REPOS,
   GITHUB_REVALIDATE,
   githubLogin,
+  isExcludedRepo,
   repoOf,
   searchIssues,
 } from "@/lib/github";
@@ -111,5 +113,13 @@ describe("searchIssues", () => {
       RequestInit,
     ];
     expect(init.headers).toMatchObject({ Authorization: "Bearer ghp_test" });
+  });
+});
+
+describe("isExcludedRepo", () => {
+  it("matches the exclude list case-insensitively", () => {
+    expect(EXCLUDED_REPOS).toContain("ashivliving/react-threesixty");
+    expect(isExcludedRepo("AshivLiving/React-ThreeSixty")).toBe(true);
+    expect(isExcludedRepo("software-mansion/TypeGPU")).toBe(false);
   });
 });

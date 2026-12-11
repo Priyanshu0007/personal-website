@@ -2,6 +2,21 @@ import { z } from "zod";
 import { envConfig } from "@/utils/envConfig";
 
 /** Re-read GitHub at most once a day. Only 200 answers are cached. */
+/**
+ * Repositories kept out of the open-source stats: the owner's own projects
+ * that live under another account, or anything not worth showing. Matched
+ * case-insensitively as "owner/name". Hard-coded for now.
+ */
+export const EXCLUDED_REPOS: readonly string[] = [
+  "ashivliving/react-threesixty",
+];
+
+/** True when `repo` ("owner/name") is on the exclude list. */
+export function isExcludedRepo(repo: string): boolean {
+  const key = repo.toLowerCase();
+  return EXCLUDED_REPOS.some((excluded) => excluded.toLowerCase() === key);
+}
+
 export const GITHUB_REVALIDATE = 86_400;
 const TIMEOUT_MS = 4_000;
 
