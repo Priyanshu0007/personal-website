@@ -117,9 +117,30 @@ test("the navbar shrinks after scrolling down and grows back at the top", async 
   await expect(nav).toHaveClass(/top-6/);
 });
 
+test("scrolling while the page is still hydrating is not undone", async ({
+  page,
+}) => {
+  // Hold back the JS so the page is readable but not yet hydrated, like on a
+  // slow phone (or a slow CI runner).
+  await page.route("**/_next/static/chunks/**", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.fallback();
+  });
+  await page.goto("/projects", { waitUntil: "domcontentloaded" });
+  await page.evaluate(() => window.scrollTo({ top: 400, behavior: "instant" }));
+
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => window.scrollY)).toBe(400);
+});
+
 test("filters keep the scroll position (no jump to top)", async ({ page }) => {
   await page.goto("/projects");
-  await page.evaluate(() => window.scrollTo(0, 200));
+  await page.evaluate(() => window.scrollTo({ top: 200, behavior: "instant" }));
+  // The precondition: the page is really scrolled before filtering.
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeGreaterThan(100);
   await page.locator("#filter-react-js").click();
   await expect(page).toHaveURL(/category=react-js/);
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
