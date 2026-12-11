@@ -10,7 +10,7 @@ interface RotatingWordProps {
 }
 
 /**
- * Cycles through `words` in place. Screen readers get the whole list once
+ * Cycles through `words` in place, in a box sized to the largest word. Screen readers get the whole list once
  * (the visible word is aria-hidden), and reduced motion shows the first word.
  */
 export default function RotatingWord({
@@ -35,6 +35,14 @@ export default function RotatingWord({
     <span className="rotating-word">
       <span className="sr-only">{words.join(", ")}</span>
       <span className="rotating-word-track" aria-hidden="true">
+        {/* Invisible copies of every word hold the track at the size of the
+            largest one, so the headline never reflows (and the page below
+            never jumps) when the word changes. */}
+        {words.map((w) => (
+          <span key={w} className="rotating-word-sizer">
+            {w}
+          </span>
+        ))}
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.span
             key={word}

@@ -978,7 +978,7 @@ html[data-intro="play"] [data-enter] > * {
     place-items: center;
     width: 48px;
     height: 48px;
-    margin-right: -8px;
+    margin-right: 6px;
     flex: none;
     color: var(--color-on-primary);
     background-color: var(--color-primary);
@@ -1052,11 +1052,19 @@ html[data-intro="play"] [data-enter] > * {
     position: relative;
   }
   .rotating-word-track {
-    display: block;
+    display: grid;
+    justify-items: start;
     position: relative;
     overflow: hidden;
     padding-bottom: 0.1em;
     margin-bottom: -0.1em;
+  }
+  .rotating-word-sizer,
+  .rotating-word-item {
+    grid-area: 1 / 1;
+  }
+  .rotating-word-sizer {
+    visibility: hidden;
   }
   .rotating-word-item {
     display: inline-block;

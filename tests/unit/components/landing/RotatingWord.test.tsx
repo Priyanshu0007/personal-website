@@ -18,14 +18,24 @@ describe("<RotatingWord />", () => {
     );
   });
 
+  it("reserves the size of every word so the headline never reflows", () => {
+    const { container } = render(<RotatingWord words={words} />);
+    const sizers = container.querySelectorAll(".rotating-word-sizer");
+    expect([...sizers].map((s) => s.textContent)).toEqual(words);
+  });
+
   it("cycles to the next word on each interval", () => {
     vi.useFakeTimers();
     const { container } = render(
       <RotatingWord words={words} interval={1000} />
     );
+    // The outgoing word stays mounted while it animates out, so check the
+    // rendered items rather than the first one.
     const visible = () =>
-      container.querySelector(".rotating-word-track")?.textContent;
-    expect(visible()).toContain("apps");
+      [...container.querySelectorAll(".rotating-word-item")].map(
+        (item) => item.textContent
+      );
+    expect(visible()).toEqual(["apps"]);
     act(() => vi.advanceTimersByTime(1000));
     expect(visible()).toContain("sites");
     act(() => vi.advanceTimersByTime(2000));
@@ -38,7 +48,7 @@ describe("<RotatingWord />", () => {
       <RotatingWord words={["solo"]} interval={10} />
     );
     act(() => vi.advanceTimersByTime(100));
-    expect(container.querySelector(".rotating-word-track")).toHaveTextContent(
+    expect(container.querySelector(".rotating-word-item")).toHaveTextContent(
       "solo"
     );
   });

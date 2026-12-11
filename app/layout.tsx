@@ -8,6 +8,7 @@ import { ThemeProvider } from "@/components/ui/ThemeProvider";
 import FirebaseAnalytics from "@/components/FirebaseAnalytics";
 import MsClarity from "@/components/MsClarity";
 import SmoothScroll from "@/components/layout/SmoothScroll";
+import { INTRO_BOOT_SCRIPT } from "@/lib/intro";
 import "./globals.css";
 
 const geist = Geist({
@@ -164,6 +165,8 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        {/* Before paint: decides whether this landing visit plays the intro. */}
+        <script dangerouslySetInnerHTML={{ __html: INTRO_BOOT_SCRIPT }} />
         <link rel="preconnect" href="https://cdn.statically.io" />
         <link rel="dns-prefetch" href="https://cdn.statically.io" />
         <link rel="preconnect" href="https://images.unsplash.com" />

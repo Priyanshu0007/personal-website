@@ -12,7 +12,6 @@ import WorkCard from "@/components/landing/WorkCard";
 import WritingRow from "@/components/landing/WritingRow";
 import ContactForm from "@/components/ui/ContactForm";
 import { envConfig } from "@/utils/envConfig";
-import { INTRO_BOOT_SCRIPT } from "@/lib/intro";
 import type { HobbyIcon, LinkAction, PastelTone } from "@/types";
 
 // Revalidate every hour (3600 seconds) - ISR for incremental updates
@@ -130,8 +129,6 @@ export default function Home() {
 
   return (
     <>
-      {/* Runs before paint: decides whether this visit plays the intro. */}
-      <script dangerouslySetInnerHTML={{ __html: INTRO_BOOT_SCRIPT }} />
       <IntroLoader />
 
       {/* ===================== HERO ===================== */}

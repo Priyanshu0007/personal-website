@@ -13,13 +13,14 @@ import {
 } from "@/lib/intro";
 
 /** Runs the inline boot script against fake browser globals. */
-function boot({ reduced = false, seen = false } = {}) {
+function boot({ reduced = false, seen = false, path = "/" } = {}) {
   const store = new Map<string, string>(seen ? [[INTRO_SESSION_KEY, "1"]] : []);
   const html = { dataset: {} as Record<string, string> };
   const run = new Function(
     "document",
     "sessionStorage",
     "matchMedia",
+    "location",
     INTRO_BOOT_SCRIPT
   );
   run(
@@ -28,7 +29,8 @@ function boot({ reduced = false, seen = false } = {}) {
       getItem: (k: string) => store.get(k) ?? null,
       setItem: (k: string, v: string) => store.set(k, v),
     },
-    () => ({ matches: reduced })
+    () => ({ matches: reduced }),
+    { pathname: path }
   );
   return { html, store };
 }
@@ -49,6 +51,12 @@ describe("lib/intro", () => {
       const { html, store } = boot();
       expect(html.dataset.intro).toBe("play");
       expect(store.get(INTRO_SESSION_KEY)).toBe("1");
+    });
+
+    it("only plays on the landing page", () => {
+      const { html, store } = boot({ path: "/projects" });
+      expect(html.dataset.intro).toBeUndefined();
+      expect(store.has(INTRO_SESSION_KEY)).toBe(false);
     });
 
     it("skips a visit the session has already seen", () => {

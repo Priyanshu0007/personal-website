@@ -1,7 +1,8 @@
 /**
  * Coordinates the landing intro with the hero.
  *
- * - An inline script (INTRO_BOOT_SCRIPT) runs before first paint and sets
+ * - An inline script (INTRO_BOOT_SCRIPT, in the root layout) runs before
+ *   first paint and sets
  *   `<html data-intro="play">` on the first landing visit of a session, so the
  *   loader shows without a flash and is skipped on repeat visits.
  * - The hero calls `markHeroReady()` once its first WebGPU frame is drawn, or
@@ -12,8 +13,14 @@
 
 export const INTRO_SESSION_KEY = "pg-intro-seen";
 
-/** Runs before paint; must stay tiny and dependency-free. */
-export const INTRO_BOOT_SCRIPT = `(function(){try{var d=document.documentElement;if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;if(sessionStorage.getItem("${INTRO_SESSION_KEY}"))return;sessionStorage.setItem("${INTRO_SESSION_KEY}","1");d.dataset.intro="play";}catch(e){}})();`;
+/**
+ * Runs before paint from the root layout's <head>, which never re-renders on
+ * client navigation (a <script> rendered by React on the client is never
+ * executed and logs an error). So it checks the path itself: the intro only
+ * plays on a hard load of the landing page. Must stay tiny and
+ * dependency-free.
+ */
+export const INTRO_BOOT_SCRIPT = `(function(){try{var d=document.documentElement;if(location.pathname!=="/")return;if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;if(sessionStorage.getItem("${INTRO_SESSION_KEY}"))return;sessionStorage.setItem("${INTRO_SESSION_KEY}","1");d.dataset.intro="play";}catch(e){}})();`;
 
 /** Shortest time the loader stays up, so it never flashes. */
 export const INTRO_MIN_MS = 1100;
