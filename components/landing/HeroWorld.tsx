@@ -12,10 +12,10 @@ import {
   motion,
   type MotionValue,
   useMotionValueEvent,
-  useReducedMotion,
   useScroll,
   useTransform,
 } from "framer-motion";
+import { usePrefersReducedMotion } from "@/lib/hooks/usePrefersReducedMotion";
 import { ArrowUpRight } from "lucide-react";
 import { getLenis } from "@/components/layout/SmoothScroll";
 import { markHeroReady, whenIntroDone } from "@/lib/intro";
@@ -28,7 +28,8 @@ import {
   viewProjection,
   type Still,
 } from "@/lib/gpu/worldLayout";
-import type { WorldPalette, WorldScene } from "@/lib/gpu/worldScene";
+import type { WorldScene } from "@/lib/gpu/worldScene";
+import { readPalette } from "@/lib/gpu/palette";
 import type { HeroData, LoopStage } from "@/types";
 
 /** Scroll share spent on the headline before the camera starts flying. */
@@ -69,32 +70,6 @@ function StepFill({
       <motion.span className="world-step-fill" style={{ scaleX }} />
     </span>
   );
-}
-
-const hexToRgb = (hex: string): [number, number, number] => {
-  const value = hex.trim().replace("#", "");
-  const full =
-    value.length === 3
-      ? value
-          .split("")
-          .map((c) => c + c)
-          .join("")
-      : value;
-  const n = Number.parseInt(full.slice(0, 6), 16);
-  if (Number.isNaN(n)) return [0.8, 0.86, 0.9];
-  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
-};
-
-function readPalette(): WorldPalette {
-  const css = getComputedStyle(document.documentElement);
-  const read = (name: string) => hexToRgb(css.getPropertyValue(name));
-  return {
-    world: read("--color-world"),
-    clay: read("--color-clay"),
-    accent: read("--color-primary"),
-    signal: read("--color-signal"),
-    shade: read("--color-world-shade"),
-  };
 }
 
 function prefersReducedMotion() {
@@ -182,7 +157,7 @@ export default function HeroWorld({
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<WorldScene | null>(null);
-  const reduce = useReducedMotion();
+  const reduce = usePrefersReducedMotion();
   const [live, setLive] = useState(false);
   const [active, setActive] = useState(-1);
 
