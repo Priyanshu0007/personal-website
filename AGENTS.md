@@ -12,7 +12,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 ## Project Overview
 
-A personal portfolio/developer website built with **Next.js 16.3** (App Router), **React 19**, **TypeScript 5**, and **Tailwind CSS 4**. The site showcases projects, blogs, a resume viewer, and includes an admin dashboard for content management. Uses a **Glassmorphism (Apple-esque)** design system throughout.
+A personal portfolio/developer website built with **Next.js 16.5** (App Router), **React 19**, **TypeScript 6**, and **Tailwind CSS 4**. The site showcases projects, blogs, a resume viewer, and includes an admin dashboard for content management. Uses a **Glassmorphism (Apple-esque)** design system throughout.
 
 ---
 
@@ -20,11 +20,11 @@ A personal portfolio/developer website built with **Next.js 16.3** (App Router),
 
 | Layer            | Technology                                     |
 | ---------------- | ---------------------------------------------- |
-| Framework        | Next.js 16.3 (App Router)                      |
+| Framework        | Next.js 16.5 (App Router)                      |
 | UI Library       | React 19                                       |
-| Language         | TypeScript 5 (strict mode)                     |
+| Language         | TypeScript 6 (strict mode)                     |
 | Styling          | Tailwind CSS 4 via `@tailwindcss/postcss`      |
-| Animations       | Framer Motion 12                               |
+| Animations       | Framer Motion 15                               |
 | Database         | Neon PostgreSQL (serverless) via `drizzle-orm` |
 | Auth             | NextAuth v4 (OTP-based email login)            |
 | PDF Viewer       | `@embedpdf` (core, engines, plugins)           |
@@ -37,7 +37,7 @@ A personal portfolio/developer website built with **Next.js 16.3** (App Router),
 | Package Manager  | npm (with bun.lock also present)               |
 | Linting          | ESLint 9 (flat config) + `eslint-config-next`  |
 | Formatting       | Prettier 3 + `prettier-plugin-tailwindcss`     |
-| Unit/Integration | Vitest 4 + React Testing Library + jsdom       |
+| Unit/Integration | Vitest 5 + React Testing Library + jsdom       |
 | Test Database    | PGlite (in-memory Postgres) for integration    |
 | E2E              | Playwright (`tests/e2e/`)                      |
 
