@@ -18,9 +18,9 @@
 
 const SERVICES_URL = `http://127.0.0.1:${process.env.E2E_SERVICES_PORT ?? "4010"}`;
 
-/** "DM Sans" + "700" → http://127.0.0.1:4010/fonts/dm-sans-700.woff2 */
+/** "Geist Mono" + "100..900" → http://127.0.0.1:4010/fonts/geist-mono-100-900.woff2 */
 const fontFile = (family, weight) =>
-  `${SERVICES_URL}/fonts/${family.replace(/\s+/g, "-").toLowerCase()}-${weight}.woff2`;
+  `${SERVICES_URL}/fonts/${family.replace(/\s+/g, "-").toLowerCase()}-${weight.replace("..", "-")}.woff2`;
 
 /** "family=DM+Sans:wght@400;500;700" → [{ family: "DM Sans", weights: [...] }] */
 function parseFamilies(url) {
@@ -42,7 +42,7 @@ function stylesheetFor(url) {
 @font-face {
   font-family: '${family}';
   font-style: normal;
-  font-weight: ${weight};
+  font-weight: ${weight.replace("..", " ")};
   font-display: ${display};
   src: url(${fontFile(family, weight)}) format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
@@ -55,8 +55,9 @@ function stylesheetFor(url) {
 
 /** Must match the `next/font/google` calls in app/layout.tsx. */
 const STYLESHEETS = [
-  "https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&display=swap",
-  "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap",
+  "https://fonts.googleapis.com/css2?family=Geist:wght@100..900&display=swap",
+  "https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&display=swap",
+  "https://fonts.googleapis.com/css2?family=Caveat:wght@500&display=swap",
 ];
 
 module.exports = Object.fromEntries(

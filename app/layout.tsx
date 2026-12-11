@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Outfit, DM_Sans } from "next/font/google";
+import { Geist, Geist_Mono, Caveat } from "next/font/google";
 import { getPersonalData } from "@/lib/data";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
@@ -7,29 +7,35 @@ import ClientEnhancements from "@/components/layout/ClientEnhancements";
 import { ThemeProvider } from "@/components/ui/ThemeProvider";
 import FirebaseAnalytics from "@/components/FirebaseAnalytics";
 import MsClarity from "@/components/MsClarity";
-import BackgroundOrbs from "@/components/ui/BackgroundOrbs";
+import SmoothScroll from "@/components/layout/SmoothScroll";
 import "./globals.css";
 
-const outfit = Outfit({
+const geist = Geist({
   subsets: ["latin"],
-  variable: "--font-heading",
+  variable: "--font-geist",
   display: "swap",
-  weight: ["500", "700", "800"],
 });
 
-const dmSans = DM_Sans({
+const geistMono = Geist_Mono({
   subsets: ["latin"],
-  variable: "--font-body",
+  variable: "--font-geist-mono",
   display: "swap",
-  weight: ["400", "500", "700"],
+});
+
+// Handwritten notes only; never body copy.
+const caveat = Caveat({
+  subsets: ["latin"],
+  variable: "--font-caveat",
+  display: "swap",
+  weight: ["500"],
 });
 
 const personal = getPersonalData();
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f5f5f7" },
-    { media: "(prefers-color-scheme: dark)", color: "#000000" },
+    { media: "(prefers-color-scheme: light)", color: "#f1f1ee" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f0f0e" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -154,7 +160,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${outfit.variable} ${dmSans.variable} h-full`}
+      className={`${geist.variable} ${geistMono.variable} ${caveat.variable} h-full`}
       suppressHydrationWarning
     >
       <head>
@@ -183,13 +189,10 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body
-        className="flex min-h-full flex-col antialiased"
-        style={{ fontFamily: "var(--font-body), system-ui, sans-serif" }}
-      >
+      <body className="page-rails flex min-h-full flex-col antialiased">
         <a
           href="#main-content"
-          className="focus:border-border/30 focus:bg-primary sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-lg focus:border focus:px-4 focus:py-2 focus:font-bold focus:text-white focus:shadow-lg"
+          className="focus:bg-primary focus:text-on-primary sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[110] focus:rounded-lg focus:px-4 focus:py-3 focus:font-semibold"
         >
           Skip to main content
         </a>
@@ -199,17 +202,22 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <BackgroundOrbs />
+          <SmoothScroll />
           <Navbar
             name={personal.name}
             shortName={personal.shortName}
             navigation={personal.navigation}
             socials={personal.socials}
           />
-          <main className="flex-1 pb-[5.5rem] md:pb-0" id="main-content">
+          <main className="flex-1" id="main-content">
             {children}
           </main>
-          <Footer name={personal.name} socials={personal.socials} />
+          <Footer
+            name={personal.name}
+            socials={personal.socials}
+            navigation={personal.navigation}
+            location={personal.location}
+          />
           <ClientEnhancements />
           <FirebaseAnalytics />
           <MsClarity />
