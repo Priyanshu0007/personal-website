@@ -150,7 +150,7 @@ A personal portfolio/developer website built with **Next.js 16.5** (App Router),
 - Use Framer Motion for animations — established patterns: the navbar pill narrowing on scroll, the mobile tab bar's shared `layoutId` pill (spring) with labels that fold while scrolling down, scroll-linked reveals (`useScroll`/`useTransform`) and the pinned loop dial.
 - **Smooth scroll**: `components/layout/SmoothScroll.tsx` runs Lenis site-wide (off under reduced motion and on `/admin`). Add `data-lenis-prevent` to anything that must scroll natively (the PDF viewer has it). `getLenis()` returns the instance.
 - **WebGPU**: `lib/gpu/mosaicField.ts` is written with TypeGPU using WGSL bodies (no `unplugin-typegpu`: it has no Turbopack integration). Import it dynamically from client code only; the SVG still from `lib/gpu/mosaicLayout.ts` is the server-rendered, no-WebGPU and reduced-motion picture.
-- **Landing intro**: `lib/intro.ts` holds the boot script (inlined by `app/page.tsx`, runs before paint, once per session) and the hero/loader signals. E2E specs skip it via the `skipIntro` fixture; opt in with `test.use({ playIntro: true })`.
+- **Landing intro**: `lib/intro.ts` holds the boot script (inlined in the root layout `<head>`, runs before paint on a hard load of `/`, once per session) and the hero/loader signals. E2E specs skip it via the `skipIntro` fixture; opt in with `test.use({ playIntro: true })`.
 - Lucide React for icons — do NOT add other icon libraries.
 - PDF rendering on `/resume` uses `@embedpdf` engine integration.
 - Use `next/image` for all images (with `remotePatterns` configured in `next.config.ts` for `cdn.jsdelivr.net`, `cdn.statically.io`, `images.unsplash.com`).
