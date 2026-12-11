@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Caveat } from "next/font/google";
+import { Inter_Tight, JetBrains_Mono } from "next/font/google";
 import { getPersonalData } from "@/lib/data";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
@@ -11,32 +11,24 @@ import SmoothScroll from "@/components/layout/SmoothScroll";
 import { INTRO_BOOT_SCRIPT } from "@/lib/intro";
 import "./globals.css";
 
-const geist = Geist({
+const interTight = Inter_Tight({
   subsets: ["latin"],
-  variable: "--font-geist",
+  variable: "--font-inter-tight",
   display: "swap",
 });
 
-const geistMono = Geist_Mono({
+const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
-  variable: "--font-geist-mono",
+  variable: "--font-jetbrains-mono",
   display: "swap",
-});
-
-// Handwritten notes only; never body copy.
-const caveat = Caveat({
-  subsets: ["latin"],
-  variable: "--font-caveat",
-  display: "swap",
-  weight: ["500"],
 });
 
 const personal = getPersonalData();
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f1f1ee" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f0f0e" },
+    { media: "(prefers-color-scheme: light)", color: "#f5f8fa" },
+    { media: "(prefers-color-scheme: dark)", color: "#070a12" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -161,7 +153,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geist.variable} ${geistMono.variable} ${caveat.variable} h-full`}
+      className={`${interTight.variable} ${jetbrainsMono.variable} h-full`}
       suppressHydrationWarning
     >
       <head>

@@ -7,6 +7,7 @@ import landing from "@/data/landing.json";
 import personal from "@/data/personal.json";
 import {
   hiddenProject,
+  SEED_GITHUB,
   visibleBlogs,
   visibleProjects,
 } from "@/tests/e2e/support/seed";
@@ -21,28 +22,43 @@ test("has the site title and a single h1 built from the hero copy", async ({
   await expect(page).toHaveTitle(personal.seo.title);
   const h1 = page.getByRole("heading", { level: 1 });
   await expect(h1).toHaveCount(1);
-  await expect(h1).toContainText(landing.hero.headlineLead);
-  // Screen readers get every rotating word once.
-  await expect(h1).toContainText(landing.hero.rotatingWords.join(", "));
-});
-
-test("hero shows the greeting, summary and the band labels", async ({
-  page,
-}) => {
-  const hero = page.locator("#hero");
-  await expect(hero.getByText(landing.hero.eyebrow)).toBeVisible();
-  await expect(hero.getByText(landing.hero.summary)).toBeVisible();
-  for (const item of landing.hero.meta) {
-    await expect(hero.getByText(item.value, { exact: true })).toBeVisible();
+  for (const line of landing.hero.headline) {
+    await expect(h1).toContainText(line);
   }
 });
 
-test("the hero mosaic is a decorative picture", async ({ page }) => {
-  const mosaic = page.locator("#hero .mosaic");
-  await expect(mosaic).toBeVisible();
-  await expect(mosaic).toHaveAttribute("aria-hidden", "true");
+test("hero shows the eyebrow and summary over the world", async ({ page }) => {
+  const hero = page.locator("#hero");
+  await expect(hero.getByText(landing.hero.eyebrow)).toBeVisible();
+  await expect(hero.getByText(landing.hero.summary)).toBeVisible();
+});
+
+test("the hero world is a decorative picture", async ({ page }) => {
+  const view = page.locator("#hero .world-view");
+  await expect(view).toBeVisible();
+  await expect(view).toHaveAttribute("aria-hidden", "true");
   // Without WebGPU (headless CI) the server-rendered SVG stays the picture.
-  await expect(mosaic.locator("svg.mosaic-still").first()).toBeAttached();
+  await expect(view.locator("svg.world-still").first()).toBeAttached();
+});
+
+test("scrolling the hero walks through the four loop stages", async ({
+  page,
+}) => {
+  const steps = page.getByRole("navigation", { name: landing.loop.eyebrow });
+  // Hidden over the headline; it appears once the camera starts flying.
+  await expect(steps).toBeHidden();
+
+  await page.mouse.move(640, 400);
+  await page.mouse.wheel(0, 1600);
+  await expect(steps).toBeVisible();
+  for (const [i, stage] of landing.loop.stages.entries()) {
+    await expect(
+      steps.getByRole("button", {
+        name: `${String(i + 1).padStart(2, "0")} ${stage.title}`,
+      })
+    ).toBeVisible();
+  }
+  await expect(steps.locator("[aria-current='step']")).toHaveCount(1);
 });
 
 test("primary call to action scrolls to the selected work", async ({
@@ -61,15 +77,35 @@ test("secondary call to action scrolls to the contact section", async ({
   await expect(page.locator("#contact")).toBeInViewport();
 });
 
-test("about section shows the statement and every proof number", async ({
-  page,
-}) => {
+test("about section shows the statement", async ({ page }) => {
   const about = page.locator("#about");
   await expect(about.getByText(landing.statement.eyebrow)).toBeVisible();
-  for (const item of landing.proof) {
-    await expect(about.getByText(item.value, { exact: true })).toBeVisible();
-    await expect(about.getByText(item.label, { exact: true })).toBeVisible();
-  }
+  // Screen readers get the sentence once; the word-by-word copy is hidden.
+  await expect(about.locator(".sr-only")).toHaveText(landing.statement.text);
+});
+
+test("open source reads its numbers from the API route", async ({ page }) => {
+  const section = page.locator("#open-source");
+  await section.scrollIntoViewIfNeeded();
+  await expect(
+    section.getByRole("heading", { name: landing.openSource.heading })
+  ).toBeVisible();
+
+  const [newest] = [...SEED_GITHUB.merged].sort((a, b) =>
+    b.closedAt.localeCompare(a.closedAt)
+  );
+  await expect(
+    section.getByRole("link", { name: new RegExp(newest?.title ?? "") })
+  ).toHaveAttribute(
+    "href",
+    `https://github.com/${newest?.repo}/pull/${newest?.number}`
+  );
+  await expect(
+    section.getByText(String(SEED_GITHUB.merged.length), { exact: true })
+  ).toBeVisible();
+  await expect(
+    section.getByText(String(SEED_GITHUB.openedPrs), { exact: true })
+  ).toBeVisible();
 });
 
 test("the questions panel asks every question", async ({ page }) => {
@@ -109,25 +145,15 @@ test("a work card opens its case study", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("the loop section shows all four stages", async ({ page }) => {
-  const loop = page.locator("#how-i-work");
-  await expect(
-    loop.getByRole("heading", { level: 2, name: landing.loop.heading }).first()
-  ).toBeAttached();
-  for (const [i, stage] of landing.loop.stages.entries()) {
-    const label = `${String(i + 1).padStart(2, "0")} ${stage.title}`;
-    await expect(
-      loop.getByRole("heading", { level: 3, name: label }).first()
-    ).toBeAttached();
-  }
-});
-
-test("off-the-clock folders show every hobby", async ({ page }) => {
+test("off-the-clock cards show every hobby", async ({ page }) => {
   const section = page.locator("#off-the-clock");
   await expect(
     section.getByRole("heading", { name: landing.offTheClock.heading })
   ).toBeVisible();
   for (const hobby of landing.offTheClock.hobbies) {
+    await expect(
+      section.getByRole("heading", { level: 3, name: hobby.title })
+    ).toBeVisible();
     await expect(section.getByText(hobby.description)).toBeVisible();
   }
 });

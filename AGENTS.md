@@ -14,7 +14,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Project Overview
 
-A personal portfolio/developer website built with **Next.js 16.5** (App Router), **React 19**, **TypeScript 6**, and **Tailwind CSS 4**. The site showcases projects, blogs, a resume viewer, and includes an admin dashboard for content management. Uses a flat **blueprint** design system (off-white and ink, hairline rails, vivid pastel shapes, handwritten notes); the landing hero renders a **WebGPU** particle mosaic with **TypeGPU**.
+A personal portfolio/developer website built with **Next.js 16.5** (App Router), **React 19**, **TypeScript 6**, and **Tailwind CSS 4**. The site showcases projects, blogs, a resume viewer, and includes an admin dashboard for content management. Uses a cool **Glacier** design system (pale steel-blue world, clay-white blocks, one electric-indigo accent, a coral signal colour); the landing hero is a scroll-driven isometric **WebGPU** world rendered with **TypeGPU**.
 
 ---
 
@@ -36,7 +36,7 @@ A personal portfolio/developer website built with **Next.js 16.5** (App Router),
 | Icons            | Lucide React                                   |
 | Analytics        | Firebase Analytics + Microsoft Clarity         |
 | Theme            | `next-themes` (light/dark, class-based)        |
-| Fonts            | Geist, Geist Mono, Caveat (handwritten notes)  |
+| Fonts            | Inter Tight (text), JetBrains Mono (labels)    |
 | Package Manager  | npm (with bun.lock also present)               |
 | Linting          | ESLint 9 (flat config) + `eslint-config-next`  |
 | Formatting       | Prettier 3 + `prettier-plugin-tailwindcss`     |
@@ -51,7 +51,7 @@ A personal portfolio/developer website built with **Next.js 16.5** (App Router),
 ```
 ├── app/                    # Next.js App Router pages & layouts
 │   ├── layout.tsx          # Root layout (fonts, SEO, JSON-LD, providers)
-│   ├── page.tsx            # Landing: intro, hero mosaic, proof, questions, work stack, loop dial, hobbies, writing, contact
+│   ├── page.tsx            # Landing: intro, hero world (with the loop stepper), statement, open source, questions, work stack, hobbies, writing, contact
 │   ├── globals.css         # Design system tokens + all global styles
 │   ├── admin/              # Protected admin dashboard (NextAuth proxy)
 │   │   ├── login/          # OTP-based login page
@@ -60,6 +60,7 @@ A personal portfolio/developer website built with **Next.js 16.5** (App Router),
 │   │   ├── auth/           # NextAuth [...nextauth] + OTP send endpoint
 │   │   ├── blogs/          # GET blogs endpoint
 │   │   ├── home/           # GET landing page data
+│   │   ├── open-source/    # GET GitHub open-source stats (decides what the landing shows)
 │   │   └── projects/       # GET projects + GET project by slug
 │   ├── blogs/              # Blog listing page
 │   ├── projects/           # Projects listing + [slug] detail pages
@@ -75,9 +76,9 @@ A personal portfolio/developer website built with **Next.js 16.5** (App Router),
 │   ├── admin.ts            # CRUD for projects & blogs (Zod-validated)
 │   └── contact.ts          # Contact form submission via Resend
 ├── components/
-│   ├── landing/            # Landing sections: IntroLoader, HeroMosaic, RotatingWord, QuestionsPanel, LoopDial, WorkCard…
+│   ├── landing/            # Landing sections: IntroLoader, HeroWorld, OpenSource, QuestionsPanel, WorkCard…
 │   ├── layout/             # Navbar (floating pill + mobile tab bar), Footer, SmoothScroll (Lenis), ClientEnhancements
-│   ├── ui/                 # Reusable UI: BlockMark (PG monogram), cards, MediaGallery, ContactForm, etc.
+│   ├── ui/                 # Reusable UI: LogoMark (site mark), cards, MediaGallery, ContactForm, etc.
 │   ├── admin/              # Admin-specific: dashboard, forms
 │   ├── FirebaseAnalytics.tsx
 │   └── MsClarity.tsx
@@ -92,7 +93,8 @@ A personal portfolio/developer website built with **Next.js 16.5** (App Router),
 │   ├── data.ts             # Data-fetching functions (DB queries + static data)
 │   ├── analytics.ts        # Unified analytics helper (Firebase + Clarity)
 │   ├── intro.ts            # Landing intro boot script + loader/hero signals
-│   ├── gpu/                # TypeGPU mosaic (mosaicField.ts) and its shared layout
+│   ├── gpu/                # TypeGPU hero world (worldScene.ts) and its shared layout (worldLayout.ts)
+│   ├── github.ts           # GitHub search client used by /api/open-source
 │   └── firebase.ts         # Firebase client initialization
 ├── types/
 │   └── index.ts            # All TypeScript interfaces & type aliases
@@ -131,15 +133,15 @@ A personal portfolio/developer website built with **Next.js 16.5** (App Router),
 - Use `@/*` for all imports (maps to project root). Example: `import { db } from "@/db"`.
 - Never use relative paths like `../../`.
 
-### 3. Styling — Tailwind CSS 4 + Blueprint Design System
+### 3. Styling — Tailwind CSS 4 + Glacier Design System
 
 - This project uses **Tailwind CSS 4** with the `@tailwindcss/postcss` plugin — NOT `tailwind.config.js`. Configuration lives in `app/globals.css` via the `@theme` directive.
-- The design language is **blueprint**: a flat off-white (`--color-bg`) and ink (`--color-text`) base, hairline page rails and rules with square corner dots, one brand-blue accent (`--color-primary`), vivid pastel shapes (`--color-sky`, `sage`, `apricot`, `lime`, `coral`, `steel`) and handwritten notes in Caveat (`.hand`, `font-hand`). Text on a pastel always uses `--color-on-pastel`.
+- The design language is **Glacier**: a cool off-white (`--color-bg`) and deep ink (`--color-text`) base, a pale steel-blue world (`--color-world`) with clay-white blocks (`--color-clay`, shaded toward `--color-world-shade`), one electric-indigo accent (`--color-primary`, tint `--color-primary-soft`) and a coral signal colour (`--color-signal`) for live things. Mono labels use JetBrains Mono (`.eyebrow`, `font-mono`). The old pastel names (`--color-sky`, `sage`, …) still exist but map to glacier tints. The WebGPU scene reads the world colours from CSS, so keep them plain hex.
 - **Design tokens** are defined as CSS custom properties in `app/globals.css` under `@theme` and `:root`.
 - **Dark mode** is class-based (`.dark` class). Dark theme tokens override light tokens seamlessly.
 - Custom cursors are used (SVG files in `/public`).
 - Use existing design tokens rather than inventing ad-hoc values.
-- Common classes: `.cta` (blob + pill button: `.cta-blob`, `.cta-pill`, `.cta-ghost`, `.cta-sm`), `.hand`, `.display`, `.display-md`, `.paper` (grid paper), `.bp-eyebrow`, `.bp-rule`, `.link-draw`, `.square-list`, `.ink-panel`, `.chip`. The older `.glass-*` names (`.glass-btn`, `.glass-card`, `.glass-input`…) are kept and re-skinned in the blueprint look for inner pages — check `globals.css` before creating new utility classes.
+- Common classes: `.btn` (`.btn-primary`, `.btn-ghost`, `.btn-sm`, with `.btn-icon` for a trailing Lucide icon), `.eyebrow`, `.display`, `.display-md`, `.bp-rule`, `.link-draw`, `.square-list`, `.ink-panel`, `.chip`, `.stat-number`, `.hobby-card`, `.skeleton-block`. The older `.glass-*` names (`.glass-btn`, `.glass-card`, `.glass-input`…) are kept and re-skinned for inner pages — check `globals.css` before creating new utility classes.
 - Put new component classes inside `@layer components` so Tailwind utilities (e.g. `hidden md:inline-flex`) can still override them.
 - Anything `sr-only`/absolutely positioned inside a horizontal scroller needs a positioned ancestor inside that scroller, or it widens the page on phones.
 
@@ -149,7 +151,8 @@ A personal portfolio/developer website built with **Next.js 16.5** (App Router),
 - Client components that need `"use client"` should be as small as possible, wrapping minimal interactivity.
 - Use Framer Motion for animations — established patterns: the navbar pill narrowing on scroll, the mobile tab bar's shared `layoutId` pill (spring) with labels that fold while scrolling down, scroll-linked reveals (`useScroll`/`useTransform`) and the pinned loop dial.
 - **Smooth scroll**: `components/layout/SmoothScroll.tsx` runs Lenis site-wide (off under reduced motion and on `/admin`). Add `data-lenis-prevent` to anything that must scroll natively (the PDF viewer has it). `getLenis()` returns the instance.
-- **WebGPU**: `lib/gpu/mosaicField.ts` is written with TypeGPU using WGSL bodies (no `unplugin-typegpu`: it has no Turbopack integration). Import it dynamically from client code only; the SVG still from `lib/gpu/mosaicLayout.ts` is the server-rendered, no-WebGPU and reduced-motion picture.
+- **WebGPU**: `lib/gpu/worldScene.ts` is written with TypeGPU using WGSL bodies (no `unplugin-typegpu`: it has no Turbopack integration). Import it dynamically from client code only; the SVG still from `lib/gpu/worldLayout.ts` (`buildStill`) is the server-rendered, no-WebGPU and reduced-motion picture. WGSL reserves many everyday words (`active`, `cast`, `filter`, `target`, `type`, …): never use them as struct fields or locals, or the scene silently falls back to the still. Scroll fades in `HeroWorld` use function-form `useTransform`; the range form gets handed to a native ViewTimeline with the wrong range.
+- **Open-source stats**: `GET /api/open-source` holds the rules (merged PRs in repositories the owner doesn't own, ranked repos, newest merges) and calls GitHub through `lib/github.ts`, cached for a day. `components/landing/OpenSource.tsx` reads that route from the browser and shows a skeleton, the numbers, or a "GitHub didn't answer" state. Nothing about the stats is hard-coded in `data/`.
 - **Landing intro**: `lib/intro.ts` holds the boot script (inlined in the root layout `<head>`, runs before paint on a hard load of `/`, once per session) and the hero/loader signals. E2E specs skip it via the `skipIntro` fixture; opt in with `test.use({ playIntro: true })`.
 - Lucide React for icons — do NOT add other icon libraries.
 - PDF rendering on `/resume` uses `@embedpdf` engine integration.
@@ -302,6 +305,7 @@ All env vars are accessed via `utils/envConfig.ts`. See `.env.example` for the f
 - **Database**: `DATABASE_URL` (Neon PostgreSQL connection string)
 - **Firebase**: `NEXT_PUBLIC_FIREBASE_*` (7 config values)
 - **Auth**: `NEXTAUTH_SECRET`
+- **GitHub** (open-source stats): `GITHUB_API_URL` (defaults to `https://api.github.com`; E2E points it at the mock services), `GITHUB_TOKEN` (optional, raises the search rate limit)
 
 > **IMPORTANT**: Never hardcode secrets. Never commit `.env`. Always add new env vars to both `utils/envConfig.ts` AND `.env.example`.
 
@@ -331,7 +335,7 @@ All env vars are accessed via `utils/envConfig.ts`. See `.env.example` for the f
 - Don't use `tailwind.config.js` — this project uses Tailwind CSS 4 with `@theme` in CSS.
 - Don't read `process.env` directly — use `utils/envConfig.ts`.
 - Don't add new icon libraries — use `lucide-react`.
-- Don't add new font families — use Geist (UI and headings), Geist Mono (labels) and Caveat (handwritten notes), loaded with `next/font/google` in `app/layout.tsx`.
+- Don't add new font families — use Inter Tight (UI and headings) and JetBrains Mono (labels and numbers), loaded with `next/font/google` in `app/layout.tsx`. When fonts change, update `tests/e2e/support/google-fonts-mock.cjs` too.
 - Don't use inline styles for theming — use the design tokens from `globals.css`.
 - Don't create API routes for operations that should be Server Actions (mutations).
 - Don't use `pages/` directory — this is an App Router project only.

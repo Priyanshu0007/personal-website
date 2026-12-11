@@ -59,7 +59,7 @@ export default function ResumeActions({ resumeUrl }: ResumeActionsProps) {
         onClick={handleDownload}
         className="group relative flex items-center gap-2.5 overflow-hidden rounded-xl px-6 py-3.5 text-base font-bold text-white transition-all duration-300 hover:scale-[1.03] active:scale-[0.97]"
         style={{
-          background: "linear-gradient(135deg, #0071e3cc, #0071e388)",
+          background: "linear-gradient(135deg, #2e3bffcc, #2e3bff88)",
           boxShadow:
             "0 0 0 1px rgba(0,113,227,0.4), 0 8px 24px rgba(0,113,227,0.4), inset 0 1px 0 rgba(255,255,255,0.2)",
           backdropFilter: "blur(12px)",

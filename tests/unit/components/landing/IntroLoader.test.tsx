@@ -22,11 +22,11 @@ afterEach(() => {
 });
 
 describe("<IntroLoader />", () => {
-  it("renders a decorative loader with the block mark and no percentage", () => {
+  it("renders a decorative spinner of squares and no percentage", () => {
     render(<IntroLoader />);
     const loader = screen.getByTestId("intro-loader");
     expect(loader).toHaveAttribute("aria-hidden", "true");
-    expect(loader.querySelectorAll("[data-block]")).toHaveLength(19);
+    expect(loader.querySelectorAll(".intro-square")).toHaveLength(6);
     expect(loader).not.toHaveTextContent(/\d/);
   });
 

@@ -128,7 +128,7 @@ describe("<Footer />", () => {
       "/blogs"
     );
     expect(nav).toBeInTheDocument();
-    expect(screen.getByText("based in Somewhere")).toBeInTheDocument();
+    expect(screen.getByText("Based in Somewhere")).toBeInTheDocument();
   });
 
   it("hides the giant wordmark from assistive tech", () => {

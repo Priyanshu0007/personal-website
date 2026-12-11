@@ -47,12 +47,16 @@ function scrollTo(y: number) {
 
 describe("<Navbar />", () => {
   describe("branding", () => {
-    it("links the block mark and name home", () => {
+    it("links the logo mark and name home", () => {
       renderNavbar();
       const logo = screen.getByRole("link", {
         name: `${personal.name} — home`,
       });
       expect(logo).toHaveAttribute("id", "nav-logo");
+      expect(within(logo).getByTestId("logo-mark")).toHaveAttribute(
+        "aria-hidden",
+        "true"
+      );
       expect(logo).toHaveAttribute("href", "/");
       expect(within(logo).getByText(personal.name)).toBeInTheDocument();
       expect(within(logo).getByText(personal.shortName)).toHaveClass("sr-only");

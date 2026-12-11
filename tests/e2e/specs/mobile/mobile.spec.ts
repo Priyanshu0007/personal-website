@@ -46,12 +46,16 @@ test("tab labels fold away scrolling down and return scrolling up", async ({
   const bar = tabBar(page);
   const label = page.locator("#nav-projects-mobile .tab-label");
   const height = () => bar.evaluate((el) => el.getBoundingClientRect().height);
+  const width = () => bar.evaluate((el) => el.getBoundingClientRect().width);
   await expect(bar).not.toHaveAttribute("data-compact");
   const open = await height();
+  const wide = await width();
 
   await page.evaluate(() => window.scrollTo(0, 1500));
   await expect(bar).toHaveAttribute("data-compact", "");
   await expect.poll(height).toBeLessThan(open - 5);
+  // The bar narrows too, like the desktop pill.
+  await expect.poll(width).toBeLessThan(wide - 40);
   await expect(label).toHaveCSS("opacity", "0");
 
   await page.evaluate(() => window.scrollBy(0, -400));

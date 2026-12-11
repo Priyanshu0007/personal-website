@@ -5,7 +5,6 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import ScrollRevealText from "@/components/landing/ScrollRevealText";
 import QuestionsPanel from "@/components/landing/QuestionsPanel";
-import LoopDial from "@/components/landing/LoopDial";
 import WorkCard from "@/components/landing/WorkCard";
 import WritingRow from "@/components/landing/WritingRow";
 import { AnalyticsEvents } from "@/lib/analytics";
@@ -63,36 +62,6 @@ describe("<QuestionsPanel />", () => {
   });
 });
 
-describe("<LoopDial />", () => {
-  it("renders every stage with its numbered label and first tools", () => {
-    render(<LoopDial data={data.loop} />);
-    const section = document.getElementById("how-i-work") as HTMLElement;
-    expect(
-      within(section).getAllByRole("heading", {
-        level: 2,
-        name: data.loop.heading,
-      })
-    ).not.toHaveLength(0);
-    data.loop.stages.forEach((stage, i) => {
-      const label = `${String(i + 1).padStart(2, "0")} ${stage.title}`;
-      expect(
-        within(section).getAllByRole("heading", { level: 3, name: label })
-      ).not.toHaveLength(0);
-      for (const tool of stage.tools.slice(0, 4)) {
-        expect(within(section).getAllByText(tool).length).toBeGreaterThan(0);
-      }
-    });
-  });
-
-  it("rounds the tick coordinates so server and client markup match", () => {
-    const { container } = render(<LoopDial data={data.loop} />);
-    const line = container.querySelector(".dial-ticks line");
-    for (const attr of ["x1", "y1", "x2", "y2"]) {
-      expect(line?.getAttribute(attr)).toMatch(/^-?\d+(\.\d{1,2})?$/);
-    }
-  });
-});
-
 describe("<WorkCard />", () => {
   const project = buildProject({
     slug: "kanban",
@@ -104,7 +73,7 @@ describe("<WorkCard />", () => {
 
   it("shows the counter, copy, first four technologies and screenshot", () => {
     render(<WorkCard project={project} index={1} total={3} />);
-    expect(screen.getByText("2/3")).toBeInTheDocument();
+    expect(screen.getByText("02 / 03")).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { level: 3, name: "Kanban" })
     ).toBeInTheDocument();

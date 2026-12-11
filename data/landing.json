@@ -1,28 +1,8 @@
 {
   "hero": {
-    "eyebrow": "Hi, I'm Priyanshu",
-    "headlineLead": "I build",
-    "rotatingWords": [
-      "React Native apps",
-      "React web apps",
-      "fast interfaces",
-      "things that ship"
-    ],
-    "summary": "Frontend-focused SDE at Spinny. I own React Native and React apps in production, from the first sketch to the crash dashboard.",
-    "meta": [
-      {
-        "label": "Role",
-        "value": "SDE @ Spinny"
-      },
-      {
-        "label": "Base",
-        "value": "Gurgaon, India"
-      },
-      {
-        "label": "Status",
-        "value": "Open to collaborations"
-      }
-    ],
+    "eyebrow": "Priyanshu Gupta · Frontend engineer",
+    "headline": ["I build fast,", "reliable interfaces"],
+    "summary": "SDE at Spinny. I take React Native and React apps from the first sketch to production, and contribute to open source like TypeGPU and React Native Paper.",
     "ctaPrimary": {
       "label": "See selected work",
       "href": "#work"
@@ -30,30 +10,19 @@
     "ctaSecondary": {
       "label": "Start a conversation",
       "href": "#contact"
-    }
+    },
+    "scrollHint": "Scroll to see how I work",
+    "interactHint": "Move to tilt · click to send a pulse"
   },
   "statement": {
     "eyebrow": "What I do",
     "text": "I take React Native and React apps from a rough sketch to production, then keep them fast and stable once real people start using them."
   },
-  "proof": [
-    {
-      "value": "98%",
-      "label": "fewer app crashes at Spinny"
-    },
-    {
-      "value": "50%",
-      "label": "shorter build times at Spinny"
-    },
-    {
-      "value": "10+",
-      "label": "features shipped to production at Spinny"
-    },
-    {
-      "value": "4",
-      "label": "products owned end to end: 3 internal, 1 B2B"
-    }
-  ],
+  "openSource": {
+    "eyebrow": "Open source",
+    "heading": "Shipping fixes upstream.",
+    "subheading": "Pull requests merged into libraries other developers depend on. Read live from GitHub."
+  },
   "questions": {
     "headingLead": "Questions I ask",
     "headingTail": "before anything ships",
@@ -81,13 +50,11 @@
   "loop": {
     "eyebrow": "How I work",
     "heading": "Every project runs the same loop.",
-    "note": "Claude Code and Cursor ride along at every step",
     "stages": [
       {
         "title": "Plan",
         "body": "Read the problem, sketch the screens in Figma and agree on what done looks like before a line of code.",
-        "tools": ["Figma", "Claude Code", "Git"],
-        "hand": "think"
+        "tools": ["Figma", "Claude Code", "Git"]
       },
       {
         "title": "Build",
@@ -100,20 +67,17 @@
           "Expo",
           "Redux",
           "Tailwind CSS"
-        ],
-        "hand": "make"
+        ]
       },
       {
         "title": "Ship",
         "body": "Release behind flags, watch the rollout and keep the build fast enough that shipping stays boring.",
-        "tools": ["GrowthBook", "Firebase", "Git"],
-        "hand": "send"
+        "tools": ["GrowthBook", "Firebase", "Git"]
       },
       {
         "title": "Measure",
         "body": "Crash reports and numbers decide what comes next, and that feeds straight back into Plan.",
-        "tools": ["Sentry", "Firebase", "GrowthBook"],
-        "hand": "learn"
+        "tools": ["Sentry", "Firebase", "GrowthBook"]
       }
     ]
   },
@@ -124,26 +88,22 @@
       {
         "icon": "waves",
         "title": "Swimming",
-        "description": "Laps are my reset button. No notifications underwater.",
-        "tone": "sky"
+        "description": "Laps are my reset button. No notifications underwater."
       },
       {
         "icon": "bike",
         "title": "Cycling",
-        "description": "Long rides around the city to clear my head and find new coffee spots.",
-        "tone": "sage"
+        "description": "Long rides around the city to clear my head and find new coffee spots."
       },
       {
         "icon": "gamepad",
         "title": "Story games",
-        "description": "Story mode first, always. Worlds and characters that stay with me after the credits.",
-        "tone": "apricot"
+        "description": "Story mode first, always. Worlds and characters that stay with me after the credits."
       },
       {
         "icon": "dumbbell",
         "title": "HIIT",
-        "description": "Short, loud, full-body sessions that leave nothing in the tank.",
-        "tone": "coral"
+        "description": "Short, loud, full-body sessions that leave nothing in the tank."
       }
     ]
   },

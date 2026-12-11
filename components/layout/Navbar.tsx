@@ -14,7 +14,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import ThemeToggle from "@/components/ui/ThemeToggle";
-import BlockMark from "@/components/ui/BlockMark";
+import LogoMark from "@/components/ui/LogoMark";
 import { trackUserAction, AnalyticsEvents } from "@/lib/analytics";
 import type { NavItem, Social } from "@/types";
 
@@ -55,8 +55,8 @@ function isActiveSegment(segment: string | null, href: string): boolean {
 
 /**
  * Scroll state for both bars: `scrolled` once the page leaves the top,
- * `compact` while the reader heads down (tab labels fold away), cleared as
- * soon as they scroll back up.
+ * `compact` while the reader heads down (the tab bar narrows and its labels
+ * fold away), cleared as soon as they scroll back up.
  */
 function useScrollState() {
   const [scrolled, setScrolled] = useState(false);
@@ -126,9 +126,9 @@ export default function Navbar({ name, shortName, navigation }: NavbarProps) {
               className="group flex min-h-11 items-center gap-3 rounded-lg"
               onClick={() => track({ label: "Home", href: "/" }, "navbar")}
             >
-              <BlockMark className="text-text h-[18px] w-auto transition-transform duration-300 group-hover:-rotate-6" />
+              <LogoMark className="h-6 w-6 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:rotate-90" />
               <span className="sr-only">{shortName}</span>
-              <span className="text-[0.9375rem] font-semibold tracking-tight">
+              <span className="text-[0.9375rem] font-semibold tracking-[-0.02em]">
                 {name}
               </span>
             </Link>
@@ -143,7 +143,7 @@ export default function Navbar({ name, shortName, navigation }: NavbarProps) {
                       id={`nav-${item.label.toLowerCase()}-desktop`}
                       aria-current={active ? "page" : undefined}
                       onClick={() => track(item, "navbar")}
-                      className={`relative flex min-h-11 items-center rounded-lg px-3.5 text-sm font-medium transition-colors ${
+                      className={`relative flex min-h-11 items-center rounded-lg px-3.5 font-mono text-[0.75rem] font-medium tracking-[0.08em] uppercase transition-colors ${
                         active
                           ? "text-text"
                           : "text-text-secondary hover:text-text"
@@ -170,12 +170,10 @@ export default function Navbar({ name, shortName, navigation }: NavbarProps) {
                   href={resume.href}
                   id="nav-resume-desktop"
                   onClick={() => track(resume, "navbar")}
-                  className="cta cta-sm hidden md:inline-flex"
+                  className="btn btn-primary btn-sm hidden md:inline-flex"
                 >
-                  <span className="cta-blob" aria-hidden="true">
-                    <ArrowUpRight className="h-4 w-4" />
-                  </span>
-                  <span className="cta-pill">Resume</span>
+                  Resume
+                  <ArrowUpRight aria-hidden="true" className="btn-icon" />
                 </Link>
               )}
             </div>
@@ -188,7 +186,7 @@ export default function Navbar({ name, shortName, navigation }: NavbarProps) {
         <nav
           aria-label="Tabs"
           data-compact={compact ? "" : undefined}
-          className="border-border-strong bg-bg/80 pointer-events-auto rounded-full border p-1.5 shadow-[0_18px_40px_-18px_rgba(0,0,0,0.45)] backdrop-blur-xl backdrop-saturate-150"
+          className="tabbar-nav border-border-strong bg-bg/80 pointer-events-auto rounded-full border shadow-[0_18px_40px_-18px_rgba(10,11,31,0.45)] backdrop-blur-xl backdrop-saturate-150"
         >
           <LayoutGroup id="tabbar">
             <ul className="flex items-stretch">
@@ -202,7 +200,7 @@ export default function Navbar({ name, shortName, navigation }: NavbarProps) {
                       id={`nav-${item.label.toLowerCase()}-mobile`}
                       aria-current={active ? "page" : undefined}
                       onClick={() => track(item, "tabbar")}
-                      className="tab relative flex min-h-11 min-w-[62px] flex-col items-center justify-center rounded-full px-2.5 transition-transform duration-150 active:scale-90"
+                      className="tab relative flex flex-col items-center justify-center rounded-full active:scale-90"
                     >
                       {active && (
                         <motion.span

@@ -36,7 +36,7 @@ export default function WritingRow({
         aria-label={`Read article: ${blog.title} on ${blog.platform}`}
         className="row-sweep group grid grid-cols-[auto_1fr_auto] items-center gap-4 px-2 py-6 md:gap-8 md:px-5 md:py-8"
       >
-        <span className="bp-mono row-meta text-text-muted text-sm">
+        <span className="row-meta text-text-muted font-mono text-sm">
           {String(index + 1).padStart(2, "0")}
         </span>
         <span className="min-w-0">
@@ -47,8 +47,8 @@ export default function WritingRow({
             {blog.platform} · {formatDate(blog.date)}
           </span>
         </span>
-        <span className="cta-blob transition-transform duration-500 group-hover:rotate-45">
-          <ArrowUpRight className="h-5 w-5" aria-hidden="true" />
+        <span className="row-arrow" aria-hidden="true">
+          <ArrowUpRight className="h-5 w-5" />
         </span>
       </a>
     </li>

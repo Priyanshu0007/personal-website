@@ -70,12 +70,15 @@ export interface LinkAction {
 
 export interface HeroData {
   eyebrow: string;
-  headlineLead: string;
-  rotatingWords: string[];
+  /** The h1, one entry per line. */
+  headline: string[];
   summary: string;
-  meta: { label: string; value: string }[];
   ctaPrimary: LinkAction;
   ctaSecondary: LinkAction;
+  /** Under the headline: what scrolling does. */
+  scrollHint: string;
+  /** Corner note: what clicking the city does. */
+  interactHint: string;
 }
 
 export interface StatementData {
@@ -89,11 +92,6 @@ export interface QuestionsData {
   items: string[];
 }
 
-export interface ProofItem {
-  value: string;
-  label: string;
-}
-
 export interface SectionIntro {
   eyebrow: string;
   heading: string;
@@ -105,25 +103,57 @@ export interface WorkSectionData extends SectionIntro {
 
 export interface LoopStage {
   title: string;
-  /** One handwritten word on the stage card. */
-  hand: string;
   body: string;
   tools: string[];
 }
 
 export interface LoopSectionData extends SectionIntro {
-  note: string;
   stages: LoopStage[];
 }
 
+/** One merged pull request to someone else's repository. */
+export interface OpenSourcePr {
+  title: string;
+  /** owner/name */
+  repo: string;
+  url: string;
+  /** ISO date the PR was merged (closed). */
+  mergedAt: string;
+}
+
+export interface OpenSourceRepo {
+  /** owner/name */
+  repo: string;
+  merged: number;
+}
+
+/** What GET /api/open-source answers with. */
+export interface OpenSourceStats {
+  /** The GitHub account the numbers belong to. */
+  login: string;
+  mergedPrs: number;
+  openedPrs: number;
+  /** Repositories with at least one merged PR, most merged first. */
+  repos: OpenSourceRepo[];
+  /** Latest merged PRs, newest first. */
+  recent: OpenSourcePr[];
+  /** ISO date the numbers were read. */
+  asOf: string;
+}
+
+export type OpenSourceResponse = OpenSourceStats | { error: string };
+
+/** Copy for the open-source section; the numbers come from the API. */
+export interface OpenSourceData extends SectionIntro {
+  subheading: string;
+}
+
 export type HobbyIcon = "waves" | "bike" | "gamepad" | "dumbbell";
-export type PastelTone = "sky" | "sage" | "apricot" | "coral";
 
 export interface Hobby {
   icon: HobbyIcon;
   title: string;
   description: string;
-  tone: PastelTone;
 }
 
 export interface OffTheClockData extends SectionIntro {
@@ -142,7 +172,7 @@ export interface ContactData extends SectionIntro {
 export interface LandingData {
   hero: HeroData;
   statement: StatementData;
-  proof: ProofItem[];
+  openSource: OpenSourceData;
   questions: QuestionsData;
   work: WorkSectionData;
   loop: LoopSectionData;

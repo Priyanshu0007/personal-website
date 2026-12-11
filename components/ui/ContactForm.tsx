@@ -14,18 +14,14 @@ function SubmitButton() {
       type="submit"
       disabled={pending}
       id="contact-submit"
-      className="cta group w-full disabled:cursor-not-allowed disabled:opacity-70"
+      className="btn btn-primary w-full disabled:cursor-not-allowed disabled:opacity-70"
     >
-      <span className="cta-blob" aria-hidden="true">
-        {pending ? (
-          <Loader2 className="h-5 w-5 animate-spin" />
-        ) : (
-          <SendHorizontal className="h-5 w-5" />
-        )}
-      </span>
-      <span className="cta-pill flex-1 justify-center">
-        {pending ? "Sending..." : "Send Message"}
-      </span>
+      {pending ? "Sending..." : "Send Message"}
+      {pending ? (
+        <Loader2 aria-hidden="true" className="btn-icon animate-spin" />
+      ) : (
+        <SendHorizontal aria-hidden="true" className="btn-icon" />
+      )}
     </button>
   );
 }

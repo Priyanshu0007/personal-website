@@ -42,13 +42,14 @@ export default function Footer({
     <footer className="mt-10 overflow-hidden pb-[96px] md:pb-0">
       <div className="container grid gap-12 py-16 md:grid-cols-[1.4fr_1fr_1fr] md:py-24">
         <div>
-          <p className="hand">the loop, again</p>
+          <p className="eyebrow">The loop, again</p>
           <ul className="mt-4" aria-label="How I work">
             {STACK.map((word, i) => (
               <li
                 key={word}
                 className="text-[clamp(2.5rem,6vw,4.5rem)] leading-[0.95] font-semibold tracking-[-0.05em]"
                 style={{ paddingLeft: `${i * 0.6}em` }}
+                data-accent={i === 2 ? "" : undefined}
               >
                 {word}
               </li>
@@ -57,7 +58,7 @@ export default function Footer({
         </div>
 
         <nav aria-label="Footer">
-          <p className="bp-eyebrow">Pages</p>
+          <p className="eyebrow">Pages</p>
           <ul className="mt-5 flex flex-col gap-1">
             {navigation.map((item) => (
               <li key={item.href}>
@@ -79,7 +80,7 @@ export default function Footer({
         </nav>
 
         <div>
-          <p className="bp-eyebrow">Elsewhere</p>
+          <p className="eyebrow">Elsewhere</p>
           <ul className="mt-5 flex flex-col gap-1">
             {socialLinks.map((social) => (
               <li key={social.platform}>
@@ -107,8 +108,8 @@ export default function Footer({
             ))}
           </ul>
           {location && (
-            <p className="font-hand text-text-secondary mt-8 text-2xl">
-              based in {location}
+            <p className="text-text-muted mt-8 font-mono text-xs tracking-[0.08em] uppercase">
+              Based in {location}
             </p>
           )}
         </div>

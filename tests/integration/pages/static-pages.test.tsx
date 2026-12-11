@@ -46,6 +46,12 @@ const section = (id: string) => document.getElementById(id) as HTMLElement;
 
 describe("Landing page (/)", () => {
   beforeEach(async () => {
+    // The open-source section asks GET /api/open-source from the browser;
+    // that route has its own tests, so here the request just never answers.
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>(() => {}))
+    );
     await testDb.reset();
     await seedProjects(testDb.db, [
       buildProject({ slug: "star", title: "Star Project", featured: true }),
@@ -74,9 +80,10 @@ describe("Landing page (/)", () => {
     await renderServerComponent(Home());
 
     const h1 = screen.getByRole("heading", { level: 1 });
-    expect(h1).toHaveTextContent(landing.hero.headlineLead);
-    // Every rotating word is announced once, in the sr-only list.
-    expect(h1).toHaveTextContent(landing.hero.rotatingWords.join(", "));
+    for (const line of landing.hero.headline) {
+      expect(h1).toHaveTextContent(line);
+    }
+    expect(screen.getByText(landing.hero.eyebrow)).toBeInTheDocument();
     expect(screen.getByText(landing.hero.summary)).toBeInTheDocument();
     expect(document.getElementById("hero-cta-primary")).toHaveAttribute(
       "href",
@@ -86,35 +93,62 @@ describe("Landing page (/)", () => {
       "href",
       landing.hero.ctaSecondary.href
     );
-    for (const item of landing.hero.meta) {
-      expect(screen.getByText(item.value)).toBeInTheDocument();
-    }
   });
 
-  it("server-renders the mosaic still and ships the intro loader", async () => {
+  it("server-renders the world still and ships the intro loader", async () => {
     await renderServerComponent(Home());
 
-    const mosaic = document.querySelector(".mosaic") as HTMLElement;
-    expect(mosaic).toHaveAttribute("aria-hidden", "true");
+    const view = document.querySelector(".world-view") as HTMLElement;
+    expect(view).toHaveAttribute("aria-hidden", "true");
     expect(
-      mosaic.querySelectorAll("svg.mosaic-still path").length
-    ).toBeGreaterThan(10);
-    expect(mosaic.querySelector("canvas")).toBeInTheDocument();
+      view.querySelectorAll("svg.world-still-wide polygon").length
+    ).toBeGreaterThan(50);
+    expect(view.querySelector("canvas")).toBeInTheDocument();
     expect(screen.getByTestId("intro-loader")).toHaveAttribute(
       "aria-hidden",
       "true"
     );
   });
 
-  it("renders the statement and every proof number", async () => {
+  it("walks through the four loop stages inside the hero", async () => {
+    await renderServerComponent(Home());
+    // Hidden until the page scrolls past the headline.
+    const nav = within(
+      section("hero").querySelector(
+        `nav[aria-label="${landing.loop.eyebrow}"]`
+      ) as HTMLElement
+    );
+
+    for (const stage of landing.loop.stages) {
+      expect(nav.getByText(stage.title)).toBeInTheDocument();
+      expect(nav.getByText(stage.body)).toBeInTheDocument();
+    }
+  });
+
+  it("renders the statement", async () => {
     await renderServerComponent(Home());
     const about = within(section("about"));
 
     expect(about.getByText(landing.statement.eyebrow)).toBeInTheDocument();
-    for (const item of landing.proof) {
-      expect(about.getByText(item.value)).toBeInTheDocument();
-      expect(about.getByText(item.label)).toBeInTheDocument();
-    }
+    expect(about.getByText(landing.statement.text)).toBeInTheDocument();
+  });
+
+  it("server-renders the open-source section waiting on the API route", async () => {
+    await prerenderToDocument(Home());
+    const os = within(section("open-source"));
+
+    expect(
+      os.getByRole("heading", { level: 2, name: landing.openSource.heading })
+    ).toBeInTheDocument();
+    // The numbers are never baked into the page: the browser reads them
+    // from GET /api/open-source after hydration.
+    expect(section("open-source")).toHaveAttribute("aria-busy", "true");
+    expect(os.getAllByText("Loading")).toHaveLength(3);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(document.getElementById("open-source-profile")).toHaveAttribute(
+      "href",
+      personal.socials.github
+    );
   });
 
   it("asks every question in the dark panel", async () => {
@@ -140,21 +174,11 @@ describe("Landing page (/)", () => {
     expect(work.getByText("Also Star")).toBeInTheDocument();
     expect(work.queryByText("Plain Project")).not.toBeInTheDocument();
     expect(work.queryByText("Hidden Star")).not.toBeInTheDocument();
-    expect(work.getByText("1/2")).toBeInTheDocument();
+    expect(work.getByText("01 / 02")).toBeInTheDocument();
     expect(document.getElementById("view-all-projects")).toHaveAttribute(
       "href",
       "/projects"
     );
-  });
-
-  it("renders the four loop stages with their tools", async () => {
-    await renderServerComponent(Home());
-    const loop = within(section("how-i-work"));
-
-    for (const stage of landing.loop.stages) {
-      expect(loop.getAllByText(stage.title).length).toBeGreaterThan(0);
-      expect(loop.getAllByText(stage.body).length).toBeGreaterThan(0);
-    }
   });
 
   it("streams in the four newest blogs", async () => {
@@ -179,11 +203,14 @@ describe("Landing page (/)", () => {
     );
   });
 
-  it("renders the hobby folders and the contact form", async () => {
+  it("renders the hobby cards and the contact form", async () => {
     await renderServerComponent(Home());
 
     const hobbies = within(section("off-the-clock"));
     for (const hobby of landing.offTheClock.hobbies) {
+      expect(
+        hobbies.getByRole("heading", { level: 3, name: hobby.title })
+      ).toBeInTheDocument();
       expect(hobbies.getByText(hobby.description)).toBeInTheDocument();
     }
 

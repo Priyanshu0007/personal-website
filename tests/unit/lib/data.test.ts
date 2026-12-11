@@ -72,7 +72,7 @@ describe("lib/data", () => {
           "hero",
           "loop",
           "offTheClock",
-          "proof",
+          "openSource",
           "questions",
           "statement",
           "work",

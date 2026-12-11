@@ -18,7 +18,7 @@
 
 const SERVICES_URL = `http://127.0.0.1:${process.env.E2E_SERVICES_PORT ?? "4010"}`;
 
-/** "Geist Mono" + "100..900" → http://127.0.0.1:4010/fonts/geist-mono-100-900.woff2 */
+/** "JetBrains Mono" + "100..800" → http://127.0.0.1:4010/fonts/jetbrains-mono-100-800.woff2 */
 const fontFile = (family, weight) =>
   `${SERVICES_URL}/fonts/${family.replace(/\s+/g, "-").toLowerCase()}-${weight.replace("..", "-")}.woff2`;
 
@@ -55,9 +55,8 @@ function stylesheetFor(url) {
 
 /** Must match the `next/font/google` calls in app/layout.tsx. */
 const STYLESHEETS = [
-  "https://fonts.googleapis.com/css2?family=Geist:wght@100..900&display=swap",
-  "https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&display=swap",
-  "https://fonts.googleapis.com/css2?family=Caveat:wght@500&display=swap",
+  "https://fonts.googleapis.com/css2?family=Inter+Tight:wght@100..900&display=swap",
+  "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100..800&display=swap",
 ];
 
 module.exports = Object.fromEntries(

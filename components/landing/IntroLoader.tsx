@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
-import BlockMark from "@/components/ui/BlockMark";
+import { useEffect, type CSSProperties } from "react";
 import {
   INTRO_EXIT_MS,
   INTRO_MAX_MS,
@@ -17,13 +16,13 @@ const wait = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, Math.max(0, ms)));
 
 /**
- * First-visit intro: the PG mark assembles from its blocks while two dotted
- * orbits draw in. There is no progress number — the loader lifts when the
+ * First-visit intro, after vectrfl.com: a short arc of tilted squares spins
+ * in the middle while two dotted orbits draw in. There is no progress number — the loader lifts when the
  * hero's WebGPU field has drawn its first frame (or knows it has none),
  * never sooner than INTRO_MIN_MS and never later than INTRO_MAX_MS.
  *
  * Its markup is server-rendered and hidden by CSS unless the boot script
- * (INTRO_BOOT_SCRIPT, inlined by the page) marked this visit with
+ * (INTRO_BOOT_SCRIPT, in the root layout) marked this visit with
  * `data-intro="play"`, so repeat visits never flash it.
  */
 export default function IntroLoader() {
@@ -104,7 +103,15 @@ export default function IntroLoader() {
           </defs>
           <circle cx="400" cy="400" r="399" mask="url(#intro-mask-inner)" />
         </svg>
-        <BlockMark className="intro-mark text-text" animated />
+        <div className="intro-mark">
+          {Array.from({ length: 6 }, (_, i) => (
+            <span
+              key={i}
+              className="intro-square"
+              style={{ "--i": i } as CSSProperties}
+            />
+          ))}
+        </div>
       </div>
     </>
   );

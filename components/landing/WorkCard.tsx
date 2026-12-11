@@ -8,11 +8,10 @@ import { IMAGE_BLUR_DATA_URL } from "@/utils/constants";
 import type { Project } from "@/types";
 
 const TONES = [
+  "bg-world",
+  "bg-primary-soft",
   "bg-steel",
-  "bg-coral",
-  "bg-sage",
-  "bg-apricot",
-  "bg-sky",
+  "bg-signal-soft",
 ] as const;
 
 interface WorkCardProps {
@@ -22,8 +21,10 @@ interface WorkCardProps {
 }
 
 /**
- * One card of the sticky "Selected work" stack: copy on a white half, the
- * screenshot framed on a pastel half. Cards pile onto each other as you scroll.
+ * One card of the "Selected work" stack: copy on a white half, the
+ * screenshot framed on a tinted half. From md up the cards are sticky and
+ * pile onto each other as you scroll; on phones they simply stack, with the
+ * screenshot on top so the next card never covers it.
  */
 export default function WorkCard({ project, index, total }: WorkCardProps) {
   const tone = TONES[index % TONES.length];
@@ -35,10 +36,14 @@ export default function WorkCard({ project, index, total }: WorkCardProps) {
     });
 
   return (
-    <article className="border-border grid overflow-hidden rounded-[30px] border shadow-[0_-20px_50px_-30px_rgba(0,0,0,0.25)] md:min-h-[min(560px,72svh)] md:grid-cols-2">
+    <article className="border-border grid overflow-hidden rounded-[28px] border shadow-[0_-20px_50px_-30px_rgba(10,11,31,0.25)] md:min-h-[min(560px,72svh)] md:grid-cols-2">
       <div className="bg-surface flex flex-col p-7 md:p-12">
-        <p className="font-hand text-text text-2xl" aria-hidden="true">
-          {index + 1}/{total}
+        <p
+          className="text-text-muted font-mono text-xs tracking-[0.08em]"
+          aria-hidden="true"
+        >
+          {String(index + 1).padStart(2, "0")} /{" "}
+          {String(total).padStart(2, "0")}
         </p>
         <h3 className="mt-3 text-[clamp(1.75rem,3vw,2.5rem)]">
           <Link
@@ -66,13 +71,11 @@ export default function WorkCard({ project, index, total }: WorkCardProps) {
             transitionTypes={["nav-forward"]}
             scroll={false}
             onClick={track}
-            className="cta cta-sm"
+            className="btn btn-primary btn-sm"
             aria-label={`Read the case study: ${project.title}`}
           >
-            <span className="cta-blob" aria-hidden="true">
-              <ArrowUpRight className="h-4 w-4" />
-            </span>
-            <span className="cta-pill">Case study</span>
+            Case study
+            <ArrowUpRight aria-hidden="true" className="btn-icon" />
           </Link>
           {project.liveUrl && (
             <a
@@ -91,8 +94,10 @@ export default function WorkCard({ project, index, total }: WorkCardProps) {
           )}
         </div>
       </div>
-      <div className={`relative grid place-items-center p-6 md:p-10 ${tone}`}>
-        <div className="w-full rotate-[-1.5deg] rounded-[18px] bg-white p-2 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.45)] transition-transform duration-500 hover:rotate-0">
+      <div
+        className={`relative order-first grid place-items-center p-5 md:order-none md:p-10 ${tone}`}
+      >
+        <div className="w-full rounded-[16px] bg-white p-1.5 shadow-[0_24px_60px_-24px_rgba(10,11,31,0.45)] transition-transform duration-500 md:rotate-[-1.5deg] md:hover:rotate-0">
           <div className="relative aspect-[16/10] overflow-hidden rounded-[12px] bg-[#eee]">
             {project.thumbnail && (
               <Image
