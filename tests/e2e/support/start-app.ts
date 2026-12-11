@@ -65,6 +65,10 @@ const appEnv: NodeJS.ProcessEnv = {
   RESEND_FROM_EMAIL: FROM_EMAIL,
   CONTACT_EMAIL_TO: OWNER_EMAIL,
 
+  // GitHub: GET /api/open-source searches the mock instead.
+  GITHUB_API_URL: `${SERVICES_URL}/github`,
+  GITHUB_TOKEN: "",
+
   // Auth
   NEXTAUTH_URL: APP_URL,
   NEXTAUTH_SECRET: "e2e-nextauth-secret-not-for-production",
