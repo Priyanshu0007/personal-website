@@ -12,7 +12,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 ## Project Overview
 
-A personal portfolio/developer website built with **Next.js 16.3** (App Router), **React 19**, **TypeScript 5**, and **Tailwind CSS 4**. The site showcases projects, blogs, a resume viewer, and includes an admin dashboard for content management. Uses a **Glassmorphism (Apple-esque)** design system throughout.
+A personal portfolio/developer website built with **Next.js 16.5** (App Router), **React 19**, **TypeScript 6**, and **Tailwind CSS 4**. The site showcases projects, blogs, a resume viewer, and includes an admin dashboard for content management. Uses a **Glassmorphism (Apple-esque)** design system throughout.
 
 ---
 
@@ -20,11 +20,11 @@ A personal portfolio/developer website built with **Next.js 16.3** (App Router),
 
 | Layer            | Technology                                     |
 | ---------------- | ---------------------------------------------- |
-| Framework        | Next.js 16.3 (App Router)                      |
+| Framework        | Next.js 16.5 (App Router)                      |
 | UI Library       | React 19                                       |
-| Language         | TypeScript 5 (strict mode)                     |
+| Language         | TypeScript 6 (strict mode)                     |
 | Styling          | Tailwind CSS 4 via `@tailwindcss/postcss`      |
-| Animations       | Framer Motion 12                               |
+| Animations       | Framer Motion 15                               |
 | Database         | Neon PostgreSQL (serverless) via `drizzle-orm` |
 | Auth             | NextAuth v4 (OTP-based email login)            |
 | PDF Viewer       | `@embedpdf` (core, engines, plugins)           |
@@ -37,7 +37,7 @@ A personal portfolio/developer website built with **Next.js 16.3** (App Router),
 | Package Manager  | npm (with bun.lock also present)               |
 | Linting          | ESLint 9 (flat config) + `eslint-config-next`  |
 | Formatting       | Prettier 3 + `prettier-plugin-tailwindcss`     |
-| Unit/Integration | Vitest 4 + React Testing Library + jsdom       |
+| Unit/Integration | Vitest 5 + React Testing Library + jsdom       |
 | Test Database    | PGlite (in-memory Postgres) for integration    |
 | E2E              | Playwright (`tests/e2e/`)                      |
 
@@ -103,7 +103,7 @@ A personal portfolio/developer website built with **Next.js 16.3** (App Router),
 │   ├── integration/        # By capability: actions, api, auth, lib, pages, seo, flows
 │   └── e2e/                # Playwright: specs/, fixtures/, pages/, support/ (never loaded by Vitest)
 ├── drizzle.config.ts       # Drizzle Kit configuration
-├── vitest.config.ts        # Vitest projects (unit/integration × node/dom), env, coverage
+├── vitest.config.mts       # Vitest projects (unit/integration × node/dom), env, coverage
 ├── playwright.config.ts    # Playwright E2E config (testDir: tests/e2e)
 ├── proxy.ts                # NextAuth route protection for /admin
 └── next.config.ts          # Next.js config (image remote patterns)
@@ -207,7 +207,7 @@ Full guide: `tests/README.md`. Key rules:
 - **Layers**: `tests/unit/` (one module, collaborators mocked), `tests/integration/` (real modules together: UI → Server Action → Zod → Drizzle → real Postgres), `tests/e2e/` (Playwright only).
 - **Placement**: unit tests mirror the source path — `components/ui/Foo.tsx` → `tests/unit/components/ui/Foo.test.tsx`. Integration tests go in the capability folder (`actions/`, `api/`, `auth/`, `lib/`, `pages/`, `seo/`, `flows/`).
 - **Environment by extension**: `*.test.ts` runs in `node` (server code), `*.test.tsx` runs in `jsdom` (anything rendering JSX). Projects: `unit:node`, `unit:dom`, `integration:node`, `integration:dom`.
-- **Never hit real services**: fake env vars live in `vitest.config.ts → test.env`. Mock Resend/Firebase/Clarity with the doubles in `tests/mocks/`.
+- **Never hit real services**: fake env vars live in `vitest.config.mts → test.env`. Mock Resend/Firebase/Clarity with the doubles in `tests/mocks/`.
 - **Database**:
   - Unit tests mock `@/db` with `dbMock` from `tests/mocks/db.ts` (`queueResult`, `lastChain`).
   - Integration tests swap in PGlite: `vi.mock("@/db", () => import("@/tests/helpers/test-db").then((m) => m.mockDbModule()))`, then `getTestDb()` in `beforeAll` and `reset()` in `beforeEach`. The schema is generated from `db/schema.ts` automatically.

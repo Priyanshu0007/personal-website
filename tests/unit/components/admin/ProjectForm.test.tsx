@@ -13,9 +13,9 @@ import { renderWithUser } from "@/tests/helpers/render";
 type ActionResult = { success?: boolean; error?: unknown };
 
 const actions = vi.hoisted(() => ({
-  createProject: vi.fn(
-    async (_data: unknown): Promise<ActionResult> => ({ success: true })
-  ),
+  createProject: vi.fn(async (_data: unknown): Promise<ActionResult> => ({
+    success: true,
+  })),
   updateProject: vi.fn(
     async (_id: number, _data: unknown): Promise<ActionResult> => ({
       success: true,

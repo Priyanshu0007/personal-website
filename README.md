@@ -1,11 +1,11 @@
 # ✦ Priyanshu Gupta — Personal Portfolio
 
-**A modern, neobrutalist developer portfolio built with Next.js 16.3, featuring a headless CMS, full analytics stack, and OTP-gated admin panel.**
+**A modern, neobrutalist developer portfolio built with Next.js 16.5, featuring a headless CMS, full analytics stack, and OTP-gated admin panel.**
 
 [![Production](https://img.shields.io/badge/🚀_Production-priyanshu0007.vercel.app-22c55e?style=for-the-badge&logo=vercel&logoColor=white)](https://priyanshu0007.vercel.app)
 [![Development](https://img.shields.io/badge/🔧_Development-priyanshu0099.vercel.app-f59e0b?style=for-the-badge&logo=vercel&logoColor=white)](https://priyanshu0099.vercel.app)
-[![Next.js](https://img.shields.io/badge/Next.js-16.3.0-black?style=for-the-badge&logo=next.js)](https://nextjs.org)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6?style=for-the-badge&logo=typescript&logoColor=white)](https://typescriptlang.org)
+[![Next.js](https://img.shields.io/badge/Next.js-16.5.1-black?style=for-the-badge&logo=next.js)](https://nextjs.org)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6-3178c6?style=for-the-badge&logo=typescript&logoColor=white)](https://typescriptlang.org)
 [![License](https://img.shields.io/badge/License-MIT-a855f7?style=for-the-badge)](LICENSE)
 
 ---
@@ -86,35 +86,35 @@ _Dark mode — same layout with a rich, high-contrast dark palette_
 
 | Technology                               | Version  | Role                                    |
 | ---------------------------------------- | -------- | --------------------------------------- |
-| [Next.js](https://nextjs.org)            | `16.3.0` | Full-stack React framework (App Router) |
-| [React](https://react.dev)               | `19.2.4` | UI library                              |
-| [TypeScript](https://typescriptlang.org) | `5`      | Type-safe JavaScript                    |
+| [Next.js](https://nextjs.org)            | `16.5.1` | Full-stack React framework (App Router) |
+| [React](https://react.dev)               | `19.3.1` | UI library                              |
+| [TypeScript](https://typescriptlang.org) | `6.0`    | Type-safe JavaScript                    |
 
 ### Styling
 
-| Technology                                 | Version   | Role                                                |
-| ------------------------------------------ | --------- | --------------------------------------------------- |
-| [Tailwind CSS](https://tailwindcss.com)    | `4`       | Utility-first CSS framework                         |
-| [Framer Motion](https://framer-motion.com) | `12.38.0` | Animations & micro-interactions                     |
-| [Lucide React](https://lucide.dev)         | `1.14.0`  | Icon system                                         |
-| Google Fonts                               | —         | `Bricolage Grotesque` (headings) + `DM Sans` (body) |
+| Technology                                 | Version  | Role                                                |
+| ------------------------------------------ | -------- | --------------------------------------------------- |
+| [Tailwind CSS](https://tailwindcss.com)    | `4`      | Utility-first CSS framework                         |
+| [Framer Motion](https://framer-motion.com) | `15.0.2` | Animations & micro-interactions                     |
+| [Lucide React](https://lucide.dev)         | `1.89.0` | Icon system                                         |
+| Google Fonts                               | —        | `Bricolage Grotesque` (headings) + `DM Sans` (body) |
 
 ### Database & ORM
 
 | Technology                                                             | Version               | Role                               |
 | ---------------------------------------------------------------------- | --------------------- | ---------------------------------- |
-| [Drizzle ORM](https://orm.drizzle.team)                                | `0.45.2`              | Type-safe SQL query builder        |
+| [Drizzle ORM](https://orm.drizzle.team)                                | `0.45.4`              | Type-safe SQL query builder        |
 | [Neon DB](https://neon.tech)                                           | Serverless PostgreSQL | Production database                |
-| [@neondatabase/serverless](https://github.com/neondatabase/serverless) | `1.1.0`               | Edge-compatible Neon HTTP driver   |
-| [Drizzle Kit](https://orm.drizzle.team/kit-docs/overview)              | `0.31.10`             | Schema migrations & Drizzle Studio |
+| [@neondatabase/serverless](https://github.com/neondatabase/serverless) | `1.2.2`               | Edge-compatible Neon HTTP driver   |
+| [Drizzle Kit](https://orm.drizzle.team/kit-docs/overview)              | `0.31.11`             | Schema migrations & Drizzle Studio |
 
 ### Authentication
 
 | Technology                              | Version   | Role                                   |
 | --------------------------------------- | --------- | -------------------------------------- |
-| [NextAuth.js](https://next-auth.js.org) | `4.24.14` | Session & OTP authentication           |
-| [Resend](https://resend.com)            | `6.12.2`  | Transactional email for OTP delivery   |
-| [Zod](https://zod.dev)                  | `4.4.3`   | Schema validation for forms & env vars |
+| [NextAuth.js](https://next-auth.js.org) | `4.24.15` | Session & OTP authentication           |
+| [Resend](https://resend.com)            | `6.43.1`  | Transactional email for OTP delivery   |
+| [Zod](https://zod.dev)                  | `4.6.7`   | Schema validation for forms & env vars |
 
 ### Analytics & Monitoring
 
@@ -127,9 +127,9 @@ _Dark mode — same layout with a rich, high-contrast dark palette_
 
 | Technology                                                           | Version  | Role                                             |
 | -------------------------------------------------------------------- | -------- | ------------------------------------------------ |
-| [@embedpdf/core](https://www.npmjs.com/package/@embedpdf/core)       | `2.14.2` | Headless PDF engine                              |
-| [@embedpdf/engines](https://www.npmjs.com/package/@embedpdf/engines) | `2.14.2` | WASM PDF rendering                               |
-| Various EmbedPDF plugins                                             | `2.14.2` | Scroll, zoom, viewport, render, document manager |
+| [@embedpdf/core](https://www.npmjs.com/package/@embedpdf/core)       | `2.15.1` | Headless PDF engine                              |
+| [@embedpdf/engines](https://www.npmjs.com/package/@embedpdf/engines) | `2.15.1` | WASM PDF rendering                               |
+| Various EmbedPDF plugins                                             | `2.15.1` | Scroll, zoom, viewport, render, document manager |
 
 ### CDN & Assets
 
@@ -470,7 +470,7 @@ cp .env.example .env
 
 ### Prerequisites
 
-- Node.js `>= 20`
+- Node.js `>= 22.12` (required by Vitest 5)
 - [Bun](https://bun.sh) (recommended) or npm
 - A [Neon](https://neon.tech) PostgreSQL database
 - A [Resend](https://resend.com) account

@@ -120,20 +120,19 @@ export const getAllBlogs = cache(
   )
 );
 
-export const getBlogById = cache(
-  (id: string): Promise<Blog | undefined> =>
-    unstable_cache(
-      async (bId: string): Promise<Blog | undefined> => {
-        const result = await db
-          .select()
-          .from(blogs)
-          .where(eq(blogs.id, bId))
-          .limit(1);
-        return result[0] && !result[0].hide
-          ? ({ ...result[0], url: cleanUrl(result[0].url) } as Blog)
-          : undefined;
-      },
-      [`blog-${id}`],
-      { tags: ["blogs"], revalidate: 3600 }
-    )(id)
+export const getBlogById = cache((id: string): Promise<Blog | undefined> =>
+  unstable_cache(
+    async (bId: string): Promise<Blog | undefined> => {
+      const result = await db
+        .select()
+        .from(blogs)
+        .where(eq(blogs.id, bId))
+        .limit(1);
+      return result[0] && !result[0].hide
+        ? ({ ...result[0], url: cleanUrl(result[0].url) } as Blog)
+        : undefined;
+    },
+    [`blog-${id}`],
+    { tags: ["blogs"], revalidate: 3600 }
+  )(id)
 );

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, act } from "@testing-library/react";
+import { StrictMode } from "react";
 import ScrollPreserver from "@/components/ui/ScrollPreserver";
 import { setPathname } from "@/tests/mocks/next-navigation";
 
@@ -39,9 +40,28 @@ describe("<ScrollPreserver />", () => {
       expect(scrollTo).toHaveBeenCalledWith({ top: 1234, behavior: "instant" });
     });
 
-    it("starts at the top on the first visit", () => {
+    it("leaves the scroll alone on the first load when nothing is saved", () => {
+      // The browser has already placed the page (top, #hash, or wherever the
+      // user scrolled while it hydrated); jumping to the top would undo that.
       render(<ScrollPreserver />);
+      expect(scrollTo).not.toHaveBeenCalled();
+    });
+
+    it("starts at the top when navigated to without a saved position", () => {
+      setPathname("/uses");
+      const { rerender } = render(<ScrollPreserver />);
+      setPathname(path);
+      rerender(<ScrollPreserver />);
       expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "instant" });
+    });
+
+    it("restores the saved position when navigated back to", () => {
+      setPathname("/uses");
+      const { rerender } = render(<ScrollPreserver />);
+      sessionStorage.setItem(`scroll-${path}`, "720");
+      setPathname(path);
+      rerender(<ScrollPreserver />);
+      expect(scrollTo).toHaveBeenCalledWith({ top: 720, behavior: "instant" });
     });
 
     it("saves the position on scroll", () => {
@@ -65,10 +85,21 @@ describe("<ScrollPreserver />", () => {
   describe("on a detail page", () => {
     beforeEach(() => setPathname("/projects/kanban"));
 
-    it("always starts at the top, ignoring any saved value", () => {
+    it("starts at the top when navigated to, ignoring any saved value", () => {
+      sessionStorage.setItem("scroll-/projects/kanban", "500");
+      setPathname("/projects");
+      const { rerender } = render(<ScrollPreserver />);
+      scrollTo.mockClear();
+      setPathname("/projects/kanban");
+      rerender(<ScrollPreserver />);
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+      expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "instant" });
+    });
+
+    it("leaves the scroll alone on the first load, even with a saved value", () => {
       sessionStorage.setItem("scroll-/projects/kanban", "500");
       render(<ScrollPreserver />);
-      expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "instant" });
+      expect(scrollTo).not.toHaveBeenCalled();
     });
 
     it("does not record scroll positions", () => {
@@ -87,7 +118,20 @@ describe("<ScrollPreserver />", () => {
     expect(scrollTo).toHaveBeenCalledWith({ top: 900, behavior: "instant" });
   });
 
+  it("does not jump when React re-runs the effects on the same page", () => {
+    // StrictMode mounts, unmounts and re-mounts in development.
+    setPathname("/projects");
+    render(
+      <StrictMode>
+        <ScrollPreserver />
+      </StrictMode>
+    );
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
   it("disables smooth scrolling while restoring, then puts it back", async () => {
+    sessionStorage.setItem("scroll-/", "300");
+    setPathname("/");
     document.documentElement.style.scrollBehavior = "smooth";
     const frames: FrameRequestCallback[] = [];
     vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
