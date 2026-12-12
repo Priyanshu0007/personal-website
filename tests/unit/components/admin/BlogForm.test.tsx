@@ -50,7 +50,7 @@ const field = {
 };
 
 const hiddenCheckbox = () =>
-  screen.getByText("Hidden").previousElementSibling as HTMLElement;
+  screen.getByRole("checkbox", { name: "Hidden" }) as HTMLInputElement;
 
 describe("<BlogForm />", () => {
   describe("create mode", () => {
@@ -69,7 +69,7 @@ describe("<BlogForm />", () => {
       expect(field.platform()).toHaveValue("Medium");
       expect(field.title()).toHaveValue("");
       expect(field.date()?.value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      expect(hiddenCheckbox().querySelector("svg")).toBeNull();
+      expect(hiddenCheckbox()).not.toBeChecked();
     });
 
     it("offers every supported platform", () => {
@@ -136,7 +136,7 @@ describe("<BlogForm />", () => {
       expect(field.platform()).toHaveValue("Dev.to");
       expect(field.date()?.value).toBe("2025-03-01");
       expect(field.description()).toHaveValue("Already published.");
-      expect(hiddenCheckbox().querySelector("svg")).not.toBeNull();
+      expect(hiddenCheckbox()).toBeChecked();
     });
 
     it("calls updateBlog with the original id", async () => {
@@ -212,7 +212,7 @@ describe("<BlogForm />", () => {
   });
 
   describe("closing", () => {
-    it.each(["Cancel", "✕"])(
+    it.each(["Cancel", "Close"])(
       "calls onClose from the %s button without saving",
       async (label) => {
         const onClose = vi.fn();
@@ -229,15 +229,15 @@ describe("<BlogForm />", () => {
       const { unmount } = renderWithUser(<BlogForm onClose={vi.fn()} />);
       expect(document.body.style.overflow).toBe("hidden");
       unmount();
-      expect(document.body.style.overflow).toBe("auto");
+      expect(document.body.style.overflow).toBe("");
     });
   });
 
   it("toggles the hidden flag on and off", async () => {
     const { user } = renderWithUser(<BlogForm onClose={vi.fn()} />);
     await user.click(hiddenCheckbox());
-    expect(hiddenCheckbox().querySelector("svg")).not.toBeNull();
+    expect(hiddenCheckbox()).toBeChecked();
     await user.click(hiddenCheckbox());
-    expect(hiddenCheckbox().querySelector("svg")).toBeNull();
+    expect(hiddenCheckbox()).not.toBeChecked();
   });
 });

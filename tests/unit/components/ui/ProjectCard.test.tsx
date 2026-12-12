@@ -74,12 +74,12 @@ describe("<ProjectCard />", () => {
       ).toBeInTheDocument();
     });
 
-    it("renders the description and a 'View Details' affordance", () => {
+    it("renders the description and a 'View details' affordance", () => {
       renderCard();
       expect(
         screen.getByText("Drag-and-drop task management.")
       ).toBeInTheDocument();
-      expect(screen.getByText("View Details →")).toBeInTheDocument();
+      expect(screen.getByText("View details")).toBeInTheDocument();
     });
 
     it("formats createdAt as 'Mon YYYY'", () => {
@@ -105,32 +105,41 @@ describe("<ProjectCard />", () => {
     });
   });
 
-  describe("category badge", () => {
+  describe("category", () => {
     it.each([
-      ["react-js", "React JS", "var(--color-tertiary)"],
-      ["react-native", "React Native", "var(--color-accent-purple)"],
-      ["next-js", "Next.js", "var(--color-secondary)"],
-      ["other", "Other", "var(--color-accent-orange)"],
-    ] as const)(
-      "shows %s as '%s' with its accent color",
-      (category, label, color) => {
-        const { container } = renderCard({ category });
-        expect(screen.getByText(label)).toBeInTheDocument();
-        expect(
-          container
-            .querySelector("article")
-            ?.style.getPropertyValue("--glow-color")
-        ).toBe(color);
-      }
-    );
+      ["react-js", "React JS"],
+      ["react-native", "React Native"],
+      ["next-js", "Next.js"],
+      ["other", "Other"],
+    ] as const)("shows %s as '%s'", (category, label) => {
+      renderCard({ category });
+      expect(screen.getByText(label)).toBeInTheDocument();
+    });
+  });
+
+  describe("stage tint", () => {
+    it.each([
+      [0, "bg-world"],
+      [1, "bg-primary-soft"],
+      [2, "bg-steel"],
+      [3, "bg-signal-soft"],
+      [4, "bg-world"],
+    ])("cycles by index (%i → %s)", (index, tone) => {
+      const { container } = renderWithUser(
+        <ProjectCard project={buildProject()} index={index} />
+      );
+      expect(container.querySelector(".shot-stage")).toHaveClass(tone);
+    });
   });
 
   describe("favorite badge", () => {
     it("is shown for favorite projects", () => {
       renderCard({ isFavorite: true });
       expect(
-        screen.getByRole("img", { name: "Favorite project" })
-      ).toHaveTextContent("★");
+        screen
+          .getByRole("img", { name: "Favorite project" })
+          .querySelector("svg")
+      ).toBeInTheDocument();
     });
 
     it("is hidden otherwise", () => {

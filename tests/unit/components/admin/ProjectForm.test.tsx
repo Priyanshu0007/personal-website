@@ -65,11 +65,11 @@ const addButtonFor = (input: HTMLElement) =>
     name: "Add",
   });
 
-/** The custom checkbox box rendered before a toggle's label text. */
+/** A flag's switch: a real checkbox named by its label. */
 const toggleBox = (label: string) =>
-  screen.getByText(label).previousElementSibling as HTMLElement;
+  screen.getByRole("checkbox", { name: label });
 const isChecked = (label: string) =>
-  toggleBox(label).querySelector("svg") !== null;
+  (toggleBox(label) as HTMLInputElement).checked;
 
 describe("<ProjectForm />", () => {
   describe("create mode", () => {
@@ -180,19 +180,23 @@ describe("<ProjectForm />", () => {
       await user.click(addButtonFor(field.image()));
       await user.type(field.highlight(), "   {Enter}");
 
-      expect(screen.queryAllByRole("button", { name: "✕" })).toHaveLength(1); // header close only
+      expect(
+        screen.queryAllByRole("button", { name: /^Remove / })
+      ).toHaveLength(0);
       expect(
         screen.queryByRole("img", { name: /Preview/ })
       ).not.toBeInTheDocument();
     });
 
-    it("removes a tech when its ✕ is clicked", async () => {
+    it("removes a tech from its tag", async () => {
       const { user } = renderWithUser(
         <ProjectForm initialData={existing} onClose={vi.fn()} />
       );
       const tag = screen.getByText("dnd-kit");
 
-      await user.click(within(tag).getByRole("button", { name: "✕" }));
+      await user.click(
+        within(tag).getByRole("button", { name: "Remove dnd-kit" })
+      );
 
       expect(screen.queryByText("dnd-kit")).not.toBeInTheDocument();
       expect(screen.getByText("React")).toBeInTheDocument();
@@ -218,7 +222,9 @@ describe("<ProjectForm />", () => {
         .getByRole("img", { name: "Preview 1" })
         .closest(".group");
       await user.click(
-        within(firstPreview as HTMLElement).getByRole("button", { name: "✕" })
+        within(firstPreview as HTMLElement).getByRole("button", {
+          name: "Remove screenshot 1",
+        })
       );
 
       expect(screen.getByRole("img", { name: "Preview 1" })).toHaveAttribute(
@@ -369,7 +375,7 @@ describe("<ProjectForm />", () => {
       const { unmount } = renderWithUser(<ProjectForm onClose={vi.fn()} />);
       expect(document.body.style.overflow).toBe("hidden");
       unmount();
-      expect(document.body.style.overflow).toBe("auto");
+      expect(document.body.style.overflow).toBe("");
     });
   });
 });

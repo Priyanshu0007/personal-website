@@ -144,12 +144,12 @@ test.describe("filters", () => {
   }) => {
     await page.goto("/projects");
     const sort = page.locator("#filter-sort");
-    await expect(sort).toHaveText(/Newest First/);
+    await expect(sort).toHaveText(/Newest first/);
     await expect(sort).toHaveAccessibleName("Sort by oldest first");
 
     await sort.click();
     await expect(page).toHaveURL(/sort=oldest/);
-    await expect(sort).toHaveText(/Oldest First/);
+    await expect(sort).toHaveText(/Oldest first/);
     await expect
       .poll(() => titles(page))
       .toEqual([...projectsNewestFirst].reverse().map((p) => p.title));
@@ -202,7 +202,7 @@ test.describe("filters", () => {
       "aria-pressed",
       "true"
     );
-    await expect(page.locator("#filter-sort")).toHaveText(/Oldest First/);
+    await expect(page.locator("#filter-sort")).toHaveText(/Oldest first/);
     expect(await titles(page)).toEqual(["Pulse Fitness"]);
 
     await page.reload();

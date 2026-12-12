@@ -8,7 +8,10 @@ describe("app/not-found (global 404)", () => {
     render(<NotFound />);
     expect(screen.getByText("404")).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { level: 1, name: "Lost in the Void" })
+      screen.getByRole("heading", {
+        level: 1,
+        name: "This page fell off the line",
+      })
     ).toBeInTheDocument();
   });
 
@@ -19,11 +22,18 @@ describe("app/not-found (global 404)", () => {
     expect(link).toHaveAttribute("data-scroll", "false");
   });
 
-  it("keeps decorative orbs out of the accessibility tree", () => {
+  it("keeps the line drawing out of the accessibility tree", () => {
     const { container } = render(<NotFound />);
     expect(
-      container.querySelector("[aria-hidden='true'].pointer-events-none")
+      container.querySelector("svg.status-art[aria-hidden='true']")
     ).toBeInTheDocument();
+  });
+
+  it("also offers the projects list", () => {
+    render(<NotFound />);
+    expect(
+      screen.getByRole("link", { name: "See the projects" })
+    ).toHaveAttribute("href", "/projects");
   });
 });
 
@@ -40,7 +50,7 @@ describe("app/projects/[slug]/not-found", () => {
 
   it("links back to the full projects list", () => {
     render(<ProjectNotFound />);
-    const link = screen.getByRole("link", { name: "← Browse All Projects" });
+    const link = screen.getByRole("link", { name: "Browse all projects" });
     expect(link).toHaveAttribute("href", "/projects");
     expect(link).toHaveAttribute("id", "not-found-back");
   });

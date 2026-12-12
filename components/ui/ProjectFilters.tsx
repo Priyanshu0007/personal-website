@@ -1,6 +1,7 @@
 "use client";
 
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, Star } from "lucide-react";
 import type { ProjectCategory, SortOrder } from "@/types";
 
 const categories: { value: ProjectCategory; label: string }[] = [
@@ -10,6 +11,10 @@ const categories: { value: ProjectCategory; label: string }[] = [
   { value: "next-js", label: "Next.js" },
 ];
 
+/**
+ * The filter bar: a segmented control for the category, then a favourites
+ * toggle and the sort order. Everything lives in the URL.
+ */
 export default function ProjectFilters() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -32,28 +37,26 @@ export default function ProjectFilters() {
     router.push(`${pathname}?${params.toString()}`, { scroll: false });
   }
 
+  const SortIcon =
+    activeSort === "newest" ? ArrowDownWideNarrow : ArrowUpNarrowWide;
+
   return (
-    <div className="mb-8 md:mb-12" id="project-filters">
-      {/* Category filters */}
-      <div
-        className="mb-4 flex flex-wrap gap-2"
-        role="group"
-        aria-label="Filter by category"
-      >
+    <div
+      className="flex flex-wrap items-center justify-between gap-3"
+      id="project-filters"
+    >
+      <div className="seg" role="group" aria-label="Filter by category">
         {categories.map((cat) => (
           <button
             key={cat.value}
+            type="button"
             onClick={() =>
               updateFilters({
                 category: cat.value === "all" ? null : cat.value,
               })
             }
             aria-pressed={activeCategory === cat.value}
-            className={`glass-btn glass-btn-sm text-xs font-bold tracking-wider uppercase ${
-              activeCategory === cat.value
-                ? "bg-primary border-primary/30 text-white shadow-md"
-                : "bg-surface border-border/20 hover:bg-bg-secondary"
-            }`}
+            className="seg-btn"
             id={`filter-${cat.value}`}
           >
             {cat.label}
@@ -61,44 +64,40 @@ export default function ProjectFilters() {
         ))}
       </div>
 
-      {/* Secondary filters */}
       <div
         className="flex flex-wrap items-center gap-2"
         role="group"
         aria-label="Other filters"
       >
-        {/* Favorites toggle */}
         <button
+          type="button"
           onClick={() =>
             updateFilters({ favorites: showFavorites ? null : "true" })
           }
           aria-pressed={showFavorites}
-          className={`glass-btn glass-btn-sm text-xs font-bold ${
-            showFavorites
-              ? "bg-primary border-primary/30 text-white shadow-md"
-              : "bg-surface border-border/20 hover:bg-bg-secondary"
-          }`}
+          className={`btn btn-sm ${showFavorites ? "btn-primary" : "btn-ghost"}`}
           id="filter-favorites"
         >
-          <span role="img" aria-label="Star" className="mr-1">
-            ★
-          </span>{" "}
+          <Star
+            aria-hidden="true"
+            className={`h-4 w-4 ${showFavorites ? "fill-current" : ""}`}
+          />
           Favorites
         </button>
 
-        {/* Sort toggle */}
         <button
+          type="button"
           onClick={() =>
             updateFilters({
               sort: activeSort === "newest" ? "oldest" : "newest",
             })
           }
-          className="glass-btn glass-btn-sm glass-btn-secondary text-xs font-bold"
+          className="btn btn-ghost btn-sm"
           id="filter-sort"
           aria-label={`Sort by ${activeSort === "newest" ? "oldest" : "newest"} first`}
         >
-          <span aria-hidden="true">{activeSort === "newest" ? "↓" : "↑"}</span>{" "}
-          {activeSort === "newest" ? "Newest First" : "Oldest First"}
+          <SortIcon aria-hidden="true" className="h-4 w-4" />
+          {activeSort === "newest" ? "Newest first" : "Oldest first"}
         </button>
       </div>
     </div>

@@ -52,7 +52,7 @@ async function renderDashboard() {
 const card = (title: string) =>
   screen
     .getByRole("heading", { name: title })
-    .closest(".glass-card") as HTMLElement;
+    .closest(".admin-row") as HTMLElement;
 
 const section = (name: "Projects" | "Blogs") =>
   screen
@@ -81,7 +81,7 @@ describe("Admin dashboard flows", () => {
     const { user } = await renderDashboard();
 
     await user.click(
-      within(section("Projects")).getByRole("button", { name: "+ Add" })
+      within(section("Projects")).getByRole("button", { name: "Add project" })
     );
     await user.type(screen.getByPlaceholderText("My Awesome Project"), "Gamma");
     await user.type(screen.getByPlaceholderText("my-awesome-project"), "gamma");
@@ -111,7 +111,7 @@ describe("Admin dashboard flows", () => {
     expect(
       screen.queryByRole("heading", { name: "New Project" })
     ).not.toBeInTheDocument();
-    expect(within(card("Gamma")).getByText("LIVE")).toBeInTheDocument();
+    expect(within(card("Gamma")).getByText("Live")).toBeInTheDocument();
 
     const { projects } = await loadDashboardData();
     expect(projects.at(-1)).toMatchObject({
@@ -126,7 +126,7 @@ describe("Admin dashboard flows", () => {
     const { user } = await renderDashboard();
 
     await user.click(
-      within(section("Projects")).getByRole("button", { name: "+ Add" })
+      within(section("Projects")).getByRole("button", { name: "Add project" })
     );
     await user.click(screen.getByRole("button", { name: "Create Project" }));
 
@@ -169,9 +169,7 @@ describe("Admin dashboard flows", () => {
     const title = screen.getByPlaceholderText("My Awesome Project");
     await user.clear(title);
     await user.type(title, "Alpha Prime");
-    await user.click(
-      screen.getByText("Featured").previousElementSibling as HTMLElement
-    );
+    await user.click(screen.getByRole("checkbox", { name: "Featured" }));
     await user.click(screen.getByRole("button", { name: "Update Project" }));
 
     await waitFor(() =>
@@ -179,7 +177,9 @@ describe("Admin dashboard flows", () => {
         screen.getByRole("heading", { name: "Alpha Prime" })
       ).toBeInTheDocument()
     );
-    expect(within(card("Alpha Prime")).getByText(/· ⭐/)).toBeInTheDocument();
+    expect(
+      within(card("Alpha Prime")).getByText("Featured")
+    ).toBeInTheDocument();
     const { projects } = await loadDashboardData();
     expect(projects[0]).toMatchObject({ title: "Alpha Prime", featured: true });
   });
@@ -188,17 +188,17 @@ describe("Admin dashboard flows", () => {
     const { user } = await renderDashboard();
 
     await user.click(
-      within(card("Beta")).getByRole("button", { name: "Toggle" })
+      within(card("Beta")).getByRole("button", { name: /^(Hide|Show)$/ })
     );
     await waitFor(() =>
-      expect(within(card("Beta")).getByText("HIDDEN")).toBeInTheDocument()
+      expect(within(card("Beta")).getByText("Hidden")).toBeInTheDocument()
     );
 
     await user.click(
-      within(card("Beta")).getByRole("button", { name: "Toggle" })
+      within(card("Beta")).getByRole("button", { name: /^(Hide|Show)$/ })
     );
     await waitFor(() =>
-      expect(within(card("Beta")).getByText("LIVE")).toBeInTheDocument()
+      expect(within(card("Beta")).getByText("Live")).toBeInTheDocument()
     );
   });
 
@@ -239,7 +239,7 @@ describe("Admin dashboard flows", () => {
 
     // Create
     await user.click(
-      within(section("Blogs")).getByRole("button", { name: "+ Add" })
+      within(section("Blogs")).getByRole("button", { name: "Add blog" })
     );
     await user.type(screen.getByPlaceholderText("my-blog-post"), "Second Post");
     await user.type(
@@ -285,12 +285,12 @@ describe("Admin dashboard flows", () => {
     // Hide
     await user.click(
       within(card("Second Post (updated)")).getByRole("button", {
-        name: "Toggle",
+        name: /^(Hide|Show)$/,
       })
     );
     await waitFor(() =>
       expect(
-        within(card("Second Post (updated)")).getByText("HIDDEN")
+        within(card("Second Post (updated)")).getByText("Hidden")
       ).toBeInTheDocument()
     );
 
@@ -314,7 +314,7 @@ describe("Admin dashboard flows", () => {
     const { user } = await renderDashboard();
 
     await user.click(
-      within(section("Blogs")).getByRole("button", { name: "+ Add" })
+      within(section("Blogs")).getByRole("button", { name: "Add blog" })
     );
     await user.type(
       screen.getByPlaceholderText("Blog Post Title"),

@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { ArrowUpRight, Star } from "lucide-react";
 import { trackUserAction, AnalyticsEvents } from "@/lib/analytics";
 import type { Project } from "@/types";
 import { IMAGE_BLUR_DATA_URL } from "@/utils/constants";
+import { CATEGORY_LABELS } from "@/utils/projects";
 
 interface ProjectCardProps {
   project: Project;
@@ -12,24 +14,30 @@ interface ProjectCardProps {
   as?: "h2" | "h3";
 }
 
-const categoryColors: Record<string, string> = {
-  "react-js": "var(--color-tertiary)",
-  "react-native": "var(--color-accent-purple)",
-  "next-js": "var(--color-secondary)",
-  other: "var(--color-accent-orange)",
-};
+/** The same tinted stages the landing's work cards sit on, in turn. */
+const TONES = [
+  "bg-world",
+  "bg-primary-soft",
+  "bg-steel",
+  "bg-signal-soft",
+] as const;
 
-const categoryLabels: Record<string, string> = {
-  "react-js": "React JS",
-  "react-native": "React Native",
-  "next-js": "Next.js",
-  other: "Other",
-};
-
+/**
+ * A project in the index: its screenshot framed on a tinted stage, then the
+ * facts and the pitch. The frame settles flat and the title underlines on
+ * hover; the whole card is one link.
+ */
 export default function ProjectCard({
   project,
+  index = 0,
   as: Tag = "h3",
 }: ProjectCardProps) {
+  const tone = TONES[index % TONES.length];
+  const date = new Date(project.createdAt).toLocaleDateString("en-US", {
+    month: "short",
+    year: "numeric",
+  });
+
   return (
     <Link
       href={`/projects/${project.slug}`}
@@ -42,104 +50,70 @@ export default function ProjectCard({
           project_name: project.title,
         })
       }
-      className="group block"
+      className="group block h-full rounded-[24px]"
       id={`project-card-${project.slug}`}
       aria-label={`View project: ${project.title}`}
     >
-      <article
-        className="glass-card glass-card-interactive glass-border-glow glass-sweep flex h-full flex-col overflow-hidden p-0"
-        style={
-          {
-            "--glow-color": categoryColors[project.category],
-          } as React.CSSProperties
-        }
-      >
-        {/* Thumbnail */}
-        <div
-          className="relative aspect-[16/10] w-full overflow-hidden"
-          style={{
-            backgroundColor: `color-mix(in srgb, ${
-              categoryColors[project.category]
-            } 15%, transparent)`,
-          }}
-        >
-          {project.thumbnail ? (
-            <Image
-              src={project.thumbnail}
-              alt={`Thumbnail for ${project.title}`}
-              fill
-              className="object-cover transition-transform duration-500 group-hover:scale-105"
-              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 400px"
-              loading="lazy"
-              placeholder="blur"
-              blurDataURL={IMAGE_BLUR_DATA_URL}
-            />
-          ) : null}
-
-          {/* Favorite badge */}
+      <article className="flex h-full flex-col">
+        <div className={`shot-stage ${tone}`}>
           {project.isFavorite && (
-            <div
-              className="bg-primary absolute top-3 right-3 flex h-8 w-8 items-center justify-center rounded-full text-sm text-white shadow-md"
+            <span
               role="img"
               aria-label="Favorite project"
+              className="bg-surface text-primary absolute top-3 right-3 z-10 grid h-9 w-9 place-items-center rounded-full shadow-[0_8px_20px_-10px_rgba(10,11,31,0.5)]"
             >
-              ★
-            </div>
-          )}
-
-          {/* Category badge */}
-          <div className="absolute top-3 left-3">
-            <span
-              className="glass-badge text-xs"
-              style={{
-                backgroundColor: categoryColors[project.category],
-                color: "#000",
-              }}
-            >
-              {categoryLabels[project.category]}
+              <Star aria-hidden="true" className="h-4 w-4 fill-current" />
             </span>
+          )}
+          <div className="shot-frame shot-tilt">
+            <div className="shot-img aspect-[16/10]">
+              {project.thumbnail ? (
+                <Image
+                  src={project.thumbnail}
+                  alt={`Thumbnail for ${project.title}`}
+                  fill
+                  className="object-cover object-top"
+                  sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 400px"
+                  loading="lazy"
+                  placeholder="blur"
+                  blurDataURL={IMAGE_BLUR_DATA_URL}
+                />
+              ) : null}
+            </div>
           </div>
         </div>
 
-        {/* Content */}
-        <div className="flex flex-1 flex-col p-5">
-          <Tag className="text-text group-hover:text-primary mb-2 text-xl font-extrabold transition-colors duration-300">
-            {project.title}
+        <div className="flex flex-1 flex-col px-1 pt-6">
+          <p className="meta">
+            <span>{CATEGORY_LABELS[project.category]}</span>
+            <span aria-hidden="true" className="meta-sep" />
+            <span>{date}</span>
+          </p>
+          <Tag className="mt-3 text-[clamp(1.375rem,2.2vw,1.75rem)] leading-tight font-semibold tracking-[-0.03em]">
+            <span className="link-draw">{project.title}</span>
           </Tag>
-
-          <p className="text-text-secondary mb-4 line-clamp-2 flex-1 text-sm">
+          <p className="text-text-secondary mt-3 line-clamp-2">
             {project.description}
           </p>
 
-          {/* Tech Stack */}
-          <div className="mb-4 flex flex-wrap gap-1.5">
+          <ul className="mt-5 flex flex-wrap gap-1.5" aria-label="Built with">
             {project.techStack.slice(0, 4).map((tech) => (
-              <span
-                key={tech}
-                className="glass-badge glass-badge-outline text-[0.65rem]"
-              >
+              <li key={tech} className="tag tag-quiet">
                 {tech}
-              </span>
+              </li>
             ))}
             {project.techStack.length > 4 && (
-              <span className="glass-badge glass-badge-outline text-[0.65rem]">
-                +{project.techStack.length - 4}
-              </span>
+              <li className="tag tag-quiet">+{project.techStack.length - 4}</li>
             )}
-          </div>
+          </ul>
 
-          {/* Footer */}
-          <div className="border-border/20 flex items-center justify-between border-t pt-3">
-            <span className="text-text-muted text-xs font-bold">
-              {new Date(project.createdAt).toLocaleDateString("en-US", {
-                month: "short",
-                year: "numeric",
-              })}
-            </span>
-            <span className="text-text inline-flex items-center gap-1 text-sm font-bold transition-transform group-hover:translate-x-1">
-              View Details →
-            </span>
-          </div>
+          <span className="text-text mt-auto inline-flex items-center gap-1.5 pt-6 text-sm font-semibold">
+            View details
+            <ArrowUpRight
+              aria-hidden="true"
+              className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+            />
+          </span>
         </div>
       </article>
     </Link>

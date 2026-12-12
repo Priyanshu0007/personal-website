@@ -98,8 +98,8 @@ describe("/admin (dashboard)", () => {
     expect(projectTitles).toEqual(["Zulu", "Alpha"]);
     const alphaCard = screen
       .getByRole("heading", { name: "Alpha" })
-      .closest(".glass-card") as HTMLElement;
-    expect(within(alphaCard).getByText("HIDDEN")).toBeInTheDocument();
+      .closest(".admin-row") as HTMLElement;
+    expect(within(alphaCard).getByText("Hidden")).toBeInTheDocument();
   });
 
   it("cleans stored thumbnail URLs before rendering", async () => {

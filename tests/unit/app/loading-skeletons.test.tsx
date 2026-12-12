@@ -25,8 +25,8 @@ describe.each<[string, ComponentType]>([
 });
 
 describe("app/blogs/loading", () => {
-  it("renders six blog card placeholders", () => {
+  it("renders six article row placeholders", () => {
     const { container } = render(<BlogsLoading />);
-    expect(container.querySelectorAll(".glass-card")).toHaveLength(6);
+    expect(container.querySelectorAll("[data-skeleton-row]")).toHaveLength(6);
   });
 });

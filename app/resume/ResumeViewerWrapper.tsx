@@ -4,10 +4,13 @@ import dynamic from "next/dynamic";
 
 function ResumeViewerSkeleton() {
   return (
-    <div className="bg-surface/50 flex h-full w-full animate-pulse flex-col items-center justify-center gap-4 rounded-xl p-8">
-      <div className="border-primary h-10 w-10 animate-spin rounded-full border-4 border-t-transparent" />
-      <p className="text-text-muted text-sm font-semibold tracking-wide uppercase">
-        Loading PDF Engine & Plugins...
+    <div
+      role="status"
+      className="flex h-full w-full flex-col items-center justify-center gap-4 p-8"
+    >
+      <span className="border-primary h-7 w-7 animate-spin rounded-full border-2 border-t-transparent" />
+      <p className="!text-text-muted font-mono text-xs tracking-[0.08em] uppercase">
+        Loading the viewer…
       </p>
     </div>
   );

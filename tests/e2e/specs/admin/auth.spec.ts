@@ -225,12 +225,6 @@ test.describe("dashboard layout", () => {
   test("the Logout button is not covered by the site navbar", async ({
     page,
   }) => {
-    test.fail();
-    test.info().annotations.push({
-      type: "known-bug",
-      description:
-        "On desktop the fixed site navbar overlaps the admin header's Logout button",
-    });
     const dashboard = new AdminDashboardPage(page);
     await dashboard.goto();
     await page.evaluate(() => window.scrollTo(0, 0));

@@ -1,76 +1,32 @@
 "use client";
 
+/** Mirrors the projects index: header, filter bar and a grid of framed cards. */
 export default function ProjectsLoading() {
   return (
-    <section className="section" id="projects-page">
-      <div className="container">
-        {/* Header */}
-        <div className="mb-12">
-          <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <div className="bg-border mb-4 h-8 w-48 animate-pulse rounded" />
-              <div className="bg-border h-12 w-3/4 animate-pulse rounded md:w-1/2 lg:w-1/3" />
-            </div>
-            <div className="flex gap-2">
-              <div className="bg-border h-10 w-24 animate-pulse rounded" />
-              <div className="bg-border h-10 w-24 animate-pulse rounded" />
-            </div>
-          </div>
+    <div id="projects-page" className="pb-[var(--section-padding)]">
+      <div className="page-head container" aria-hidden="true">
+        <span className="skeleton-block h-[clamp(2.75rem,7.6vw,6.5rem)] w-3/4 max-w-[640px] animate-pulse" />
+        <span className="skeleton-block mt-6 h-6 w-full max-w-[460px] animate-pulse" />
+      </div>
+
+      <div className="container mt-14 md:mt-20" aria-hidden="true">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="skeleton-block h-12 w-[360px] max-w-full animate-pulse rounded-full" />
+          <span className="skeleton-block h-10 w-[240px] animate-pulse rounded-full" />
         </div>
 
-        {/* Filters Skeleton */}
-        <div className="mb-8 flex flex-wrap gap-3">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div
-              key={i}
-              className="border-border/20 bg-surface h-10 w-24 animate-pulse rounded-md border"
-            />
-          ))}
-        </div>
-
-        {/* Project Grid Skeleton */}
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8 lg:grid-cols-3">
+        <div className="mt-16 grid grid-cols-1 gap-x-6 gap-y-14 md:grid-cols-2 lg:grid-cols-3 lg:gap-x-8">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div
-              key={i}
-              className="glass-card flex h-full flex-col overflow-hidden p-0"
-            >
-              {/* Thumbnail */}
-              <div className="bg-surface relative aspect-[16/10] w-full animate-pulse rounded-t-2xl" />
-
-              <div className="flex flex-1 flex-col p-5">
-                <div className="bg-border mb-2 h-6 w-3/4 animate-pulse rounded" />
-                <div className="mb-4 flex-1">
-                  <div className="bg-border mb-2 h-4 w-full animate-pulse rounded" />
-                  <div className="bg-border mb-2 h-4 w-full animate-pulse rounded" />
-                  <div className="bg-border h-4 w-2/3 animate-pulse rounded" />
-                </div>
-
-                {/* Tech Stack */}
-                <div className="mb-4 flex flex-wrap gap-1.5">
-                  {Array.from({ length: 4 }).map((_, j) => (
-                    <div
-                      key={j}
-                      className="bg-border h-5 w-14 animate-pulse rounded"
-                    />
-                  ))}
-                </div>
-
-                {/* Footer */}
-                <div className="border-border/20 flex items-center justify-between border-t pt-3">
-                  <div className="bg-border h-4 w-16 animate-pulse rounded" />
-                  <div className="bg-border h-4 w-20 animate-pulse rounded" />
-                </div>
-              </div>
+            <div key={i} data-skeleton-card="">
+              <span className="skeleton-block aspect-[16/11] w-full animate-pulse rounded-[24px]" />
+              <span className="skeleton-block mt-6 h-3 w-32 animate-pulse" />
+              <span className="skeleton-block mt-4 h-7 w-2/3 animate-pulse" />
+              <span className="skeleton-block mt-3 h-4 w-full animate-pulse" />
+              <span className="skeleton-block mt-2 h-4 w-4/5 animate-pulse" />
             </div>
           ))}
-        </div>
-
-        {/* Count */}
-        <div className="mt-8 text-center">
-          <div className="bg-border mx-auto h-4 w-32 animate-pulse rounded" />
         </div>
       </div>
-    </section>
+    </div>
   );
 }

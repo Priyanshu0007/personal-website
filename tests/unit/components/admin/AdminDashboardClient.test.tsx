@@ -94,11 +94,11 @@ const sections = () => {
   return { projectsSection, blogsSection };
 };
 
-/** The card (glass-card) that contains the given title. */
+/** The row (admin-row) that contains the given title. */
 const card = (title: string) =>
   screen
     .getByRole("heading", { name: title })
-    .closest(".glass-card") as HTMLElement;
+    .closest(".admin-row") as HTMLElement;
 
 const renderDashboard = (p = projects, b = blogs) =>
   renderWithUser(<AdminDashboardClient projects={p} blogs={b} />);
@@ -124,20 +124,21 @@ describe("<AdminDashboardClient />", () => {
 
     it("shows slug, category and a featured star for projects", () => {
       renderDashboard();
+      expect(within(card("Alpha")).getByText("/alpha")).toBeInTheDocument();
+      expect(within(card("Alpha")).getByText("react-js")).toBeInTheDocument();
+      expect(within(card("Alpha")).getByText("Featured")).toBeInTheDocument();
+      expect(within(card("Beta")).getByText("/beta")).toBeInTheDocument();
       expect(
-        within(card("Alpha")).getByText("/alpha · react-js · ⭐")
-      ).toBeInTheDocument();
-      expect(
-        within(card("Beta")).getByText("/beta · next-js")
-      ).toBeInTheDocument();
+        within(card("Beta")).queryByText("Featured")
+      ).not.toBeInTheDocument();
     });
 
-    it("labels visible items LIVE and hidden ones HIDDEN", () => {
+    it("labels visible items Live and hidden ones Hidden", () => {
       renderDashboard();
-      expect(within(card("Alpha")).getByText("LIVE")).toBeInTheDocument();
-      expect(within(card("Beta")).getByText("HIDDEN")).toBeInTheDocument();
-      expect(within(card("Post A")).getByText("LIVE")).toBeInTheDocument();
-      expect(within(card("Post B")).getByText("HIDDEN")).toBeInTheDocument();
+      expect(within(card("Alpha")).getByText("Live")).toBeInTheDocument();
+      expect(within(card("Beta")).getByText("Hidden")).toBeInTheDocument();
+      expect(within(card("Post A")).getByText("Live")).toBeInTheDocument();
+      expect(within(card("Post B")).getByText("Hidden")).toBeInTheDocument();
     });
 
     it("renders thumbnails only for projects that have one", () => {
@@ -173,7 +174,7 @@ describe("<AdminDashboardClient />", () => {
     it("toggles a project's visibility and refreshes", async () => {
       const { user } = renderDashboard();
       await user.click(
-        within(card("Beta")).getByRole("button", { name: "Toggle" })
+        within(card("Beta")).getByRole("button", { name: /^(Hide|Show)$/ })
       );
 
       expect(actions.toggleProjectVisibility).toHaveBeenCalledWith(2, true);
@@ -183,7 +184,7 @@ describe("<AdminDashboardClient />", () => {
     it("toggles a blog's visibility and refreshes", async () => {
       const { user } = renderDashboard();
       await user.click(
-        within(card("Post A")).getByRole("button", { name: "Toggle" })
+        within(card("Post A")).getByRole("button", { name: /^(Hide|Show)$/ })
       );
 
       expect(actions.toggleBlogVisibility).toHaveBeenCalledWith(
@@ -229,7 +230,9 @@ describe("<AdminDashboardClient />", () => {
         within(card("Alpha")).getByRole("button", { name: "Delete" })
       );
 
-      const busy = within(card("Alpha")).getByRole("button", { name: "…" });
+      const busy = within(card("Alpha")).getByRole("button", {
+        name: "Deleting",
+      });
       expect(busy).toBeDisabled();
       // Other rows stay usable.
       expect(
@@ -266,11 +269,11 @@ describe("<AdminDashboardClient />", () => {
   });
 
   describe("modals", () => {
-    it("opens an empty project form from '+ Add'", async () => {
+    it("opens an empty project form from 'Add project'", async () => {
       const { user } = renderDashboard();
       await user.click(
         within(sections().projectsSection).getByRole("button", {
-          name: "+ Add",
+          name: "Add project",
         })
       );
 
@@ -300,7 +303,9 @@ describe("<AdminDashboardClient />", () => {
     it("opens an empty blog form in create mode", async () => {
       const { user } = renderDashboard();
       await user.click(
-        within(sections().blogsSection).getByRole("button", { name: "+ Add" })
+        within(sections().blogsSection).getByRole("button", {
+          name: "Add blog",
+        })
       );
 
       expect(
@@ -363,7 +368,7 @@ describe("<AdminDashboardClient />", () => {
       const { user } = renderDashboard();
       await user.click(
         within(sections().projectsSection).getByRole("button", {
-          name: "+ Add",
+          name: "Add project",
         })
       );
 
@@ -385,7 +390,7 @@ describe("<AdminDashboardClient />", () => {
       );
       await user.click(
         within(sections().projectsSection).getByRole("button", {
-          name: "+ Add",
+          name: "Add project",
         })
       );
 

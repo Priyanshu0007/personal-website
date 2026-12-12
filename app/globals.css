@@ -192,6 +192,11 @@
     color: var(--color-on-primary);
   }
 
+  input,
+  textarea {
+    caret-color: var(--color-primary);
+  }
+
   :focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 3px;
@@ -487,6 +492,28 @@
     border-color: var(--color-primary);
     box-shadow: 0 0 0 3px
       color-mix(in srgb, var(--color-primary) 22%, transparent);
+  }
+  .glass-input::placeholder,
+  .glass-textarea::placeholder {
+    color: var(--color-text-muted);
+  }
+  .glass-input:disabled {
+    opacity: 0.6;
+  }
+  select.glass-input {
+    appearance: none;
+    padding-right: 2.75rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%237f97ab' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 1rem center;
+    cursor: pointer;
+  }
+  input[type="date"].glass-input::-webkit-calendar-picker-indicator {
+    opacity: 0.55;
+    cursor: pointer;
+  }
+  .dark input[type="date"].glass-input::-webkit-calendar-picker-indicator {
+    filter: invert(1);
   }
 
   /* ========================================
@@ -1859,6 +1886,340 @@ html[data-intro="play"] [data-enter] > * {
   .contact-panel {
     background-color: var(--color-world);
     color: var(--color-text);
+  }
+
+  /* ========================================
+     INNER PAGES
+     The landing's vocabulary, reused: display type under the floating nav,
+     screenshots framed on tinted world panels, hairline rows, mono facts.
+     ======================================== */
+  .page-head {
+    padding-top: calc(var(--nav-height) + clamp(3.5rem, 9vw, 7rem));
+  }
+
+  /* Facts in one mono line: kind, date, platform, count */
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.4;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+  .meta-sep {
+    width: 1.25rem;
+    height: 1px;
+    flex: none;
+    background-color: var(--color-border-strong);
+  }
+
+  /* A small mono tag: tech in a stack, a flag on a project */
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 26px;
+    padding: 3px 9px;
+    border-radius: 7px;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.3;
+    color: var(--color-primary);
+    background-color: var(--color-primary-soft);
+  }
+  .tag-quiet {
+    color: var(--color-text-secondary);
+    background-color: color-mix(in srgb, var(--color-world) 70%, transparent);
+  }
+
+  .panel {
+    border: 1px solid var(--color-border);
+    border-radius: 24px;
+    background-color: var(--color-surface);
+  }
+
+  /* A screenshot on a tinted stage, in a white bezel that settles flat on
+     hover (the same frame as the landing's work cards). */
+  .shot-stage {
+    position: relative;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    padding: clamp(1.125rem, 3.5vw, 2.5rem);
+    border-radius: 24px;
+  }
+  .shot-frame {
+    width: 100%;
+    padding: 6px;
+    border-radius: 16px;
+    background-color: #fff;
+    box-shadow: 0 24px 60px -24px rgba(10, 11, 31, 0.45);
+    transition: rotate 600ms var(--ease-out-strong);
+  }
+  .shot-img {
+    position: relative;
+    overflow: hidden;
+    border-radius: 11px;
+    background-color: var(--color-world);
+  }
+  @media (min-width: 768px) {
+    .shot-tilt {
+      rotate: -1.5deg;
+    }
+    .group:hover .shot-tilt,
+    .group:focus-visible .shot-tilt {
+      rotate: 0deg;
+    }
+  }
+  .group:hover .link-draw,
+  .group:focus-visible .link-draw {
+    background-size: 100% 1px;
+  }
+
+  /* Segmented control: one ink pill marks the choice, like the tab bar */
+  .seg {
+    display: inline-flex;
+    max-width: 100%;
+    gap: 2px;
+    padding: 4px;
+    overflow-x: auto;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background-color: var(--color-surface);
+    scrollbar-width: none;
+  }
+  .seg::-webkit-scrollbar {
+    display: none;
+  }
+  .seg-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex: none;
+    min-height: 40px;
+    padding: 0 1rem;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    transition:
+      background-color 220ms ease,
+      color 220ms ease,
+      transform 150ms ease;
+  }
+  @media (max-width: 420px) {
+    .seg-btn {
+      padding: 0 0.75rem;
+    }
+  }
+  .seg-btn:hover {
+    color: var(--color-text);
+  }
+  .seg-btn:active {
+    transform: scale(0.97);
+  }
+  .seg-btn[aria-pressed="true"] {
+    background-color: var(--color-text);
+    color: var(--color-bg);
+  }
+
+  /* Long-form copy */
+  .prose-lite > p {
+    max-width: 65ch;
+    font-size: clamp(1.0625rem, 1.3vw, 1.1875rem);
+    line-height: 1.7;
+  }
+  .prose-lite > p + p {
+    margin-top: 1.1em;
+  }
+
+  /* Previous / next */
+  .pager-link {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 2rem 0.5rem;
+    transition: background-color 260ms ease;
+  }
+  .pager-link:hover,
+  .pager-link:focus-visible {
+    background-color: color-mix(in srgb, var(--color-world) 55%, transparent);
+  }
+  @media (min-width: 640px) {
+    .pager-link {
+      padding: 2.5rem 1.5rem;
+    }
+  }
+
+  /* Error and 404 screens: the line with a block fallen off it */
+  .status-art .world-clay-top,
+  .status-art .world-belt-top {
+    stroke: color-mix(in srgb, var(--color-world-shade) 35%, transparent);
+    stroke-width: 0.5;
+  }
+  .status-drop {
+    animation: status-drop 900ms var(--ease-out-strong) 240ms both;
+  }
+  /* In the drawing's own units: one block is one unit tall. */
+  @keyframes status-drop {
+    from {
+      opacity: 0;
+      translate: 0 -2.4px;
+    }
+  }
+
+  /* ========================================
+     ADMIN
+     ======================================== */
+  .admin-row {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1rem;
+    transition: background-color 200ms ease;
+  }
+  .admin-row:hover {
+    background-color: color-mix(in srgb, var(--color-world) 35%, transparent);
+  }
+  @media (min-width: 768px) {
+    .admin-row {
+      flex-direction: row;
+      align-items: center;
+      gap: 1.5rem;
+      padding: 1rem 1.25rem;
+    }
+  }
+
+  .field-label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+  }
+  .field-error {
+    margin-top: 0.5rem;
+    font-size: 0.8125rem;
+    color: var(--color-secondary);
+  }
+
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .status::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background-color: currentColor;
+  }
+  .status-live {
+    color: var(--color-accent-green);
+    background-color: color-mix(
+      in srgb,
+      var(--color-accent-green) 12%,
+      transparent
+    );
+  }
+  .status-hidden {
+    color: var(--color-text-muted);
+    background-color: var(--color-line);
+  }
+
+  .alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.625rem;
+    padding: 0.875rem 1rem;
+    border-radius: 14px;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--color-text);
+    background-color: var(--color-signal-soft);
+  }
+
+  /* A real checkbox, drawn as a switch */
+  .switch {
+    position: relative;
+    flex: none;
+    width: 40px;
+    height: 24px;
+    border-radius: 999px;
+    appearance: none;
+    background-color: var(--color-border-strong);
+    cursor: pointer;
+    transition: background-color 220ms ease;
+  }
+  .switch::before {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    background-color: #fff;
+    box-shadow: 0 1px 3px rgba(10, 11, 31, 0.3);
+    transition: translate 260ms var(--ease-out-strong);
+  }
+  .switch:checked {
+    background-color: var(--color-primary);
+  }
+  .switch:checked::before {
+    translate: 16px 0;
+  }
+
+  .icon-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    cursor: pointer;
+    transition:
+      border-color 160ms ease,
+      transform 150ms ease;
+  }
+  .icon-btn:hover {
+    border-color: var(--color-border-strong);
+  }
+  .icon-btn:active {
+    transform: scale(0.94);
+  }
+
+  .btn-danger {
+    color: var(--color-secondary);
+  }
+  .btn-danger:hover {
+    border-color: var(--color-secondary);
+    background-color: var(--color-signal-soft);
+  }
+  .btn:disabled {
+    opacity: 0.55;
+    pointer-events: none;
   }
 
   /* Footer wordmark */

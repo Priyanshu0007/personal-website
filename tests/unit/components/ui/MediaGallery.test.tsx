@@ -13,12 +13,7 @@ function renderGallery(
   props: Partial<Parameters<typeof MediaGallery>[0]> = {}
 ) {
   return renderWithUser(
-    <MediaGallery
-      images={IMAGES}
-      title="Kanban"
-      accentColor="#F59E0B"
-      {...props}
-    />
+    <MediaGallery images={IMAGES} title="Kanban" {...props} />
   );
 }
 
@@ -61,14 +56,14 @@ describe("<MediaGallery />", () => {
 
     it("features the first image (2×2) on desktop when there are > 2 images", () => {
       const { container } = renderGallery();
-      const tiles = container.querySelectorAll(".glass-card");
+      const tiles = container.querySelectorAll(".gallery-tile");
       expect(tiles[0]).toHaveClass("col-span-2", "row-span-2");
       expect(tiles[1]).not.toHaveClass("col-span-2");
     });
 
     it("does not feature the first image on mobile layouts", () => {
       const { container } = renderGallery({ isMobile: true });
-      expect(container.querySelector(".glass-card")).not.toHaveClass(
+      expect(container.querySelector(".gallery-tile")).not.toHaveClass(
         "col-span-2"
       );
       expect(
@@ -220,12 +215,6 @@ describe("<MediaGallery />", () => {
         .getByRole("button", { name: "Close lightbox" })
         .closest<HTMLElement>(".pointer-events-none.absolute.top-1\\/2");
       expect(stage?.style.transform).toContain("rotate(0deg)");
-    });
-
-    it("colors the counter badge with the accent color", async () => {
-      const { user } = renderGallery({ accentColor: "rgb(1, 2, 3)" });
-      await openAt(user, 0);
-      expect(counter()).toHaveStyle({ backgroundColor: "rgb(1, 2, 3)" });
     });
 
     it("uses object-contain for mobile screenshots", async () => {

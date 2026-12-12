@@ -35,7 +35,6 @@ describe("<BlogCard />", () => {
     expect(screen.getByText("Dev.to")).toBeInTheDocument();
     expect(screen.getByText("Mar 3, 2025")).toBeInTheDocument();
     expect(screen.getByText("Everything new in React 19.")).toBeInTheDocument();
-    expect(screen.getByText("Read Article")).toBeInTheDocument();
   });
 
   it("uses an h3 by default and an h2 when `as='h2'`", () => {
@@ -47,27 +46,16 @@ describe("<BlogCard />", () => {
   });
 
   it.each([
-    [0, "01"],
-    [4, "05"],
-    [9, "10"],
-    [41, "42"],
-  ])("shows the zero-padded position for index %i as %s", (index, label) => {
-    renderWithUser(<BlogCard blog={blog} index={index} />);
-    expect(screen.getByText(label)).toBeInTheDocument();
-  });
-
-  it.each([
-    [0, "var(--color-primary)"],
-    [1, "var(--color-secondary)"],
-    [2, "var(--color-tertiary)"],
-    [3, "var(--color-accent-purple)"],
-    [4, "var(--color-primary)"],
-  ])("cycles the glow color by index (%i → %s)", (index, color) => {
+    [0, "bg-world"],
+    [1, "bg-primary-soft"],
+    [2, "bg-steel"],
+    [3, "bg-signal-soft"],
+    [4, "bg-world"],
+  ])("cycles the cover's tint by index (%i → %s)", (index, tone) => {
     const { container } = renderWithUser(
       <BlogCard blog={blog} index={index} />
     );
-    const article = container.querySelector("article");
-    expect(article?.style.getPropertyValue("--glow-color")).toBe(color);
+    expect(container.querySelector(`.${tone}`)).toBeInTheDocument();
   });
 
   it("renders the thumbnail only when the blog has one", () => {

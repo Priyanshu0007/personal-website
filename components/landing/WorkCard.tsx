@@ -5,6 +5,7 @@ import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
 import { trackUserAction, AnalyticsEvents } from "@/lib/analytics";
 import { IMAGE_BLUR_DATA_URL } from "@/utils/constants";
+import { PROJECT_KINDS } from "@/utils/projects";
 import type { Project } from "@/types";
 
 const TONES = [
@@ -13,13 +14,6 @@ const TONES = [
   "bg-steel",
   "bg-signal-soft",
 ] as const;
-
-const KINDS: Record<Project["category"], string> = {
-  "react-native": "Mobile app",
-  "next-js": "Web app",
-  "react-js": "Web app",
-  other: "Project",
-};
 
 /**
  * The idea behind a project in one sentence: the opening line of its long
@@ -68,7 +62,7 @@ export default function WorkCard({ project, index, total }: WorkCardProps) {
             {String(total).padStart(2, "0")}
           </span>
           <span aria-hidden="true" className="bg-border-strong h-px w-6" />
-          <span>{KINDS[project.category]}</span>
+          <span>{PROJECT_KINDS[project.category]}</span>
         </p>
         <h3 className="mt-4 text-[clamp(1.75rem,3vw,2.5rem)]">
           <Link

@@ -53,7 +53,7 @@ test("lists every blog with its visibility", async ({ page }) => {
     await expect(
       dashboard
         .card(blog.title)
-        .getByText(blog.hide ? "HIDDEN" : "LIVE", { exact: true })
+        .getByText(blog.hide ? "Hidden" : "Live", { exact: true })
     ).toBeVisible();
   }
 });
@@ -134,7 +134,7 @@ test("edits, hides and deletes a blog", async ({ page, services }) => {
   // Hide
   await dashboard.goto();
   await dashboard.toggle(renamed);
-  await expect(dashboard.card(renamed).getByText("HIDDEN")).toBeVisible();
+  await expect(dashboard.card(renamed).getByText("Hidden")).toBeVisible();
   await expectEventually(page, "/blogs", async () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByText(renamed)).toHaveCount(0);

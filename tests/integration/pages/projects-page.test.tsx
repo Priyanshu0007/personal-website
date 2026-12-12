@@ -43,8 +43,11 @@ async function followNavigation() {
   return visit(getCurrentUrl().split("?")[1] ?? "");
 }
 
+/** The titles of the project cards, in page order. */
 const projectTitles = () =>
-  screen.queryAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+  screen
+    .queryAllByRole("link", { name: /^View project: / })
+    .map((card) => within(card).getByRole("heading", { level: 2 }).textContent);
 
 const countLabel = () =>
   screen.getByText(/^Showing \d+ projects?$/).textContent;
@@ -223,11 +226,8 @@ describe("/projects page", () => {
     const card = screen.getByRole("link", {
       name: "View project: Fitness Tracker",
     });
-    // The category badge is the solid badge; tech-stack badges are outlined.
-    const categoryBadge = card.querySelector(
-      ".glass-badge:not(.glass-badge-outline)"
-    );
-    expect(categoryBadge).toHaveTextContent("React Native");
-    expect(within(card).getByText("Expo")).toHaveClass("glass-badge-outline");
+    // The category leads the meta line; the stack is a list of tags.
+    expect(card.querySelector(".meta")).toHaveTextContent("React Native");
+    expect(within(card).getByText("Expo")).toHaveClass("tag");
   });
 });

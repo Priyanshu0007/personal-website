@@ -262,8 +262,8 @@ describe("/uses", () => {
       screen.getByRole("heading", { level: 3, name: "Claude Code" })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("img", { name: "Development icon" })
-    ).toHaveTextContent("⚡");
+      screen.getByRole("img", { name: "Development icon" }).querySelector("svg")
+    ).toBeInTheDocument();
   });
 
   it("embeds breadcrumb JSON-LD pointing at the site URL", async () => {

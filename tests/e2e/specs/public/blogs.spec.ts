@@ -3,6 +3,7 @@
  */
 import { test, expect } from "@/tests/e2e/fixtures/test";
 import { hiddenBlog, visibleBlogs } from "@/tests/e2e/support/seed";
+import { formatDate } from "@/utils/formatters";
 
 const blogCard = (
   page: import("@playwright/test").Page,
@@ -30,7 +31,7 @@ test.describe("/blogs", () => {
       const card = blogCard(page, blog);
       await expect(card).toBeVisible();
       await expect(card).toContainText(blog.platform);
-      await expect(card).toContainText(blog.date);
+      await expect(card).toContainText(formatDate(blog.date));
     }
   });
 
@@ -73,7 +74,9 @@ test.describe("/blogs/[slug]", () => {
     ).toBeVisible();
     const header = page.locator("#blog-detail header");
     await expect(header).toContainText(blog.platform);
-    await expect(header).toContainText(blog.date);
+    await expect(header).toContainText(
+      formatDate(blog.date, { month: "long", day: "numeric", year: "numeric" })
+    );
     await expect(
       page.getByText(`Read Full Article on ${blog.platform}`)
     ).toBeVisible();
@@ -121,7 +124,7 @@ test.describe("/blogs/[slug]", () => {
         page.locator('meta[name="robots"][content="noindex"]').first()
       ).toBeAttached();
       await expect(page.getByRole("heading", { level: 1 })).toContainText(
-        "Lost in the Void"
+        "This page fell off the line"
       );
       await expect(page.getByText(hiddenBlog.title)).toHaveCount(0);
     });

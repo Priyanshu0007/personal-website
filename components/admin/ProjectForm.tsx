@@ -1,10 +1,16 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { createProject, updateProject } from "@/actions/admin";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { IMAGE_BLUR_DATA_URL } from "@/utils/constants";
+import {
+  Field,
+  FormModal,
+  RemoveButton,
+  SwitchField,
+} from "@/components/admin/FormParts";
 
 type ProjectCategory = "react-js" | "react-native" | "next-js" | "other";
 
@@ -59,13 +65,6 @@ export default function ProjectForm({ initialData, onClose }: Props) {
   const [saving, setSaving] = useState(false);
   const router = useRouter();
 
-  useEffect(() => {
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = "auto";
-    };
-  }, []);
-
   // For adding tech stack items
   const [techInput, setTechInput] = useState("");
   // For adding image URLs
@@ -103,29 +102,57 @@ export default function ProjectForm({ initialData, onClose }: Props) {
     onClose();
   };
 
-  return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 sm:flex sm:items-start sm:justify-center sm:p-4">
-      <form
-        onSubmit={handleSubmit}
-        className="glass-card w-full space-y-5 sm:my-8 sm:min-h-0 sm:max-w-3xl sm:p-6"
-      >
-        {/* Header */}
-        <div className="bg-surface/80 border-border/50 sticky top-0 z-20 -mx-4 flex items-center justify-between border-b px-4 py-2 backdrop-blur-md sm:-mx-6 sm:px-6">
-          <h2 className="text-lg font-bold uppercase sm:text-2xl">
-            {isEditing ? "Edit Project" : "New Project"}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="border-border/50 flex h-10 w-10 items-center justify-center rounded-lg border text-xl font-bold transition-colors hover:bg-red-500/10 hover:text-red-500"
-          >
-            ✕
-          </button>
-        </div>
+  const addTech = () => {
+    if (techInput.trim()) {
+      set("techStack", [...form.techStack, techInput.trim()]);
+      setTechInput("");
+    }
+  };
+  const addImage = () => {
+    if (imageInput.trim()) {
+      set("images", [...form.images, imageInput.trim()]);
+      setImageInput("");
+    }
+  };
+  const addHighlight = () => {
+    if (highlightInput.trim()) {
+      set("highlights", [...form.highlights, highlightInput.trim()]);
+      setHighlightInput("");
+    }
+  };
+  const onEnter = (add: () => void) => (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      add();
+    }
+  };
 
-        {/* Title */}
-        <Field label="Title" error={errors.title}>
+  return (
+    <FormModal
+      id="project-form"
+      title={isEditing ? "Edit Project" : "New Project"}
+      onClose={onClose}
+      onSubmit={handleSubmit}
+      wide
+      footer={
+        <>
+          <button type="button" onClick={onClose} className="btn btn-ghost">
+            Cancel
+          </button>
+          <button type="submit" disabled={saving} className="btn btn-primary">
+            {saving
+              ? "Saving…"
+              : isEditing
+                ? "Update Project"
+                : "Create Project"}
+          </button>
+        </>
+      }
+    >
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+        <Field label="Title" htmlFor="project-title" error={errors.title}>
           <input
+            id="project-title"
             value={form.title}
             onChange={(e) => set("title", e.target.value)}
             className="glass-input"
@@ -133,9 +160,9 @@ export default function ProjectForm({ initialData, onClose }: Props) {
           />
         </Field>
 
-        {/* Slug */}
-        <Field label="Slug" error={errors.slug}>
+        <Field label="Slug" htmlFor="project-slug" error={errors.slug}>
           <input
+            id="project-slug"
             value={form.slug}
             onChange={(e) =>
               set(
@@ -143,14 +170,18 @@ export default function ProjectForm({ initialData, onClose }: Props) {
                 e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-")
               )
             }
-            className="glass-input"
+            className="glass-input font-mono text-[0.9375rem]"
             placeholder="my-awesome-project"
           />
         </Field>
 
-        {/* Category */}
-        <Field label="Category" error={errors.category}>
+        <Field
+          label="Category"
+          htmlFor="project-category"
+          error={errors.category}
+        >
           <select
+            id="project-category"
             value={form.category}
             onChange={(e) => set("category", e.target.value)}
             className="glass-input"
@@ -162,364 +193,263 @@ export default function ProjectForm({ initialData, onClose }: Props) {
           </select>
         </Field>
 
-        {/* Description */}
-        <Field label="Short Description" error={errors.description}>
-          <textarea
-            value={form.description}
-            onChange={(e) => set("description", e.target.value)}
-            className="glass-input min-h-[80px]"
-            placeholder="Brief project description…"
-          />
-        </Field>
-
-        {/* Long Description */}
-        <Field label="Long Description" error={errors.longDescription}>
-          <textarea
-            value={form.longDescription}
-            onChange={(e) => set("longDescription", e.target.value)}
-            className="glass-input min-h-[120px]"
-            placeholder="Detailed project description…"
-          />
-        </Field>
-
-        {/* Thumbnail */}
-        <Field label="Thumbnail URL" error={errors.thumbnail}>
+        <Field
+          label="Created at"
+          htmlFor="project-created"
+          error={errors.createdAt}
+        >
           <input
-            value={form.thumbnail}
-            onChange={(e) => set("thumbnail", e.target.value)}
-            className="glass-input"
-            placeholder="https://cdn.example.com/thumb.png"
-          />
-          {form.thumbnail ? (
-            <div className="border-border/50 mt-2 inline-block overflow-hidden rounded-xl border bg-white p-1">
-              <div className="relative h-24 w-40 sm:h-32 sm:w-56">
-                <Image
-                  src={form.thumbnail}
-                  alt="Thumbnail preview"
-                  fill
-                  className="rounded-md object-cover"
-                  sizes="160px"
-                  placeholder="blur"
-                  blurDataURL={IMAGE_BLUR_DATA_URL}
-                />
-              </div>
-            </div>
-          ) : null}
-        </Field>
-
-        {/* Images */}
-        <Field label="Screenshot URLs" error={errors.images}>
-          <div className="flex gap-2">
-            <input
-              value={imageInput}
-              onChange={(e) => setImageInput(e.target.value)}
-              className="glass-input min-w-0 flex-1"
-              placeholder="Paste image URL…"
-            />
-            <button
-              type="button"
-              onClick={() => {
-                if (imageInput.trim()) {
-                  set("images", [...form.images, imageInput.trim()]);
-                  setImageInput("");
-                }
-              }}
-              className="glass-btn glass-btn-secondary glass-btn-sm shrink-0"
-            >
-              Add
-            </button>
-          </div>
-          {form.images.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {form.images.map((img, i) => (
-                <div
-                  key={i}
-                  className="group border-border/50 relative overflow-hidden rounded-lg border bg-white p-1"
-                >
-                  <div className="relative h-16 w-24 sm:h-20 sm:w-32">
-                    {img ? (
-                      <Image
-                        src={img}
-                        alt={`Preview ${i + 1}`}
-                        fill
-                        className="rounded-md object-cover"
-                        sizes="96px"
-                        placeholder="blur"
-                        blurDataURL={IMAGE_BLUR_DATA_URL}
-                      />
-                    ) : null}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      set(
-                        "images",
-                        form.images.filter((_, idx) => idx !== i)
-                      )
-                    }
-                    className="absolute -top-2 -right-2 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-xs text-white transition-opacity sm:opacity-0 sm:group-hover:opacity-100"
-                  >
-                    ✕
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </Field>
-
-        {/* Tech Stack */}
-        <Field label="Tech Stack" error={errors.techStack}>
-          <div className="flex gap-2">
-            <input
-              value={techInput}
-              onChange={(e) => setTechInput(e.target.value)}
-              className="glass-input min-w-0 flex-1"
-              placeholder="React, TypeScript, …"
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  if (techInput.trim()) {
-                    set("techStack", [...form.techStack, techInput.trim()]);
-                    setTechInput("");
-                  }
-                }
-              }}
-            />
-            <button
-              type="button"
-              onClick={() => {
-                if (techInput.trim()) {
-                  set("techStack", [...form.techStack, techInput.trim()]);
-                  setTechInput("");
-                }
-              }}
-              className="glass-btn glass-btn-secondary glass-btn-sm shrink-0"
-            >
-              Add
-            </button>
-          </div>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {form.techStack.map((tech, i) => (
-              <span
-                key={i}
-                className="border-border/50 bg-surface flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-bold"
-              >
-                {tech}
-                <button
-                  type="button"
-                  onClick={() =>
-                    set(
-                      "techStack",
-                      form.techStack.filter((_, idx) => idx !== i)
-                    )
-                  }
-                  className="ml-1 text-red-500 hover:text-red-700"
-                >
-                  ✕
-                </button>
-              </span>
-            ))}
-          </div>
-        </Field>
-
-        {/* Highlights */}
-        <Field label="Highlights" error={errors.highlights}>
-          <div className="flex gap-2">
-            <input
-              value={highlightInput}
-              onChange={(e) => setHighlightInput(e.target.value)}
-              className="glass-input min-w-0 flex-1"
-              placeholder="Key achievement or feature…"
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  if (highlightInput.trim()) {
-                    set("highlights", [
-                      ...form.highlights,
-                      highlightInput.trim(),
-                    ]);
-                    setHighlightInput("");
-                  }
-                }
-              }}
-            />
-            <button
-              type="button"
-              onClick={() => {
-                if (highlightInput.trim()) {
-                  set("highlights", [
-                    ...form.highlights,
-                    highlightInput.trim(),
-                  ]);
-                  setHighlightInput("");
-                }
-              }}
-              className="glass-btn glass-btn-secondary glass-btn-sm shrink-0"
-            >
-              Add
-            </button>
-          </div>
-          <ul className="mt-2 space-y-1">
-            {form.highlights.map((h, i) => (
-              <li key={i} className="flex items-start gap-2 text-sm">
-                <span className="text-primary mt-0.5">•</span>
-                <span className="flex-1 break-words">{h}</span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    set(
-                      "highlights",
-                      form.highlights.filter((_, idx) => idx !== i)
-                    )
-                  }
-                  className="shrink-0 text-xs text-red-500 hover:text-red-700"
-                >
-                  ✕
-                </button>
-              </li>
-            ))}
-          </ul>
-        </Field>
-
-        {/* URLs */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Live URL (optional)" error={errors.liveUrl}>
-            <input
-              value={form.liveUrl}
-              onChange={(e) => set("liveUrl", e.target.value)}
-              className="glass-input"
-              placeholder="https://myproject.com"
-            />
-          </Field>
-          <Field label="GitHub URL (optional)" error={errors.githubUrl}>
-            <input
-              value={form.githubUrl}
-              onChange={(e) => set("githubUrl", e.target.value)}
-              className="glass-input"
-              placeholder="https://github.com/…"
-            />
-          </Field>
-        </div>
-
-        {/* Date */}
-        <Field label="Created At" error={errors.createdAt}>
-          <input
+            id="project-created"
             type="date"
             value={form.createdAt}
             onChange={(e) => set("createdAt", e.target.value)}
             className="glass-input"
           />
         </Field>
+      </div>
 
-        {/* Toggles */}
-        <div className="flex flex-wrap gap-4 sm:gap-6">
-          <ToggleField
-            label="Featured"
-            checked={form.featured}
-            onChange={(v) => set("featured", v)}
-          />
-          <ToggleField
-            label="Favorite"
-            checked={form.isFavorite}
-            onChange={(v) => set("isFavorite", v)}
-          />
-          <ToggleField
-            label="Hidden"
-            checked={form.hide}
-            onChange={(v) => set("hide", v)}
-          />
-        </div>
+      <Field
+        label="Short description"
+        htmlFor="project-description"
+        error={errors.description}
+      >
+        <textarea
+          id="project-description"
+          value={form.description}
+          onChange={(e) => set("description", e.target.value)}
+          className="glass-input min-h-[88px]"
+          placeholder="Brief project description…"
+        />
+      </Field>
 
-        {/* Actions */}
-        <div className="border-border/50 bg-surface/80 sticky bottom-0 z-20 -mx-4 flex flex-col gap-3 border-t px-4 pt-4 pb-2 backdrop-blur-md sm:-mx-6 sm:flex-row sm:px-6">
-          <button
-            type="submit"
-            disabled={saving}
-            className="glass-btn glass-btn-primary flex-1"
-          >
-            {saving
-              ? "Saving…"
-              : isEditing
-                ? "Update Project"
-                : "Create Project"}
-          </button>
+      <Field
+        label="Long description"
+        htmlFor="project-long-description"
+        error={errors.longDescription}
+      >
+        <textarea
+          id="project-long-description"
+          value={form.longDescription}
+          onChange={(e) => set("longDescription", e.target.value)}
+          className="glass-input min-h-[140px]"
+          placeholder="Detailed project description…"
+        />
+      </Field>
+
+      <Field
+        label="Thumbnail URL"
+        htmlFor="project-thumbnail"
+        error={errors.thumbnail}
+      >
+        <input
+          id="project-thumbnail"
+          value={form.thumbnail}
+          onChange={(e) => set("thumbnail", e.target.value)}
+          className="glass-input"
+          placeholder="https://cdn.example.com/thumb.png"
+        />
+        {form.thumbnail ? (
+          <div className="bg-world mt-3 inline-block rounded-[14px] p-1.5">
+            <div className="relative h-24 w-40 overflow-hidden rounded-[10px] bg-white sm:h-32 sm:w-56">
+              <Image
+                src={form.thumbnail}
+                alt="Thumbnail preview"
+                fill
+                className="object-cover object-top"
+                sizes="224px"
+                placeholder="blur"
+                blurDataURL={IMAGE_BLUR_DATA_URL}
+              />
+            </div>
+          </div>
+        ) : null}
+      </Field>
+
+      <Field
+        label="Screenshot URLs"
+        htmlFor="project-image"
+        error={errors.images}
+      >
+        <div className="flex gap-2">
+          <input
+            id="project-image"
+            value={imageInput}
+            onChange={(e) => setImageInput(e.target.value)}
+            onKeyDown={onEnter(addImage)}
+            className="glass-input min-w-0 flex-1"
+            placeholder="Paste image URL…"
+          />
           <button
             type="button"
-            onClick={onClose}
-            className="glass-btn glass-btn-secondary flex-1"
+            onClick={addImage}
+            className="btn btn-ghost shrink-0"
           >
-            Cancel
+            Add
           </button>
         </div>
-      </form>
-    </div>
-  );
-}
-
-// ── Helpers ──────────────────────────────────────────────────────
-
-function Field({
-  label,
-  error,
-  children,
-}: {
-  label: string;
-  error?: string[];
-  children: React.ReactNode;
-}) {
-  return (
-    <div>
-      <label className="mb-1 block text-xs font-bold tracking-wide uppercase sm:text-sm">
-        {label}
-      </label>
-      {children}
-      {error &&
-        error.map((e, i) => (
-          <p key={i} className="mt-1 text-xs text-red-500">
-            {e}
-          </p>
-        ))}
-    </div>
-  );
-}
-
-function ToggleField({
-  label,
-  checked,
-  onChange,
-}: {
-  label: string;
-  checked: boolean;
-  onChange: (v: boolean) => void;
-}) {
-  return (
-    <label className="group flex cursor-pointer items-center gap-3 select-none">
-      <div
-        onClick={() => onChange(!checked)}
-        className={`border-border/50 flex h-6 w-6 items-center justify-center rounded border transition-all ${
-          checked ? "bg-primary shadow-md" : "bg-white shadow-md"
-        } group-active:translate-x-[1px] group-active:translate-y-[1px] group-active:shadow-none`}
-      >
-        {checked && (
-          <svg
-            className="text-text h-4 w-4"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="4"
-            viewBox="0 0 24 24"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M5 13l4 4L19 7"
-            ></path>
-          </svg>
+        {form.images.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {form.images.map((img, i) => (
+              <div
+                key={i}
+                className="group bg-world relative rounded-[12px] p-1"
+              >
+                <div className="relative h-16 w-24 overflow-hidden rounded-[9px] bg-white sm:h-20 sm:w-32">
+                  {img ? (
+                    <Image
+                      src={img}
+                      alt={`Preview ${i + 1}`}
+                      fill
+                      className="object-cover object-top"
+                      sizes="128px"
+                      placeholder="blur"
+                      blurDataURL={IMAGE_BLUR_DATA_URL}
+                    />
+                  ) : null}
+                </div>
+                <RemoveButton
+                  label={`Remove screenshot ${i + 1}`}
+                  onClick={() =>
+                    set(
+                      "images",
+                      form.images.filter((_, idx) => idx !== i)
+                    )
+                  }
+                  className="bg-surface absolute -top-2 -right-2 z-10 shadow-[0_4px_10px_-4px_rgba(10,11,31,0.5)]"
+                />
+              </div>
+            ))}
+          </div>
         )}
+      </Field>
+
+      <Field label="Tech stack" htmlFor="project-tech" error={errors.techStack}>
+        <div className="flex gap-2">
+          <input
+            id="project-tech"
+            value={techInput}
+            onChange={(e) => setTechInput(e.target.value)}
+            onKeyDown={onEnter(addTech)}
+            className="glass-input min-w-0 flex-1"
+            placeholder="React, TypeScript, …"
+          />
+          <button
+            type="button"
+            onClick={addTech}
+            className="btn btn-ghost shrink-0"
+          >
+            Add
+          </button>
+        </div>
+        {form.techStack.length > 0 && (
+          <ul className="mt-3 flex flex-wrap gap-1.5">
+            {form.techStack.map((tech, i) => (
+              <li key={i} className="tag pr-1">
+                {tech}
+                <RemoveButton
+                  label={`Remove ${tech}`}
+                  onClick={() =>
+                    set(
+                      "techStack",
+                      form.techStack.filter((_, idx) => idx !== i)
+                    )
+                  }
+                  className="h-5 w-5"
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Field>
+
+      <Field
+        label="Highlights"
+        htmlFor="project-highlight"
+        error={errors.highlights}
+      >
+        <div className="flex gap-2">
+          <input
+            id="project-highlight"
+            value={highlightInput}
+            onChange={(e) => setHighlightInput(e.target.value)}
+            onKeyDown={onEnter(addHighlight)}
+            className="glass-input min-w-0 flex-1"
+            placeholder="Key achievement or feature…"
+          />
+          <button
+            type="button"
+            onClick={addHighlight}
+            className="btn btn-ghost shrink-0"
+          >
+            Add
+          </button>
+        </div>
+        {form.highlights.length > 0 && (
+          <ul className="square-list mt-3">
+            {form.highlights.map((h, i) => (
+              <li key={i} className="items-center text-sm">
+                <span className="text-text flex-1 break-words">{h}</span>
+                <RemoveButton
+                  label={`Remove highlight ${i + 1}`}
+                  onClick={() =>
+                    set(
+                      "highlights",
+                      form.highlights.filter((_, idx) => idx !== i)
+                    )
+                  }
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Field>
+
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+        <Field
+          label="Live URL (optional)"
+          htmlFor="project-live-url"
+          error={errors.liveUrl}
+        >
+          <input
+            id="project-live-url"
+            value={form.liveUrl}
+            onChange={(e) => set("liveUrl", e.target.value)}
+            className="glass-input"
+            placeholder="https://myproject.com"
+          />
+        </Field>
+        <Field
+          label="GitHub URL (optional)"
+          htmlFor="project-github-url"
+          error={errors.githubUrl}
+        >
+          <input
+            id="project-github-url"
+            value={form.githubUrl}
+            onChange={(e) => set("githubUrl", e.target.value)}
+            className="glass-input"
+            placeholder="https://github.com/…"
+          />
+        </Field>
       </div>
-      <span className="text-xs font-black tracking-widest uppercase">
-        {label}
-      </span>
-    </label>
+
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <SwitchField
+          label="Featured"
+          checked={form.featured}
+          onChange={(v) => set("featured", v)}
+        />
+        <SwitchField
+          label="Favorite"
+          checked={form.isFavorite}
+          onChange={(v) => set("isFavorite", v)}
+        />
+        <SwitchField
+          label="Hidden"
+          checked={form.hide}
+          onChange={(v) => set("hide", v)}
+        />
+      </div>
+    </FormModal>
   );
 }

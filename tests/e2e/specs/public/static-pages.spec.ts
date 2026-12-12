@@ -32,7 +32,7 @@ test.describe("/uses", () => {
     }
     await expect(
       page.getByRole("img", { name: "Development icon" })
-    ).toHaveText("⚡");
+    ).toBeVisible();
   });
 });
 
@@ -48,7 +48,7 @@ test.describe("404", () => {
       expect(res?.status()).toBe(404);
       await expect(page.getByText("404", { exact: true })).toBeVisible();
       await expect(page.getByRole("heading", { level: 1 })).toContainText(
-        "Lost in the Void"
+        "This page fell off the line"
       );
     });
   }

@@ -15,7 +15,7 @@ import QuestionsPanel from "@/components/landing/QuestionsPanel";
 import WorkCard from "@/components/landing/WorkCard";
 import WritingRow from "@/components/landing/WritingRow";
 import OffTheClock from "@/components/landing/OffTheClock";
-import ContactForm from "@/components/ui/ContactForm";
+import ContactPanel from "@/components/ui/ContactPanel";
 import { envConfig } from "@/utils/envConfig";
 
 // Revalidate every hour (3600 seconds) - ISR for incremental updates
@@ -169,23 +169,11 @@ export default function Home() {
       <OffTheClock data={offTheClock} />
 
       {/* ===================== CONTACT ===================== */}
-      <section id="contact" className="px-3 pb-10 md:px-5">
-        <div
-          data-reveal=""
-          className="contact-panel grid gap-10 rounded-[32px] p-7 md:p-14 lg:grid-cols-[1.1fr_1fr] lg:gap-16"
-        >
-          <div className="flex flex-col">
-            <p className="eyebrow">{contact.eyebrow}</p>
-            <h2 className="display-md mt-4 max-w-[10ch]">{contact.heading}</h2>
-            <p className="text-text-secondary mt-6 max-w-[36ch] text-lg">
-              {contact.subheading}
-            </p>
-          </div>
-          <div className="bg-surface text-text rounded-[24px] p-6 shadow-[0_30px_60px_-40px_rgba(10,11,31,0.4)] md:p-8">
-            <ContactForm />
-          </div>
-        </div>
-      </section>
+      <ContactPanel
+        eyebrow={contact.eyebrow}
+        heading={contact.heading}
+        subheading={contact.subheading}
+      />
     </>
   );
 }

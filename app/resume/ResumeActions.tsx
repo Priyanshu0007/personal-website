@@ -53,53 +53,29 @@ export default function ResumeActions({ resumeUrl }: ResumeActionsProps) {
   if (!resumeUrl) return null;
 
   return (
-    <div className="mb-8 flex flex-wrap items-center justify-center gap-4">
-      <a
-        href={resumeUrl}
-        onClick={handleDownload}
-        className="group relative flex items-center gap-2.5 overflow-hidden rounded-xl px-6 py-3.5 text-base font-bold text-white transition-all duration-300 hover:scale-[1.03] active:scale-[0.97]"
-        style={{
-          background: "linear-gradient(135deg, #2e3bffcc, #2e3bff88)",
-          boxShadow:
-            "0 0 0 1px rgba(0,113,227,0.4), 0 8px 24px rgba(0,113,227,0.4), inset 0 1px 0 rgba(255,255,255,0.2)",
-          backdropFilter: "blur(12px)",
-        }}
-      >
-        <Download className="h-4 w-4 shrink-0" />
-        <span>Download Resume</span>
-        <span
-          className="absolute inset-0 -translate-x-full skew-x-[-20deg] bg-white/10 transition-transform duration-500 group-hover:translate-x-full"
-          aria-hidden="true"
-        />
+    <>
+      <a href={resumeUrl} onClick={handleDownload} className="btn btn-primary">
+        <Download aria-hidden="true" className="h-4 w-4" />
+        Download resume
       </a>
       <button
+        type="button"
         onClick={handleCopyLink}
-        className="group relative flex items-center gap-2.5 overflow-hidden rounded-xl border px-6 py-3.5 text-base font-bold transition-all duration-300 hover:scale-[1.03] active:scale-[0.97]"
-        style={{
-          borderColor: "rgba(255,255,255,0.12)",
-          background: "rgba(255,255,255,0.06)",
-          backdropFilter: "blur(12px)",
-          boxShadow:
-            "0 4px 16px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.08)",
-          color: "var(--color-text)",
-        }}
+        className="btn btn-ghost"
+        aria-live="polite"
       >
         {copied ? (
           <>
-            <Check className="h-4 w-4 shrink-0 text-green-400" />
-            <span>Copied!</span>
+            <Check aria-hidden="true" className="text-accent-green h-4 w-4" />
+            Copied
           </>
         ) : (
           <>
-            <Link2 className="h-4 w-4 shrink-0 opacity-70 transition-opacity duration-200 group-hover:opacity-100" />
-            <span>Copy Link</span>
+            <Link2 aria-hidden="true" className="h-4 w-4" />
+            Copy link
           </>
         )}
-        <span
-          className="absolute inset-0 -translate-x-full skew-x-[-20deg] bg-white/5 transition-transform duration-500 group-hover:translate-x-full"
-          aria-hidden="true"
-        />
       </button>
-    </div>
+    </>
   );
 }

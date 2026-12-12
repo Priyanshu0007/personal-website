@@ -109,6 +109,17 @@ describe("utils/formatters", () => {
       expect(formatDate("2026-07-25T12:00:00")).toBe("Jul 25, 2026");
     });
 
+    it("formats a date-only ISO string as that calendar day in any time zone", () => {
+      expect(formatDate("2025-03-01")).toBe("Mar 1, 2025");
+      expect(formatDate("2025-03-01", { month: "long", year: "numeric" })).toBe(
+        "March 2025"
+      );
+    });
+
+    it("reads a human date string in local time", () => {
+      expect(formatDate("Mar 3, 2025")).toBe("Mar 3, 2025");
+    });
+
     it("formats a Date object", () => {
       expect(formatDate(new Date(2025, 0, 15))).toBe("Jan 15, 2025");
     });

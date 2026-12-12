@@ -1,6 +1,8 @@
 import { db } from "@/db";
 import { projects, blogs } from "@/db/schema";
 import { redirect } from "next/navigation";
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import AdminDashboardClient from "@/components/admin/AdminDashboardClient";
@@ -30,25 +32,30 @@ export default async function AdminDashboard() {
   }));
 
   return (
-    <div className="min-h-screen overflow-x-hidden">
-      <div className="mx-auto max-w-5xl space-y-8 p-3 pb-20 sm:space-y-12 sm:p-6 md:p-8">
-        <header className="border-border/50 flex flex-col gap-3 border-b pb-4">
-          <div className="flex items-center justify-between gap-3">
-            <h1 className="text-2xl font-black tracking-tight uppercase sm:text-3xl">
-              Admin
-            </h1>
-            <LogoutButton />
-          </div>
-          <p className="text-muted-foreground text-xs font-bold tracking-wide uppercase sm:text-sm">
+    <div className="page-head container pb-24">
+      <header
+        className="border-line flex flex-wrap items-end justify-between gap-6 border-b pb-8"
+        data-enter=""
+      >
+        <div>
+          <p className="text-text-secondary">
             Logged in as{" "}
-            <span className="text-foreground">
+            <span className="text-text font-semibold">
               {session.user?.name ?? session.user?.email}
             </span>
           </p>
-        </header>
+          <h1 className="display-md mt-3">Admin</h1>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/" className="btn btn-ghost btn-sm">
+            View site
+            <ArrowUpRight aria-hidden="true" className="btn-icon" />
+          </Link>
+          <LogoutButton />
+        </div>
+      </header>
 
-        <AdminDashboardClient projects={allProjects} blogs={allBlogs} />
-      </div>
+      <AdminDashboardClient projects={allProjects} blogs={allBlogs} />
     </div>
   );
 }

@@ -65,14 +65,14 @@ test.describe("dashboard overview", () => {
       const card = dashboard.card(project.title);
       await expect(card).toBeVisible();
       await expect(
-        card.getByText(project.hide ? "HIDDEN" : "LIVE", { exact: true })
+        card.getByText(project.hide ? "Hidden" : "Live", { exact: true })
       ).toBeVisible();
     }
     await expect(
-      dashboard.card(hiddenProject.title).getByText("HIDDEN")
+      dashboard.card(hiddenProject.title).getByText("Hidden")
     ).toBeVisible();
-    await expect(dashboard.card("Orbit Analytics")).toContainText("⭐");
-    await expect(dashboard.card("Kanban Flow")).not.toContainText("⭐");
+    await expect(dashboard.card("Orbit Analytics")).toContainText("Featured");
+    await expect(dashboard.card("Kanban Flow")).not.toContainText("Featured");
   });
 
   test("the browser back button closes an open form", async ({ page }) => {
@@ -109,8 +109,8 @@ test.describe("create", () => {
       favorite: true,
     });
 
-    await expect(dashboard.card(title)).toContainText("⭐");
-    await expect(dashboard.card(title).getByText("LIVE")).toBeVisible();
+    await expect(dashboard.card(title)).toContainText("Featured");
+    await expect(dashboard.card(title).getByText("Live")).toBeVisible();
 
     const [row] = await services.sql("SELECT * FROM projects WHERE slug = $1", [
       slug,
@@ -292,7 +292,7 @@ test.describe("edit, hide and delete", () => {
     await dashboard.submit();
 
     await dashboard.expectModalClosed();
-    await expect(dashboard.card(renamed)).toContainText("⭐");
+    await expect(dashboard.card(renamed)).toContainText("Featured");
     const [row] = await services.sql(
       "SELECT title, tech_stack, featured FROM projects WHERE slug = $1",
       [slug]
@@ -320,7 +320,7 @@ test.describe("edit, hide and delete", () => {
     const link = page.getByRole("link", { name: `View project: ${title}` });
 
     await dashboard.toggle(title);
-    await expect(dashboard.card(title).getByText("HIDDEN")).toBeVisible();
+    await expect(dashboard.card(title).getByText("Hidden")).toBeVisible();
     await expectEventually(page, "/projects", async () => {
       await expect(
         page.getByRole("heading", { name: "All Projects" })
@@ -335,7 +335,7 @@ test.describe("edit, hide and delete", () => {
 
     await dashboard.goto();
     await dashboard.toggle(title);
-    await expect(dashboard.card(title).getByText("LIVE")).toBeVisible();
+    await expect(dashboard.card(title).getByText("Live")).toBeVisible();
     await expectEventually(page, "/projects", async () => {
       await expect(link).toBeVisible();
     });
