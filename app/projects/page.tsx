@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense, type CSSProperties } from "react";
+import { Suspense } from "react";
 import { SearchX } from "lucide-react";
 import { getAllProjects, getPersonalData } from "@/lib/data";
 import PageHeader from "@/components/ui/PageHeader";
 import ProjectCard from "@/components/ui/ProjectCard";
 import ProjectFilters from "@/components/ui/ProjectFilters";
+import ProjectShowcase from "@/components/projects/ProjectShowcase";
+import { MAX_SHOTS } from "@/lib/gpu/projectWall";
 import type { ProjectCategory, SortOrder } from "@/types";
 
 // Revalidate every hour (3600 seconds) - ISR for incremental updates
@@ -43,7 +45,8 @@ export default async function ProjectsPage({
   const sort = (params.sort as SortOrder) || "newest";
   const showFavorites = params.favorites === "true";
 
-  let projects = await getAllProjects();
+  const all = await getAllProjects();
+  let projects = all;
 
   // Filter by category
   if (category !== "all") {
@@ -61,6 +64,9 @@ export default async function ProjectsPage({
     const dateB = new Date(b.createdAt).getTime();
     return sort === "newest" ? dateB - dateA : dateA - dateB;
   });
+
+  // Each project's screenshot layer in the WebGPU scene (wall + cards).
+  const layers = new Map(all.slice(0, MAX_SHOTS).map((p, i) => [p.id, i]));
 
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
@@ -92,48 +98,51 @@ export default async function ProjectsPage({
         lede="Everything I've built — from side projects to production apps."
       />
 
-      <div className="container mt-14 md:mt-20">
-        <Suspense fallback={null}>
-          <ProjectFilters />
-        </Suspense>
-        <p
-          role="status"
-          className="text-text-muted mt-6 font-mono text-xs tracking-[0.08em] uppercase"
-        >
-          Showing {projects.length} project{projects.length !== 1 ? "s" : ""}
-        </p>
+      <ProjectShowcase all={all} cardsKey={projects.map((p) => p.id).join(",")}>
+        <div className="container mt-14 md:mt-20">
+          <Suspense fallback={null}>
+            <ProjectFilters />
+          </Suspense>
+          <p
+            role="status"
+            className="text-text-muted mt-6 font-mono text-xs tracking-[0.08em] uppercase"
+          >
+            Showing {projects.length} project{projects.length !== 1 ? "s" : ""}
+          </p>
 
-        {projects.length > 0 ? (
-          <ul className="mt-10 grid grid-cols-1 gap-x-6 gap-y-14 md:grid-cols-2 lg:grid-cols-3 lg:gap-x-8">
-            {projects.map((project, i) => (
-              <li
-                key={project.id}
-                data-reveal=""
-                style={{ "--reveal-i": i % 3 } as CSSProperties}
-              >
-                <ProjectCard project={project} index={i} as="h2" />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <div className="contact-panel mt-10 flex flex-col items-start gap-5 rounded-[28px] p-8 md:p-12">
-            <span className="bg-surface text-primary grid h-12 w-12 place-items-center rounded-2xl">
-              <SearchX aria-hidden="true" className="h-5 w-5" />
-            </span>
-            <div>
-              <h2 className="text-[clamp(1.5rem,2.6vw,2rem)]">
-                No projects found
-              </h2>
-              <p className="text-text-secondary mt-2">
-                Try adjusting your filters to see more projects.
-              </p>
+          {projects.length > 0 ? (
+            <ul className="mt-10 grid grid-cols-1 gap-x-6 gap-y-14 md:grid-cols-2 lg:grid-cols-3 lg:gap-x-8">
+              {projects.map((project, i) => (
+                <li key={project.id}>
+                  <ProjectCard
+                    project={project}
+                    index={i}
+                    as="h2"
+                    layer={layers.get(project.id)}
+                  />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="contact-panel mt-10 flex flex-col items-start gap-5 rounded-[28px] p-8 md:p-12">
+              <span className="bg-surface text-primary grid h-12 w-12 place-items-center rounded-2xl">
+                <SearchX aria-hidden="true" className="h-5 w-5" />
+              </span>
+              <div>
+                <h2 className="text-[clamp(1.5rem,2.6vw,2rem)]">
+                  No projects found
+                </h2>
+                <p className="text-text-secondary mt-2">
+                  Try adjusting your filters to see more projects.
+                </p>
+              </div>
+              <Link href="/projects" scroll={false} className="btn btn-ghost">
+                Show all projects
+              </Link>
             </div>
-            <Link href="/projects" scroll={false} className="btn btn-ghost">
-              Show all projects
-            </Link>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      </ProjectShowcase>
     </div>
   );
 }

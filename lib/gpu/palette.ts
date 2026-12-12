@@ -45,3 +45,17 @@ export function readPalette(): ScenePalette {
     shade: read("--color-world-shade"),
   };
 }
+
+/**
+ * A computed CSS colour ("rgb(r, g, b)" / "rgba(…)", or hex) → 0..1
+ * channels, or null when it isn't one of those.
+ */
+export function cssColorToRgb(value: string): Rgb | null {
+  const text = value.trim();
+  if (text.startsWith("#")) return hexToRgb(text);
+  const match = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(text);
+  if (!match) return null;
+  const channel = (n: string | undefined) =>
+    Math.min(1, Math.max(0, Number(n) / 255));
+  return [channel(match[1]), channel(match[2]), channel(match[3])];
+}

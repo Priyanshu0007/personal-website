@@ -2605,6 +2605,194 @@ html[data-intro="play"] [data-enter] > * {
       rotate: 0deg;
     }
   }
+  /* /projects: a live canvas over each card's screenshot (ProjectShowcase),
+     shown once the WebGPU scene is ready. */
+  .shot-canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 400ms var(--ease-out-strong);
+  }
+  [data-live] .shot-canvas {
+    opacity: 1;
+  }
+
+  /* /projects: the screen wall, full bleed under the header. The canvas
+     takes over from the CSS marquee once the scene is ready. */
+  .wall {
+    position: relative;
+    margin-top: clamp(2rem, 5vw, 4rem);
+  }
+  .wall-stage {
+    position: relative;
+    height: clamp(300px, 36vw, 540px);
+    overflow: hidden;
+  }
+  .wall-canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    pointer-events: none;
+    cursor: grab;
+    touch-action: pan-y;
+    transition: opacity 800ms var(--ease-out-strong);
+  }
+  .wall-canvas[data-over-tile] {
+    cursor: pointer;
+  }
+  .wall-canvas[data-grabbing] {
+    cursor: grabbing;
+  }
+  [data-live] .wall-canvas {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .wall-still {
+    --wall-gap: clamp(12px, 1.8vw, 22px);
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--wall-gap);
+    perspective: 900px;
+    mask-image: linear-gradient(
+      90deg,
+      transparent,
+      #000 12%,
+      #000 88%,
+      transparent
+    );
+    transition:
+      opacity 500ms ease,
+      visibility 0s 500ms;
+  }
+  [data-live] .wall-still {
+    visibility: hidden;
+    opacity: 0;
+  }
+  .wall-row {
+    display: flex;
+    gap: var(--wall-gap);
+    width: max-content;
+    padding-right: var(--wall-gap);
+    rotate: x 10deg;
+    animation: wall-slide 70s linear infinite;
+  }
+  .wall-row[data-reverse] {
+    animation-direction: reverse;
+  }
+  .wall-still[data-still] .wall-row,
+  [data-live] .wall-row {
+    animation: none;
+  }
+  @keyframes wall-slide {
+    to {
+      translate: -50% 0;
+    }
+  }
+  .wall-tile {
+    position: relative;
+    flex: none;
+    width: clamp(180px, 21vw, 300px);
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    border: 5px solid #fff;
+    border-radius: 14px;
+    background-color: var(--color-world);
+    box-shadow: 0 24px 50px -28px rgba(10, 11, 31, 0.5);
+  }
+  .wall-tile-name {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: end start;
+    padding: 14px;
+    color: #fff;
+    font-weight: 700;
+    background: linear-gradient(
+      135deg,
+      var(--color-primary),
+      var(--color-world-shade)
+    );
+  }
+  .wall[data-paused] .wall-row {
+    animation-play-state: paused;
+  }
+  .wall-art {
+    position: absolute;
+    inset: 0;
+  }
+  /* The wall moves for good, so it carries a pause: a solid disc (no
+     backdrop-filter over the live canvas), 44px to tap. */
+  .wall-controls {
+    position: absolute;
+    right: 0;
+    bottom: 12px;
+    left: 0;
+    display: flex;
+    justify-content: flex-end;
+    pointer-events: none;
+  }
+  .wall-pause {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    color: var(--color-text);
+    background-color: var(--color-surface);
+    box-shadow: 0 10px 24px -14px rgba(10, 11, 31, 0.45);
+    pointer-events: auto;
+    transition:
+      translate 200ms var(--ease-out-strong),
+      scale 120ms ease;
+  }
+  .wall-pause:hover {
+    translate: 0 -1px;
+  }
+  .wall-pause:active {
+    scale: 0.94;
+  }
+
+  /* While the page scrolls, cards sliding under a resting pointer must not
+     lift and drop one after another (it reads as shaking). */
+  [data-scrolling] .card-lift {
+    pointer-events: none;
+  }
+
+  /* /projects cards: lift 2px, the screenshot zooms a touch in its frame. */
+  .card-lift {
+    transition: translate 300ms var(--ease-out-strong);
+  }
+  .card-lift .shot-img > img,
+  .card-lift .shot-canvas {
+    transition:
+      scale 600ms var(--ease-out-strong),
+      opacity 400ms var(--ease-out-strong);
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .card-lift:hover,
+    .card-lift:focus-visible {
+      translate: 0 -2px;
+    }
+    .card-lift:hover .shot-img > img {
+      scale: 1.025;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wall-row {
+      animation: none;
+    }
+  }
+
   .group:hover .link-draw,
   .group:focus-visible .link-draw {
     background-size: 100% 1px;
