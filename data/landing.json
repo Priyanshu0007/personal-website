@@ -22,7 +22,8 @@
   "openSource": {
     "eyebrow": "Open source",
     "heading": "Shipping fixes upstream.",
-    "subheading": "Pull requests merged into libraries other developers depend on. Read live from GitHub."
+    "subheading": "Pull requests merged into libraries other developers depend on. Read live from GitHub.",
+    "graphHint": "Each curve is a pull request: it leaves my line when I open it and lands on the project's main branch when it's merged."
   },
   "questions": {
     "headingLead": "Questions I ask",

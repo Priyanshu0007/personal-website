@@ -28,6 +28,7 @@ const searchSchema = z.object({
       html_url: z.string(),
       repository_url: z.string(),
       closed_at: z.string().nullable(),
+      created_at: z.string().nullable().optional(),
     })
   ),
 });

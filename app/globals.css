@@ -1552,26 +1552,280 @@ html[data-intro="play"] [data-enter] > * {
     font-variant-numeric: tabular-nums;
     color: var(--color-text);
   }
-  .repo-row a {
-    display: block;
-    padding-block: 4px;
+  .os-totals {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem 1.5rem;
   }
-  .repo-bar {
+  @media (min-width: 1024px) {
+    .os-totals {
+      grid-template-columns: repeat(3, auto);
+      column-gap: 3rem;
+      padding-bottom: 0.5rem;
+    }
+  }
+
+  /* The merge graph (MergeGraph, lib/gpu/mergeLayout + mergeScene): an ink
+     panel in both themes, so the lines can glow. The WebGPU canvas paints
+     the same ink, and fades in over the SVG still once it has drawn. */
+  .merge-panel {
+    --merge-text: #eef1ff;
+    --merge-muted: rgba(238, 241, 255, 0.6);
+    --merge-faint: rgba(238, 241, 255, 0.28);
+    --merge-glow: color-mix(in srgb, var(--color-primary) 66%, #ffffff);
+    --merge-labels: 16rem;
     position: relative;
-    display: block;
-    height: 6px;
-    margin-top: 8px;
-    border-radius: 999px;
-    background-color: var(--color-primary-soft);
+    isolation: isolate;
     overflow: hidden;
+    margin-top: 3rem;
+    padding: 20px 16px 18px;
+    border-radius: 28px;
+    color: var(--merge-text);
+    background-color: var(--color-ink-panel);
   }
-  .repo-bar::after {
-    content: "";
+  @media (min-width: 768px) {
+    .merge-panel {
+      margin-top: 4rem;
+      padding: 28px 32px 26px;
+    }
+  }
+  .merge-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+  }
+  .merge-head .eyebrow {
+    color: var(--merge-muted);
+  }
+  .merge-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--merge-muted);
+  }
+  .merge-live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background-color: var(--color-signal);
+    animation: merge-pulse 2.4s ease-out infinite;
+  }
+  @keyframes merge-pulse {
+    0% {
+      box-shadow: 0 0 0 0
+        color-mix(in srgb, var(--color-signal) 60%, transparent);
+    }
+    70%,
+    100% {
+      box-shadow: 0 0 0 9px transparent;
+    }
+  }
+  .merge-board {
+    position: relative;
+    margin-top: 28px;
+  }
+  .merge-plot {
+    position: relative;
+    height: 340px;
+  }
+  .merge-canvas,
+  .merge-still {
     position: absolute;
-    inset: 0 auto 0 0;
-    width: var(--share, 0%);
-    border-radius: inherit;
-    background-color: var(--color-primary);
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .merge-canvas {
+    opacity: 0;
+    transition: opacity 700ms ease;
+  }
+  .merge-still,
+  .merge-node {
+    transition: opacity 700ms ease;
+  }
+  .merge-plot[data-live] .merge-canvas {
+    opacity: 1;
+  }
+  .merge-plot[data-live] .merge-still,
+  .merge-plot[data-live] .merge-node {
+    opacity: 0;
+  }
+  .merge-still {
+    overflow: visible;
+  }
+  .merge-trunk {
+    stroke: var(--merge-faint);
+    stroke-width: 1.4;
+  }
+  .merge-you-line {
+    stroke: var(--merge-glow);
+    stroke-width: 2.2;
+  }
+  .merge-branch {
+    fill: none;
+    stroke: var(--merge-glow);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  .merge-node {
+    position: absolute;
+    width: 11px;
+    height: 11px;
+    margin: -5.5px 0 0 -5.5px;
+    border: 1.8px solid var(--merge-glow);
+    border-radius: 999px;
+    background-color: var(--color-ink-panel);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--merge-glow) 55%, transparent);
+  }
+  .merge-board [data-lane] {
+    transition: opacity 220ms ease;
+  }
+  .merge-board[data-focus] [data-lane]:not([data-lit]) {
+    opacity: 0.3;
+  }
+  .merge-you {
+    position: absolute;
+    left: 0;
+    translate: 0 10px;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.06em;
+    color: var(--merge-glow);
+    pointer-events: none;
+  }
+  /* Repository labels: above each trunk on phones, in a column at the
+     trunks' ends from md up. */
+  .merge-lanes {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .merge-lanes li {
+    position: absolute;
+    left: 0;
+    right: 0;
+    translate: 0 calc(-100% - 6px);
+  }
+  .merge-lane {
+    display: inline-flex;
+    max-width: 100%;
+    align-items: baseline;
+    gap: 10px;
+    padding: 3px 10px 3px 0;
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    color: var(--merge-text);
+    background-color: var(--color-ink-panel);
+    pointer-events: auto;
+    transition:
+      background-color 220ms ease,
+      border-color 220ms ease;
+  }
+  .merge-lane-owner {
+    color: var(--merge-muted);
+  }
+  .merge-lane-name {
+    font-weight: 600;
+  }
+  .merge-lane-count {
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--merge-glow);
+  }
+  .merge-lane-count [data-count] {
+    display: inline-block;
+    font-variant-numeric: tabular-nums;
+  }
+  .merge-axis {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 12px;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--merge-muted);
+  }
+  .merge-hint {
+    max-width: 62ch;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(238, 241, 255, 0.1);
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: var(--merge-muted);
+  }
+  @media (min-width: 768px) {
+    .merge-plot {
+      height: 400px;
+      margin-right: var(--merge-labels);
+    }
+    .merge-axis {
+      margin-right: var(--merge-labels);
+    }
+    .merge-lanes li {
+      left: calc(100% - var(--merge-labels) + 14px);
+      translate: 0 -50%;
+    }
+    .merge-lanes li::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      right: 100%;
+      width: 14px;
+      height: 1.4px;
+      background-color: var(--merge-faint);
+    }
+    .merge-lane {
+      display: flex;
+      width: 100%;
+      justify-content: space-between;
+      padding: 7px 14px;
+      border: 1px solid rgba(238, 241, 255, 0.1);
+      font-size: 0.9375rem;
+    }
+    .merge-lane:hover,
+    .merge-lanes li[data-lit] .merge-lane {
+      border-color: color-mix(in srgb, var(--merge-glow) 55%, transparent);
+      background-color: color-mix(
+        in srgb,
+        var(--merge-glow) 14%,
+        var(--color-ink-panel)
+      );
+    }
+  }
+  .merge-skeleton .skeleton-block {
+    background-color: rgba(238, 241, 255, 0.12);
+  }
+  .merge-skeleton-lines {
+    display: grid;
+    gap: 64px;
+    padding: 48px 0 64px;
+  }
+  .merge-skeleton-lines span {
+    height: 1.4px;
+    background-color: rgba(238, 241, 255, 0.14);
+  }
+  .pr-grid {
+    display: grid;
+    border-top: 1px solid var(--color-line);
+  }
+  .pr-grid > li {
+    border-bottom: 1px solid var(--color-line);
+  }
+  @media (min-width: 768px) {
+    .pr-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 2rem;
+    }
   }
   .skeleton-block {
     display: block;

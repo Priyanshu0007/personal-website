@@ -123,6 +123,16 @@ export interface OpenSourcePr {
   mergedAt: string;
 }
 
+/** One merged pull request on the timeline the merge graph draws. */
+export interface OpenSourceMerge {
+  /** owner/name */
+  repo: string;
+  /** ISO date the PR was opened, when GitHub says. */
+  openedAt: string | null;
+  /** ISO date the PR was merged (closed). */
+  mergedAt: string;
+}
+
 export interface OpenSourceRepo {
   /** owner/name */
   repo: string;
@@ -139,6 +149,8 @@ export interface OpenSourceStats {
   repos: OpenSourceRepo[];
   /** Latest merged PRs, newest first. */
   recent: OpenSourcePr[];
+  /** Every merged PR GitHub returned, oldest first: the merge graph. */
+  timeline: OpenSourceMerge[];
   /** ISO date the numbers were read. */
   asOf: string;
 }
@@ -148,6 +160,8 @@ export type OpenSourceResponse = OpenSourceStats | { error: string };
 /** Copy for the open-source section; the numbers come from the API. */
 export interface OpenSourceData extends SectionIntro {
   subheading: string;
+  /** One line under the merge graph that says how to read it. */
+  graphHint: string;
 }
 
 export type HobbyIcon = "waves" | "bike" | "gamepad" | "dumbbell";

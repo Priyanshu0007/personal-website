@@ -3,6 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import OpenSource, {
   OPEN_SOURCE_ENDPOINT,
 } from "@/components/landing/OpenSource";
+import { renderWithUser } from "@/tests/helpers/render";
 import landing from "@/data/landing.json";
 import type { LandingData, OpenSourceStats } from "@/types";
 
@@ -21,6 +22,18 @@ const STATS: OpenSourceStats = {
       title: "fix: stop the flicker",
       repo: "acme/widgets",
       url: "https://github.com/acme/widgets/pull/9",
+      mergedAt: "2026-05-04T12:00:00Z",
+    },
+  ],
+  timeline: [
+    {
+      repo: "other/lib",
+      openedAt: "2026-02-01T00:00:00Z",
+      mergedAt: "2026-02-10T00:00:00Z",
+    },
+    {
+      repo: "acme/widgets",
+      openedAt: "2026-05-01T00:00:00Z",
       mergedAt: "2026-05-04T12:00:00Z",
     },
   ],
@@ -84,6 +97,26 @@ describe("<OpenSource />", () => {
       "aria-busy",
       "false"
     );
+  });
+
+  it("finds a merge on the graph when it is pointed at in the list", async () => {
+    stubApi(() => Response.json(STATS));
+    const { user } = renderWithUser(
+      <OpenSource data={data} githubUrl="https://github.com/someone" />
+    );
+
+    const pr = await screen.findByRole("link", {
+      name: /fix: stop the flicker/,
+    });
+    expect(screen.getByText(data.graphHint)).toBeInTheDocument();
+    const lane = screen
+      .getByRole("link", { name: /^acme\/widgets8\s*merged$/ })
+      .closest("li");
+
+    await user.hover(pr);
+    expect(lane).toHaveAttribute("data-lit");
+    await user.unhover(pr);
+    expect(lane).not.toHaveAttribute("data-lit");
   });
 
   it("says GitHub didn't answer when the route fails", async () => {
