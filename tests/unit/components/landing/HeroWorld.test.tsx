@@ -15,6 +15,7 @@ const scene = vi.hoisted(() => ({
   poke: vi.fn(),
   reveal: vi.fn(),
   setPalette: vi.fn(),
+  setFrameListener: vi.fn(),
   start: vi.fn(),
   stop: vi.fn(),
   destroy: vi.fn(),
@@ -85,7 +86,25 @@ describe("<HeroWorld />", () => {
     expect(view).not.toHaveAttribute("data-live");
     expect(view?.querySelector(".world-still-wide")).toBeInTheDocument();
     expect(view?.querySelector(".world-still-narrow")).toBeInTheDocument();
-    expect(view?.querySelectorAll(".world-beam").length).toBeGreaterThan(0);
+    expect(view?.querySelectorAll(".world-arc").length).toBeGreaterThan(0);
+  });
+
+  it("labels every station in the still", () => {
+    const { container } = renderHero();
+    const labels = container.querySelectorAll(
+      ".world-still-wide .world-still-label"
+    );
+    expect([...labels].map((l) => l.textContent)).toEqual(
+      data.loop.stages.map(
+        (stage, i) => `${String(i + 1).padStart(2, "0")} ${stage.title}`
+      )
+    );
+  });
+
+  it("explains the blue block in a legend that waits for the story", () => {
+    renderHero();
+    const legend = screen.getByText(data.hero.storyHint);
+    expect(legend).toHaveStyle({ visibility: "hidden" });
   });
 
   it("lists every loop stage as a numbered step with its tools", () => {
@@ -146,6 +165,18 @@ describe("<HeroWorld />", () => {
     expect(scene.setStory).toHaveBeenCalledWith(0);
     expect(container.querySelector(".world-view")).toHaveAttribute("data-live");
 
+    // Live labels follow the camera through the scene's frame listener.
+    const listener = scene.setFrameListener.mock.calls[0]?.[0] as (
+      viewProj: Float32Array
+    ) => void;
+    const identity = new Float32Array([
+      1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1,
+    ]);
+    act(() => listener(identity));
+    const labels = container.querySelectorAll<HTMLElement>(".world-label");
+    expect(labels).toHaveLength(data.loop.stages.length);
+    expect(labels[0]?.style.transform).toMatch(/^translate3d\(/);
+
     await act(async () => {
       markIntroDone();
     });
@@ -153,6 +184,33 @@ describe("<HeroWorld />", () => {
 
     unmount();
     expect(scene.destroy).toHaveBeenCalled();
+  });
+
+  it("pulses on a mouse press, but on touch only on a tap, not a swipe", async () => {
+    Object.defineProperty(navigator, "gpu", {
+      value: {},
+      configurable: true,
+    });
+    const { container } = renderHero();
+    await act(async () => {
+      await whenHeroReady();
+    });
+    const stage = container.querySelector(".world-stage") as HTMLElement;
+    const pointer = (type: string, pointerType: string) => {
+      const event = new MouseEvent(type, { bubbles: true });
+      Object.defineProperty(event, "pointerType", { value: pointerType });
+      stage.dispatchEvent(event);
+    };
+
+    pointer("pointerdown", "touch");
+    expect(scene.poke).not.toHaveBeenCalled();
+    pointer("click", "touch");
+    expect(scene.poke).toHaveBeenCalledTimes(1);
+
+    pointer("pointerdown", "mouse");
+    expect(scene.poke).toHaveBeenCalledTimes(2);
+    pointer("click", "mouse");
+    expect(scene.poke).toHaveBeenCalledTimes(2);
   });
 
   it("falls back to the still when the scene can't start", async () => {

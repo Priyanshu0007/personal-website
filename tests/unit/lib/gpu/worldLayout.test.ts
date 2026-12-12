@@ -5,9 +5,17 @@ import {
   buildWorld,
   cameraAt,
   cameraStop,
+  DECK,
   DISTRICTS,
+  flowScale,
   groundAt,
+  hoverable,
   project,
+  projectAt,
+  RELEASE_TRACK,
+  RETURN_TRACK,
+  returnPoint,
+  returnReach,
   seeded,
   STOPS,
   viewProjection,
@@ -60,8 +68,126 @@ describe("buildWorld", () => {
     expect(bars.at(-1)?.kind).toBe("signal");
   });
 
-  it("draws beams between districts", () => {
-    expect(world.beams.length).toBeGreaterThan(0);
+  it("joins the stations with belts carrying products", () => {
+    const belts = world.boxes.filter((b) => b.kind === "belt");
+    expect(belts).toHaveLength(DISTRICTS.length - 1);
+    for (const belt of belts) {
+      expect(belt.y + belt.h).toBeCloseTo(DECK);
+      expect(belt.belt).toBeDefined();
+    }
+    const products = world.boxes.filter((b) => b.flow);
+    expect(products.length).toBeGreaterThan(6);
+    for (const { flow, y } of products) {
+      expect(y).toBe(DECK);
+      expect(flow!.phase).toBeGreaterThanOrEqual(0);
+      expect(flow!.phase).toBeLessThan(1);
+      expect(flow!.rate).toBeGreaterThan(0);
+    }
+  });
+
+  it("has exactly one project block, starting as a plan at Plan", () => {
+    const moving = world.boxes.filter((b) => b.moves);
+    expect(moving).toHaveLength(1);
+    expect(moving[0]).toMatchObject({
+      kind: "accent",
+      x: world.districts[0]?.x,
+      z: world.districts[0]?.z,
+    });
+    expect(moving[0]!.h).toBeLessThan(0.3);
+  });
+
+  it("beams from Ship to every user's house, and arcs back to Plan", () => {
+    const houses = world.boxes.filter((b) => b.lit && b.y === 0);
+    const release = world.beams.filter((b) => b.track === RELEASE_TRACK);
+    expect(houses.length).toBeGreaterThanOrEqual(5);
+    expect(release).toHaveLength(houses.length);
+    const back = world.beams.filter((b) => b.track === RETURN_TRACK);
+    expect(back[0]?.from).toBe(0);
+    expect(back.at(-1)?.to).toBe(1);
+  });
+
+  it("puts each label above its station", () => {
+    for (const district of world.districts) {
+      expect(district.label[0]).toBe(district.x);
+      expect(district.label[2]).toBe(district.z);
+      expect(district.label[1]).toBeGreaterThan(DECK + 1);
+    }
+  });
+});
+
+describe("the project block", () => {
+  const world = buildWorld();
+
+  it("rests at each station when the camera does", () => {
+    world.rests.forEach((rest, i) => {
+      const pose = projectAt(world, i + 1);
+      expect(pose.x).toBeCloseTo(rest.x);
+      expect(pose.z).toBeCloseTo(rest.z);
+      expect(pose.y).toBeCloseTo(DECK);
+    });
+    expect(projectAt(world, 0)).toEqual(projectAt(world, 1));
+    expect(projectAt(world, 99)).toEqual(projectAt(world, STOPS - 1));
+  });
+
+  it("is a flat plan until it reaches the arm, then a block", () => {
+    expect(projectAt(world, 1).h).toBeLessThan(0.3);
+    expect(projectAt(world, 1.5).h).toBeLessThan(0.3);
+    expect(projectAt(world, 2).h).toBeCloseTo(world.rests[1]!.h);
+    expect(projectAt(world, 3.5).h).toBeCloseTo(world.rests[1]!.h);
+  });
+
+  it("rides the belt between stations, along one axis at a time", () => {
+    const [plan, build] = world.rests;
+    const mid = projectAt(world, 1.5);
+    expect(mid.z).toBeCloseTo(plan!.z);
+    expect(mid.x).toBeGreaterThan(plan!.x);
+    expect(mid.x).toBeLessThan(build!.x);
+  });
+});
+
+describe("returnPoint / returnReach", () => {
+  const { rests } = buildWorld();
+
+  it("arcs from Measure up and over, back to Plan", () => {
+    const start = returnPoint(rests, 0);
+    const end = returnPoint(rests, 1);
+    expect(start[0]).toBeCloseTo(rests[3]!.x);
+    expect(end[0]).toBeCloseTo(rests[0]!.x);
+    expect(returnPoint(rests, 0.5)[1]).toBeGreaterThan(start[1] + 2);
+  });
+
+  it("draws only as the block reaches Measure", () => {
+    expect(returnReach(0)).toBe(0);
+    expect(returnReach(3)).toBe(0);
+    expect(returnReach(3.7)).toBeGreaterThan(0);
+    expect(returnReach(STOPS - 1)).toBeCloseTo(1);
+  });
+});
+
+describe("flowScale", () => {
+  it("grows a product in leaving a station and shrinks it into the next", () => {
+    expect(flowScale(0)).toBe(0);
+    expect(flowScale(0.5)).toBe(1);
+    expect(flowScale(1)).toBe(0);
+    expect(flowScale(0.06)).toBeGreaterThan(0);
+    expect(flowScale(0.06)).toBeLessThan(1);
+  });
+});
+
+describe("hoverable", () => {
+  const world = buildWorld();
+
+  it("never lifts the deck, so stations don't jump under the cursor", () => {
+    const deck = world.boxes.filter((b) => b.y + b.h <= DECK + 0.01);
+    expect(deck.length).toBeGreaterThan(0);
+    for (const box of deck) expect(hoverable(box)).toBe(false);
+  });
+
+  it("leaves moving things alone and lets machines and houses lift", () => {
+    for (const box of world.boxes) {
+      if (box.flow || box.moves || box.pump) expect(hoverable(box)).toBe(false);
+    }
+    expect(world.boxes.some((b) => b.lit && hoverable(b))).toBe(true);
   });
 });
 
@@ -137,10 +263,14 @@ describe("activation", () => {
 describe("buildStill", () => {
   const still = buildStill(buildWorld(), 1600, 900);
 
-  it("draws three faces per block plus shadows and beams", () => {
-    expect(still.faces.length).toBe(buildWorld().boxes.length * 3);
+  it("draws three faces per visible block, shadows, the way back and labels", () => {
+    const visible = buildWorld().boxes.filter(
+      (b) => !b.flow || flowScale(b.flow.phase) >= 0.05
+    );
+    expect(still.faces.length).toBe(visible.length * 3);
     expect(still.shadows.length).toBeGreaterThan(0);
-    expect(still.beams.length).toBe(buildWorld().beams.length);
+    expect(still.arcs).toHaveLength(1);
+    expect(still.labels).toHaveLength(DISTRICTS.length);
   });
 
   it("rounds coordinates to one decimal so markup hydrates cleanly", () => {

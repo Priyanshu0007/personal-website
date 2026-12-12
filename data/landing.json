@@ -12,7 +12,8 @@
       "href": "#contact"
     },
     "scrollHint": "Scroll to see how I work",
-    "interactHint": "Move to tilt · click to send a pulse"
+    "interactHint": "Move to tilt · click to send a pulse",
+    "storyHint": "The blue block is a project. Follow it down the line."
   },
   "statement": {
     "eyebrow": "What I do",

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import {
+  memo,
   useEffect,
   useMemo,
   useRef,
@@ -32,8 +33,14 @@ import type { WorldScene } from "@/lib/gpu/worldScene";
 import { readPalette } from "@/lib/gpu/palette";
 import type { HeroData, LoopStage } from "@/types";
 
-/** Scroll share spent on the headline before the camera starts flying. */
-const LEAD = 0.1;
+/**
+ * Scroll share spent before the camera starts flying: the headline fades
+ * out first, then the overview holds for a moment as a map of the loop,
+ * with every district labelled.
+ */
+const LEAD = 0.17;
+/** Scroll share over which the headline fades out. */
+const HEADLINE_OUT = 0.075;
 
 /** Scroll progress (0..1 of the pinned section) → story position. */
 export function storyAt(progress: number): number {
@@ -76,8 +83,23 @@ function prefersReducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-/** The overview as SVG: server-rendered, and the no-WebGPU picture. */
-function WorldStill({ still, className }: { still: Still; className: string }) {
+/** Two-digit stage number: 01, 02… */
+const stageNumber = (i: number) => String(i + 1).padStart(2, "0");
+
+/**
+ * The overview as SVG: server-rendered, and the no-WebGPU picture.
+ * Memoised: it is hundreds of polygons, and the hero re-renders whenever
+ * the current stage changes, mid-flight.
+ */
+const WorldStill = memo(function WorldStill({
+  still,
+  className,
+  titles,
+}: {
+  still: Still;
+  className: string;
+  titles: string[];
+}) {
   return (
     <svg
       className={`world-still ${className}`}
@@ -109,12 +131,17 @@ function WorldStill({ still, className }: { still: Still; className: string }) {
           className={`world-${face.kind}-${face.shade}`}
         />
       ))}
-      {still.beams.map(([ax, ay, bx, by], i) => (
-        <line key={i} x1={ax} y1={ay} x2={bx} y2={by} className="world-beam" />
+      {still.arcs.map((points, i) => (
+        <polyline key={i} points={points} className="world-arc" />
+      ))}
+      {still.labels.map(([x, y], i) => (
+        <text key={i} x={x} y={y} className="world-still-label">
+          {stageNumber(i)} {titles[i]}
+        </text>
       ))}
     </svg>
   );
-}
+});
 
 /**
  * Where each district sits in the wide still (fractions of its box), so the
@@ -161,13 +188,16 @@ export default function HeroWorld({
   const [live, setLive] = useState(false);
   const [active, setActive] = useState(-1);
 
-  const stills = useMemo(() => {
-    const world = buildWorld();
-    return {
+  const labelRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const world = useMemo(() => buildWorld(), []);
+  const stills = useMemo(
+    () => ({
       wide: buildStill(world, 1600, 900),
       narrow: buildStill(world, 900, 1600),
-    };
-  }, []);
+    }),
+    [world]
+  );
+  const titles = useMemo(() => stages.map((stage) => stage.title), [stages]);
   const focus = useMemo(() => districtFocus(), []);
 
   const { scrollYProgress } = useScroll({
@@ -179,20 +209,28 @@ export default function HeroWorld({
   // enters the viewport, so the headline loaded at two-thirds opacity.
   const heroOpacity = useTransform(
     scrollYProgress,
-    (p) => 1 - ramp(p, 0, LEAD * 0.75)
+    (p) => 1 - ramp(p, 0, HEADLINE_OUT)
   );
   const heroY = useTransform(
     scrollYProgress,
-    (p) => -48 * ramp(p, 0, LEAD * 0.75)
+    (p) => -48 * ramp(p, 0, HEADLINE_OUT)
   );
   const heroVisibility = useTransform(scrollYProgress, (p) =>
-    p < LEAD * 0.75 ? "visible" : "hidden"
+    p < HEADLINE_OUT ? "visible" : "hidden"
   );
+  // The district labels and the legend come in as the headline leaves;
+  // the stepper waits for the camera, so the map is clear.
   const stepsOpacity = useTransform(scrollYProgress, (p) =>
-    ramp(p, LEAD * 0.6, LEAD * 1.1)
+    ramp(p, LEAD - 0.03, LEAD + 0.01)
   );
   const stepsVisibility = useTransform(scrollYProgress, (p) =>
-    p > LEAD * 0.6 ? "visible" : "hidden"
+    p > LEAD - 0.03 ? "visible" : "hidden"
+  );
+  const storyOpacity = useTransform(scrollYProgress, (p) =>
+    ramp(p, HEADLINE_OUT * 0.8, HEADLINE_OUT * 1.5)
+  );
+  const storyVisibility = useTransform(scrollYProgress, (p) =>
+    p > HEADLINE_OUT * 0.8 ? "visible" : "hidden"
   );
 
   useMotionValueEvent(scrollYProgress, "change", (progress) => {
@@ -217,6 +255,12 @@ export default function HeroWorld({
 
     let scene: WorldScene | null = null;
     let disposed = false;
+    const size = { width: 0, height: 0 };
+    {
+      const rect = stage.getBoundingClientRect();
+      size.width = rect.width;
+      size.height = rect.height;
+    }
     let visible = true;
     const cleanups: Array<() => void> = [];
 
@@ -246,9 +290,12 @@ export default function HeroWorld({
         const memory =
           (navigator as Navigator & { deviceMemory?: number }).deviceMemory ??
           8;
+        // Phones render lighter too: iPhones never report deviceMemory,
+        // and a full-screen, high-density canvas cost them frames.
+        const touch = window.matchMedia("(pointer: coarse)").matches;
         const created = await createWorldScene(canvas, {
           palette: readPalette(),
-          lite: memory <= 4,
+          lite: memory <= 4 || touch,
         });
         if (disposed) {
           created.destroy();
@@ -257,6 +304,17 @@ export default function HeroWorld({
         scene = created;
         sceneRef.current = created;
         scene.resize(rect.width, rect.height, window.devicePixelRatio || 1);
+        scene.setFrameListener((viewProj) => {
+          const { width, height } = size;
+          world.districts.forEach((district, i) => {
+            const label = labelRefs.current[i];
+            if (!label) return;
+            const [x, y] = project(viewProj, district.label);
+            const px = ((x + 1) / 2) * width;
+            const py = ((1 - y) / 2) * height;
+            label.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0)`;
+          });
+        });
         scene.setStory(storyAt(scrollYProgress.get()));
         sync();
         await scene.firstFrame;
@@ -276,6 +334,8 @@ export default function HeroWorld({
     const resizeObserver = new ResizeObserver(([entry]) => {
       if (!entry || !scene) return;
       const { width, height } = entry.contentRect;
+      size.width = width;
+      size.height = height;
       scene.resize(width, height, window.devicePixelRatio || 1);
     });
     resizeObserver.observe(stage);
@@ -297,20 +357,31 @@ export default function HeroWorld({
       scene.setPointer(point.inside ? { x: point.x, y: point.y } : null);
     };
     const onLeave = () => scene?.setPointer(null);
-    const onDown = (event: PointerEvent) => {
+    const pokeAt = (event: MouseEvent) => {
       if (!scene) return;
       const target = event.target as Element | null;
       if (target?.closest("a, button, input, textarea")) return;
       const point = toNdc(event.clientX, event.clientY);
       scene.poke({ x: point.x, y: point.y });
     };
+    // A mouse pokes as it presses. A finger pokes only on a tap: every
+    // swipe starts with a pointerdown, and a ripple on each one made
+    // scrolling on phones look like it stuttered.
+    const onDown = (event: PointerEvent) => {
+      if (event.pointerType !== "touch") pokeAt(event);
+    };
+    const onTap = (event: MouseEvent) => {
+      if ((event as PointerEvent).pointerType === "touch") pokeAt(event);
+    };
     window.addEventListener("pointermove", onMove, { passive: true });
     document.addEventListener("pointerleave", onLeave);
     stage.addEventListener("pointerdown", onDown);
+    stage.addEventListener("click", onTap);
     cleanups.push(() => {
       window.removeEventListener("pointermove", onMove);
       document.removeEventListener("pointerleave", onLeave);
       stage.removeEventListener("pointerdown", onDown);
+      stage.removeEventListener("click", onTap);
     });
 
     const themeObserver = new MutationObserver(() => {
@@ -372,11 +443,49 @@ export default function HeroWorld({
           aria-hidden="true"
         >
           <div className="world-still-wrap" style={stillStyle}>
-            <WorldStill still={stills.wide} className="world-still-wide" />
-            <WorldStill still={stills.narrow} className="world-still-narrow" />
+            <WorldStill
+              still={stills.wide}
+              className="world-still-wide"
+              titles={titles}
+            />
+            <WorldStill
+              still={stills.narrow}
+              className="world-still-narrow"
+              titles={titles}
+            />
           </div>
           <canvas ref={canvasRef} className="world-canvas" />
+          {live && !staticLayout && (
+            <motion.div
+              className="world-labels"
+              style={{ opacity: storyOpacity, visibility: storyVisibility }}
+            >
+              {titles.map((title, i) => (
+                <span
+                  key={title}
+                  ref={(node) => {
+                    labelRefs.current[i] = node;
+                  }}
+                  className="world-label"
+                  data-current={active === i ? "" : undefined}
+                >
+                  <span className="world-label-index">{stageNumber(i)}</span>
+                  {title}
+                </span>
+              ))}
+            </motion.div>
+          )}
         </div>
+
+        {!staticLayout && (
+          <motion.p
+            className="world-legend"
+            style={{ opacity: storyOpacity, visibility: storyVisibility }}
+          >
+            <span className="world-legend-swatch" aria-hidden="true" />
+            {hero.storyHint}
+          </motion.p>
+        )}
 
         <motion.div
           className="world-hero"
@@ -465,9 +574,7 @@ export default function HeroWorld({
                     {!staticLayout && (
                       <StepFill progress={scrollYProgress} index={i} />
                     )}
-                    <span className="world-step-index">
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
+                    <span className="world-step-index">{stageNumber(i)}</span>
                     <span className="world-step-title">{stage.title}</span>
                   </button>
                   <div className="world-step-body">

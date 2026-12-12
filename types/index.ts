@@ -79,6 +79,8 @@ export interface HeroData {
   scrollHint: string;
   /** Corner note: what clicking the city does. */
   interactHint: string;
+  /** Legend over the story: what the moving blue block stands for. */
+  storyHint: string;
 }
 
 export interface StatementData {

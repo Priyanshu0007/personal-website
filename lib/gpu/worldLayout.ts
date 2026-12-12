@@ -1,7 +1,14 @@
 /**
- * The hero's clay world: a seeded, deterministic little city with four
- * districts (Plan, Build, Ship, Measure), plus the orthographic camera that
- * flies between them as the reader scrolls.
+ * The hero's clay world: a small factory production line with four
+ * stations (Plan, Build, Ship, Measure) joined by conveyor belts, plus the
+ * orthographic camera that flies between them as the reader scrolls.
+ *
+ * Products stream along the belts the whole time: flat plans leave the
+ * Plan table, come out of Build as blocks and roll through Ship to Measure.
+ * One blue block, "the project", rides the line with the camera: a plan on
+ * the blueprint table, built into a block under the robot arm, shipped to
+ * the users' houses (which light up), then checked at Measure, whose arc
+ * feeds back to Plan.
  *
  * Pure TypeScript with no browser APIs, shared by:
  * - `worldScene.ts`, the TypeGPU renderer (boxes, ground dots and beams);
@@ -12,12 +19,13 @@
  * Units are "blocks". The ground is the y = 0 plane, y points up.
  */
 
-export type BoxKind = "clay" | "tower" | "accent" | "signal";
+export type BoxKind = "clay" | "tower" | "accent" | "signal" | "belt";
 export const BOX_KINDS: readonly BoxKind[] = [
   "clay",
   "tower",
   "accent",
   "signal",
+  "belt",
 ];
 
 export type DistrictId = "plan" | "build" | "ship" | "measure";
@@ -28,8 +36,20 @@ export const DISTRICTS: readonly DistrictId[] = [
   "measure",
 ];
 
+/** A product riding a belt: from a to b, looping. */
+export interface Flow {
+  ax: number;
+  az: number;
+  bx: number;
+  bz: number;
+  /** Where along the run it is at time 0, 0..1. */
+  phase: number;
+  /** Runs per second. */
+  rate: number;
+}
+
 export interface Box {
-  /** Footprint centre. */
+  /** Footprint centre (for a product: where it is at time 0). */
   x: number;
   z: number;
   /** Base height (stacked parts sit on the part below). */
@@ -38,33 +58,66 @@ export interface Box {
   h: number;
   d: number;
   kind: BoxKind;
-  /** Index into DISTRICTS, or -1 for scattered props. */
+  /** Index into DISTRICTS, or -1 for props. */
   district: number;
   /** 1: the part's height follows its district's activation. */
   grow: 0 | 1;
-  /** Parts of one building share a group: they lift and rise together. */
+  /** Parts of one machine share a group: they lift and rise together. */
   group: number;
   /** Seconds after the reveal starts before this group rises. */
   delay: number;
+  /** A user's house: lights up once the project ships. */
+  lit?: true;
+  /** The project block: the scene moves it along the line. */
+  moves?: true;
+  /** A product riding a belt. */
+  flow?: Flow;
+  /** A belt surface, running this way (unit x, z) at BELT_SPEED. */
+  belt?: [number, number];
+  /** The robot arm's tool: it presses up and down. */
+  pump?: true;
 }
 
 export interface Dot {
   x: number;
   z: number;
   district: number;
-  /** Distance from the district centre, 0..1 of the field radius. */
+  /** Distance from the station centre, 0..1 of the field radius. */
   r: number;
 }
+
+/** The arc from Measure back to Plan. */
+export const RETURN_TRACK = 0;
+/** The release beams from Ship to the users' houses. */
+export const RELEASE_TRACK = 1;
 
 export interface Beam {
   a: Vec3;
   b: Vec3;
+  /** RETURN_TRACK or RELEASE_TRACK. */
+  track: number;
+  /** Share of the track's length where this segment starts and ends. */
+  from: number;
+  to: number;
 }
 
 export interface District {
   id: DistrictId;
   x: number;
   z: number;
+  /** Where the floating label points: just above the tallest part. */
+  label: Vec3;
+}
+
+/** Where the project block rests at a stage, and its shape there. */
+export interface Pose {
+  x: number;
+  /** Base height. */
+  y: number;
+  z: number;
+  w: number;
+  h: number;
+  d: number;
 }
 
 export interface World {
@@ -72,6 +125,8 @@ export interface World {
   dots: Dot[];
   beams: Beam[];
   districts: District[];
+  /** The project block's pose at Plan, Build, Ship and Measure. */
+  rests: Pose[];
   groups: number;
 }
 
@@ -101,303 +156,393 @@ export function seeded(seed: number): () => number {
   };
 }
 
-const along = (right: number, toward: number): [number, number] => [
-  RIGHT[0] * right + TOWARD[0] * toward,
-  RIGHT[1] * right + TOWARD[1] * toward,
+/** Distance between neighbouring stations along the line. */
+const LEG = 14;
+/**
+ * Station centres. The belts run along the world axes, which the isometric
+ * camera shows as diagonals, so the line zigzags left to right across the
+ * screen: Plan (+x) Build (-z) Ship (+x) Measure.
+ */
+const STATION_SPOTS: ReadonlyArray<[number, number]> = [
+  [-LEG, LEG / 2],
+  [0, LEG / 2],
+  [0, -LEG / 2],
+  [LEG, -LEG / 2],
 ];
 
-/** District centres, laid out left to right across the screen. */
-const DISTRICT_SPOTS: ReadonlyArray<[number, number]> = [
-  along(-22, 2.5),
-  along(-7.5, -2.5),
-  along(7.5, 2.5),
-  along(22, -2.5),
-];
-
-/** Radius of each district's dot field. */
+/** Radius of each station's dot field. */
 export const FIELD_RADIUS = 5;
+/** Half the side of a station's platform. */
+const PAD = 2.2;
+/** Height of the platforms and belt surfaces: what products stand on. */
+export const DECK = 0.5;
+/** Belt speed, blocks per second. */
+export const BELT_SPEED = 0.9;
+/** Width of a belt. */
+const BELT_WIDTH = 1.4;
+
+/** Height and bow of the arc from Measure back to Plan. */
+const RETURN_HOP = 5;
+const RETURN_BOW = 9;
+const ARC_SEGMENTS = 24;
+
+const smoother = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
+const clamp01 = (t: number) => Math.min(Math.max(t, 0), 1);
+
+/** A product's size along its run: it grows in leaving a station and shrinks into the next. */
+export function flowScale(f: number): number {
+  const s = (t: number) => t * t * (3 - 2 * t);
+  return s(clamp01(f / 0.12)) * s(clamp01((1 - f) / 0.12));
+}
+
+/** Centre of the block at a pose. */
+const centre = (pose: Pose): Vec3 => [pose.x, pose.y + pose.h / 2, pose.z];
+
+/**
+ * A point on the arc from Measure back to Plan at `u` in [0, 1]. It bows
+ * away from the camera, behind the line, so the loop reads as a ring.
+ */
+export function returnPoint(rests: Pose[], u: number): Vec3 {
+  const from = rests[rests.length - 1];
+  const to = rests[0];
+  if (!from || !to) return [0, 0, 0];
+  const a = centre(from);
+  const b = centre(to);
+  const lift = Math.sin(Math.PI * u);
+  return [
+    a[0] + (b[0] - a[0]) * u - TOWARD[0] * lift * RETURN_BOW,
+    a[1] + (b[1] - a[1]) * u + lift * RETURN_HOP,
+    a[2] + (b[2] - a[2]) * u - TOWARD[1] * lift * RETURN_BOW,
+  ];
+}
+
+/** How far the arc back to Plan is drawn: it draws as the block reaches Measure. */
+export function returnReach(s: number): number {
+  return smoother(clamp01((s - 3.45) / 0.55));
+}
+
+/**
+ * The project block at story position `s`: a flat plan on the Plan table
+ * until the camera leaves Plan, then it rides the belts from station to
+ * station in step with the camera, turning into a block as it reaches the
+ * robot arm in Build.
+ */
+export function projectAt(world: World, s: number): Pose {
+  const { rests } = world;
+  const last = rests.length - 1;
+  const clamped = Math.min(Math.max(s, 1), last + 1);
+  const i = Math.min(Math.floor(clamped) - 1, last - 1);
+  const u = smoother(clamped - 1 - i);
+  const from = rests[i];
+  const to = rests[i + 1];
+  if (!from || !to) return rests[0] ?? { x: 0, y: 0, z: 0, w: 1, h: 1, d: 1 };
+  const form = i === 0 ? smoother(clamp01((u - 0.72) / 0.28)) : 1;
+  const start = i === 0 ? from : to;
+  return {
+    x: from.x + (to.x - from.x) * u,
+    y: from.y + (to.y - from.y) * u,
+    z: from.z + (to.z - from.z) * u,
+    w: start.w + (to.w - start.w) * form,
+    h: start.h + (to.h - start.h) * form,
+    d: start.d + (to.d - start.d) * form,
+  };
+}
+
+/**
+ * Whether a box lifts under the pointer: machines, houses and pallets do.
+ * The deck (platforms, belts and their legs) stays put, or a platform the
+ * camera flies past under a resting cursor would jump and swallow the
+ * project block; products, the project and the press move on their own.
+ */
+export function hoverable(box: Box): boolean {
+  if (box.h < 0.3 || box.y + box.h <= DECK + 0.05) return false;
+  return !box.flow && !box.moves && !box.pump;
+}
+
+type Part = Omit<Box, "group" | "delay">;
+
+/** A box with the usual defaults: clay, standing on the ground. */
+function part(
+  x: number,
+  z: number,
+  w: number,
+  h: number,
+  d: number,
+  extra: Partial<Part> = {}
+): Part {
+  return { x, z, y: 0, w, h, d, kind: "clay", district: -1, grow: 0, ...extra };
+}
 
 export function buildWorld(seed = 7): World {
   const random = seeded(seed);
   const boxes: Box[] = [];
   let group = 0;
 
-  const districts: District[] = DISTRICTS.map((id, i) => {
-    const [x, z] = DISTRICT_SPOTS[i] ?? [0, 0];
+  const spots = DISTRICTS.map((id, i) => {
+    const [x, z] = STATION_SPOTS[i] ?? [0, 0];
     return { id, x, z };
   });
 
   const delayFor = (x: number, z: number) =>
-    0.15 + (Math.hypot(x, z) / 40) * 0.9 + random() * 0.18;
+    0.15 + (Math.hypot(x, z) / 30) * 0.9 + random() * 0.18;
 
   const add = (
-    parts: Array<Omit<Box, "group" | "delay">>,
+    parts: Part[],
     delay = parts[0] ? delayFor(parts[0].x, parts[0].z) : 0
   ) => {
-    for (const part of parts) boxes.push({ ...part, group, delay });
+    for (const p of parts) boxes.push({ ...p, group, delay });
     group++;
   };
 
-  const [plan, build, ship, measure] = districts as [
-    District,
-    District,
-    District,
-    District,
+  const [plan, build, ship, measure] = spots as [
+    (typeof spots)[number],
+    (typeof spots)[number],
+    (typeof spots)[number],
+    (typeof spots)[number],
   ];
 
-  // Plan: a 3x3 grid of foundation plates (one picked out) and two huts.
-  for (let i = 0; i < 3; i++) {
-    for (let j = 0; j < 3; j++) {
+  const cube = 1.1;
+  // Where the project block rests at each station: a plan on the Plan
+  // table, then a block under the arm, at the dispatch and at the scanner.
+  const rests: Pose[] = [
+    { x: plan.x, y: DECK, z: plan.z, w: 1, h: 0.1, d: 1 },
+    { x: build.x, y: DECK, z: build.z, w: cube, h: cube, d: cube },
+    { x: ship.x, y: DECK, z: ship.z, w: cube, h: cube, d: cube },
+    { x: measure.x, y: DECK, z: measure.z, w: cube, h: cube, d: cube },
+  ];
+
+  // Station platforms.
+  spots.forEach((spot, i) => {
+    add([part(spot.x, spot.z, PAD * 2, DECK, PAD * 2, { district: i })]);
+  });
+
+  // Plan: a blueprint table, a grid of drawings (the project is the middle
+  // one), and a screen at the back.
+  for (let i = -1; i <= 1; i++) {
+    for (let j = -1; j <= 1; j++) {
+      if (i === 0 && j === 0) continue;
       add([
-        {
-          x: plan.x + (i - 1) * 2.1,
-          z: plan.z + (j - 1) * 2.1,
-          y: 0,
-          w: 1.6,
-          h: 0.14,
-          d: 1.6,
-          kind: i === 1 && j === 1 ? "accent" : "clay",
+        part(plan.x + i * 1.25, plan.z + j * 1.25, 0.95, 0.06, 0.95, {
+          y: DECK,
           district: 0,
-          grow: 0,
-        },
+        }),
       ]);
     }
   }
   add([
-    {
-      x: plan.x + 3.9,
-      z: plan.z - 2.2,
-      y: 0,
-      w: 1.2,
-      h: 1.1,
-      d: 1.2,
-      kind: "clay",
-      district: 0,
-      grow: 0,
-    },
-  ]);
-  add([
-    {
-      x: plan.x - 2.4,
-      z: plan.z + 3.9,
-      y: 0,
-      w: 1.4,
-      h: 0.8,
-      d: 1,
-      kind: "clay",
-      district: 0,
-      grow: 0,
-    },
+    part(plan.x - 1.75, plan.z - 0.2, 0.2, 1.1, 1.5, { y: DECK, district: 0 }),
+    part(plan.x - 1.75, plan.z - 0.2, 0.3, 0.2, 0.3, { y: DECK, district: 0 }),
   ]);
 
-  // Build: setback towers whose top floors rise while the stage is active.
-  const towers: ReadonlyArray<[number, number, number]> = [
-    [-2.4, -1.6, 2.2],
-    [0.4, -2.6, 2.8],
-    [2.6, -0.4, 1.8],
-    [-1.2, 1.4, 1.6],
-    [1.6, 2.2, 2.4],
+  // Build: a robot arm over the station, its tool pressing the product,
+  // and an exhaust stack in the back corner, between the belts.
+  const armY = 2.9;
+  add([
+    part(build.x + 1.6, build.z, 0.9, 0.35, 0.9, { y: DECK, district: 1 }),
+    part(build.x + 1.6, build.z, 0.36, armY - DECK, 0.36, {
+      y: DECK,
+      district: 1,
+    }),
+    part(build.x + 0.7, build.z, 2.2, 0.34, 0.34, { y: armY, district: 1 }),
+    part(build.x, build.z, 0.5, 0.42, 0.5, { y: armY - 0.32, district: 1 }),
+  ]);
+  add([
+    part(build.x, build.z, 0.16, 0.9, 0.16, {
+      y: armY - 1.1,
+      district: 1,
+      pump: true,
+    }),
+  ]);
+  add([
+    part(build.x - 1.5, build.z - 1.5, 0.7, 3.4, 0.7, {
+      y: DECK,
+      district: 1,
+    }),
+    part(build.x - 1.5, build.z - 1.5, 0.86, 0.2, 0.86, {
+      y: DECK + 3.4,
+      kind: "signal",
+      district: 1,
+    }),
+  ]);
+
+  // Ship: packed crates on the platform and a dispatch gate over the
+  // outgoing belt.
+  add(
+    [
+      [-1.35, 1.35],
+      [-0.75, 1.35],
+      [-1.35, 0.75],
+    ].map(([dx = 0, dz = 0]) =>
+      part(ship.x + dx, ship.z + dz, 0.5, 0.5, 0.5, { y: DECK, district: 2 })
+    )
+  );
+  add([
+    part(ship.x - 1.35, ship.z + 1.35, 0.5, 0.5, 0.5, {
+      y: DECK + 0.5,
+      district: 2,
+    }),
+  ]);
+  const gateX = ship.x + PAD + 1.2;
+  add([
+    part(gateX, ship.z - 1.05, 0.3, 2.3, 0.3, { district: 2 }),
+    part(gateX, ship.z + 1.05, 0.3, 2.3, 0.3, { district: 2 }),
+    part(gateX, ship.z, 0.42, 0.32, 2.4, { y: 2.3, district: 2 }),
+  ]);
+
+  // The users: little houses around Ship that light up once the release
+  // beams reach them.
+  const houseSpots: ReadonlyArray<[number, number]> = [
+    [-4.6, 2.6],
+    [-5.6, -1.8],
+    [-3.2, -4.9],
+    [0.8, -5.7],
+    [4.8, -4.2],
+    [3.4, 3.6],
+    [6.6, 2.7],
   ];
-  for (const [dx, dz, base] of towers) {
-    const w = 1.6 + random() * 0.5;
-    const d = 1.5 + random() * 0.5;
-    const mid = 1 + random() * 0.8;
+  const houses: Vec3[] = [];
+  for (const [dx, dz] of houseSpots) {
+    const x = ship.x + dx;
+    const z = ship.z + dz;
+    houses.push([x, 1.08, z]);
     add([
-      {
-        x: build.x + dx,
-        z: build.z + dz,
-        y: 0,
-        w,
-        h: base,
-        d,
-        kind: "tower",
-        district: 1,
-        grow: 0,
-      },
-      {
-        x: build.x + dx,
-        z: build.z + dz,
-        y: base,
-        w: w * 0.72,
-        h: mid,
-        d: d * 0.72,
-        kind: "tower",
-        district: 1,
-        grow: 0,
-      },
-      {
-        x: build.x + dx,
-        z: build.z + dz,
-        y: base + mid,
-        w: w * 0.46,
-        h: 0.8 + random() * 0.8,
-        d: d * 0.46,
-        kind: "clay",
-        district: 1,
-        grow: 1,
-      },
+      part(x, z, 1, 0.72, 0.9, { district: 2, lit: true }),
+      part(x, z, 0.56, 0.36, 0.9, { y: 0.72, district: 2, lit: true }),
     ]);
   }
 
-  // Ship: a hub with wings and the accent block on its roof.
+  // Measure: a scanner arch over the incoming belt, and a chart of the
+  // numbers behind the station that grows while it is active.
+  const scanX = measure.x - PAD - 1.2;
   add([
-    {
-      x: ship.x,
-      z: ship.z,
-      y: 0,
-      w: 4.2,
-      h: 1.2,
-      d: 3.2,
-      kind: "tower",
-      district: 2,
-      grow: 0,
-    },
-    {
-      x: ship.x,
-      z: ship.z,
-      y: 1.2,
-      w: 2.4,
-      h: 1.5,
-      d: 2,
-      kind: "tower",
-      district: 2,
-      grow: 0,
-    },
-    {
-      x: ship.x,
-      z: ship.z,
-      y: 2.7,
-      w: 1,
-      h: 0.7,
-      d: 1,
-      kind: "accent",
-      district: 2,
-      grow: 0,
-    },
-  ]);
-  add([
-    {
-      x: ship.x - 3.3,
-      z: ship.z + 0.4,
-      y: 0,
-      w: 1.6,
-      h: 2,
-      d: 2.6,
-      kind: "tower",
-      district: 2,
-      grow: 0,
-    },
-  ]);
-  add([
-    {
-      x: ship.x + 3.3,
-      z: ship.z - 0.4,
-      y: 0,
-      w: 1.6,
-      h: 2,
-      d: 2.6,
-      kind: "tower",
-      district: 2,
-      grow: 0,
-    },
-  ]);
-
-  // Measure: a bar chart that grows while the stage is active.
-  add([
-    {
-      x: measure.x,
-      z: measure.z,
-      y: 0,
-      w: 9.6,
-      h: 0.1,
-      d: 2.6,
-      kind: "clay",
+    part(scanX, measure.z - 1.05, 0.3, 2, 0.3, { district: 3 }),
+    part(scanX, measure.z + 1.05, 0.3, 2, 0.3, { district: 3 }),
+    part(scanX, measure.z, 0.42, 0.3, 2.4, { y: 2, district: 3 }),
+    part(scanX, measure.z, 0.2, 0.08, 1.8, {
+      y: 1.92,
+      kind: "signal",
       district: 3,
-      grow: 0,
-    },
+    }),
   ]);
+  const chartZ = measure.z - PAD - 1.6;
+  add([part(measure.x + 0.4, chartZ, 6.4, 0.1, 1.6, { district: 3 })]);
   const bars = [1, 1.5, 1.3, 2.1, 2.8, 3.7];
   bars.forEach((h, i) => {
     add([
-      {
-        x: measure.x - 3.75 + i * 1.5,
-        z: measure.z,
+      part(measure.x + 0.4 - 2.6 + i * 1.04, chartZ, 0.72, h, 0.72, {
         y: 0.1,
-        w: 1,
-        h,
-        d: 1,
         kind: i === bars.length - 1 ? "signal" : "clay",
         district: 3,
         grow: 1,
-      },
+      }),
     ]);
   });
 
-  // Props everywhere else: crates, huts and posts, kept off the districts
-  // and off the beam corridor between Build and Ship.
-  const blocked = (x: number, z: number) =>
-    districts.some((c) => Math.hypot(x - c.x, z - c.z) < FIELD_RADIUS + 1.4);
-  let placed = 0;
-  for (let tries = 0; tries < 900 && placed < 70; tries++) {
-    const [x, z] = along((random() - 0.5) * 78, (random() - 0.5) * 34 - 1);
-    if (blocked(x, z)) continue;
-    const pick = random();
-    if (pick < 0.4) {
-      const n = 2 + Math.floor(random() * 2);
-      const parts: Array<Omit<Box, "group" | "delay">> = [];
-      for (let i = 0; i < n; i++) {
-        for (let j = 0; j < n; j++) {
-          if (random() < 0.2) continue;
-          parts.push({
-            x: x + i * 0.48,
-            z: z + j * 0.48,
-            y: 0,
-            w: 0.4,
-            h: 0.34 + random() * 0.12,
-            d: 0.4,
-            kind: "clay",
-            district: -1,
-            grow: 0,
-          });
-        }
-      }
-      if (parts.length) add(parts);
-    } else if (pick < 0.75) {
-      add([
-        {
-          x,
-          z,
-          y: 0,
-          w: 0.9 + random() * 0.7,
-          h: 0.55 + random() * 0.6,
-          d: 0.9 + random() * 0.6,
-          kind: random() < 0.5 ? "tower" : "clay",
-          district: -1,
-          grow: 0,
-        },
-      ]);
-    } else {
-      add([
-        {
-          x,
-          z,
-          y: 0,
-          w: 0.22,
-          h: 0.7 + random() * 0.6,
-          d: 0.22,
-          kind: "clay",
-          district: -1,
-          grow: 0,
-        },
-      ]);
+  // Belts between the stations, on legs, with products riding them: plans
+  // out of Plan, blocks out of Build and Ship.
+  const products: Array<[number, number, number]> = [
+    [0.8, 0.12, 0.8],
+    [0.62, 0.62, 0.62],
+    [0.62, 0.62, 0.62],
+  ];
+  for (let k = 0; k < spots.length - 1; k++) {
+    const a = spots[k]!;
+    const b = spots[k + 1]!;
+    const dx = Math.sign(b.x - a.x);
+    const dz = Math.sign(b.z - a.z);
+    const length = Math.hypot(b.x - a.x, b.z - a.z);
+    const run = length - PAD * 2;
+    const mid: [number, number] = [(a.x + b.x) / 2, (a.z + b.z) / 2];
+    const along = (t: number): [number, number] => [
+      mid[0] + dx * t,
+      mid[1] + dz * t,
+    ];
+    const size = (l: number, w: number): [number, number] =>
+      dx !== 0 ? [l, w] : [w, l];
+    const [bw, bd] = size(run + 0.2, BELT_WIDTH);
+    const parts: Part[] = [
+      part(mid[0], mid[1], bw, 0.22, bd, {
+        y: DECK - 0.22,
+        kind: "belt",
+        belt: [dx, dz],
+      }),
+    ];
+    for (let t = -run / 2 + 0.6; t < run / 2; t += 2.2) {
+      const [lx, lz] = along(t);
+      const off = BELT_WIDTH / 2 - 0.12;
+      parts.push(
+        part(lx + dz * off, lz + dx * off, 0.14, DECK - 0.22, 0.14),
+        part(lx - dz * off, lz - dx * off, 0.14, DECK - 0.22, 0.14)
+      );
     }
+    add(parts);
+
+    // Products leave just past the Plan table, or from under the Build and
+    // Ship machines, and shrink into the next station.
+    const inset = k === 0 ? PAD : 1;
+    const ax = a.x + dx * inset;
+    const az = a.z + dz * inset;
+    const bx = b.x - dx * 1;
+    const bz = b.z - dz * 1;
+    const span = Math.hypot(bx - ax, bz - az);
+    const count = Math.floor(span / 2.4);
+    const [pw, ph, pd] = products[k] ?? [0.6, 0.6, 0.6];
+    for (let i = 0; i < count; i++) {
+      const phase = i / count;
+      add(
+        [
+          part(ax + (bx - ax) * phase, az + (bz - az) * phase, pw, ph, pd, {
+            y: DECK,
+            flow: { ax, az, bx, bz, phase, rate: BELT_SPEED / span },
+          }),
+        ],
+        delayFor(mid[0], mid[1])
+      );
+    }
+  }
+
+  // The project block, posed at Plan. The scene moves it along the line.
+  const start = rests[0]!;
+  add([
+    part(start.x, start.z, start.w, start.h, start.d, {
+      y: start.y,
+      kind: "accent",
+      moves: true,
+    }),
+  ]);
+
+  // A few pallets of crates on the factory floor, clear of the line.
+  const onLine = (x: number, z: number) =>
+    spots.some((c) => Math.hypot(x - c.x, z - c.z) < FIELD_RADIUS + 1) ||
+    houses.some(([hx, , hz]) => Math.hypot(x - hx, z - hz) < 1.8) ||
+    // the belts
+    (Math.abs(z - LEG / 2) < 2 && x > -LEG && x < 0) ||
+    (Math.abs(x) < 2 && Math.abs(z) < LEG / 2) ||
+    (Math.abs(z + LEG / 2) < 2 && x > 0 && x < LEG);
+  let placed = 0;
+  for (let tries = 0; tries < 400 && placed < 14; tries++) {
+    const x = (random() - 0.5) * 44;
+    const z = (random() - 0.5) * 30;
+    if (onLine(x, z)) continue;
+    const parts: Part[] = [part(x + 0.24, z + 0.24, 1.2, 0.12, 1.2)];
+    for (let i = 0; i < 2; i++) {
+      for (let j = 0; j < 2; j++) {
+        if (random() < 0.25) continue;
+        parts.push(
+          part(x + i * 0.48, z + j * 0.48, 0.42, 0.36 + random() * 0.1, 0.42, {
+            y: 0.12,
+          })
+        );
+      }
+    }
+    add(parts);
     placed++;
   }
 
-  // Dot fields: a grid of discs around each district.
+  // Dot fields: a grid of discs around each station.
   const dots: Dot[] = [];
   const step = 0.62;
-  districts.forEach((c, district) => {
+  spots.forEach((c, district) => {
     const n = Math.ceil(FIELD_RADIUS / step);
     for (let i = -n; i <= n; i++) {
       for (let j = -n; j <= n; j++) {
@@ -410,18 +555,41 @@ export function buildWorld(seed = 7): World {
     }
   });
 
-  // Beams: three lanes from the Build skyline to the Ship hub's roof.
+  // Beams: the arc from Measure back to Plan, cut into segments, then one
+  // release beam from Ship to each user's house.
   const beams: Beam[] = [];
-  const [ux, uz] = TOWARD;
-  for (const lane of [-1, 0, 1]) {
-    const off = lane * 0.22;
+  for (let k = 0; k < ARC_SEGMENTS; k++) {
+    const from = k / ARC_SEGMENTS;
+    const to = (k + 1) / ARC_SEGMENTS;
     beams.push({
-      a: [build.x + 1 + ux * off, 4.6, build.z - 1 + uz * off],
-      b: [ship.x + ux * off, 3.05, ship.z + uz * off],
+      a: returnPoint(rests, from),
+      b: returnPoint(rests, to),
+      track: RETURN_TRACK,
+      from,
+      to,
+    });
+  }
+  const dispatch = rests[2]!;
+  for (const house of houses) {
+    beams.push({
+      a: [dispatch.x, dispatch.y + dispatch.h, dispatch.z],
+      b: house,
+      track: RELEASE_TRACK,
+      from: 0,
+      to: 1,
     });
   }
 
-  return { boxes, dots, beams, districts, groups: group };
+  // Labels float just above each station's tallest part.
+  const districts: District[] = spots.map((spot, i) => {
+    let top = 1;
+    for (const box of boxes) {
+      if (box.district === i && !box.lit) top = Math.max(top, box.y + box.h);
+    }
+    return { ...spot, label: [spot.x, top + 0.9, spot.z] };
+  });
+
+  return { boxes, dots, beams, districts, rests, groups: group };
 }
 
 // --- Camera -----------------------------------------------------------
@@ -446,7 +614,7 @@ export const STOPS = DISTRICTS.length + 1;
  */
 export function cameraStop(world: World, stop: number, aspect: number): Camera {
   if (stop <= 0) {
-    return { tx: 0, tz: 0, zoom: 15, yaw: YAW, pitch: PITCH };
+    return { tx: 0, tz: 0, zoom: 12, yaw: YAW, pitch: PITCH };
   }
   const district = world.districts[Math.min(stop, STOPS - 1) - 1];
   const zoom = 6.4;
@@ -471,8 +639,6 @@ export function cameraStop(world: World, stop: number, aspect: number): Camera {
     pitch: PITCH,
   };
 }
-
-const smoother = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
 
 /** The camera at a continuous stop position `s` in [0, STOPS - 1]. */
 export function cameraAt(world: World, s: number, aspect: number): Camera {
@@ -614,7 +780,10 @@ export interface Still {
   height: number;
   shadows: string[];
   faces: StillFace[];
-  beams: Array<[number, number, number, number]>;
+  /** The arc back to Plan as one polyline (release beams are live-only). */
+  arcs: string[];
+  /** Where each district's label sits (its text baseline, centred). */
+  labels: Array<[number, number]>;
 }
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -622,7 +791,7 @@ const r1 = (n: number) => Math.round(n * 10) / 10;
 /**
  * The overview camera's picture as SVG polygons: each box's top and its
  * two camera-facing sides, painted back to front, plus soft footprint
- * shadows and the beams. Coordinates are rounded so server and client
+ * shadows and the loop arcs. Coordinates are rounded so server and client
  * render identical markup.
  */
 export function buildStill(world: World, width: number, height: number): Still {
@@ -635,7 +804,12 @@ export function buildStill(world: World, width: number, height: number): Still {
   };
   const poly = (pts: Vec3[]) => pts.map((p) => toScreen(p).join(",")).join(" ");
 
+  // Painter's order: the deck (platforms, belts and their legs) first,
+  // since a long belt's centre can sit nearer than a product riding it;
+  // then everything else, back to front.
+  const deck = (box: Box) => box.y + box.h <= DECK + 0.01;
   const sorted = [...world.boxes].sort((a, b) => {
+    if (deck(a) !== deck(b)) return deck(a) ? -1 : 1;
     const da = project(m, [a.x, a.y + a.h / 2, a.z])[2];
     const db = project(m, [b.x, b.y + b.h / 2, b.z])[2];
     return db - da;
@@ -645,12 +819,15 @@ export function buildStill(world: World, width: number, height: number): Still {
   const shadows: string[] = [];
   const [lx, ly, lz] = LIGHT;
   for (const box of sorted) {
-    const x0 = box.x - box.w / 2;
-    const x1 = box.x + box.w / 2;
-    const z0 = box.z - box.d / 2;
-    const z1 = box.z + box.d / 2;
+    // Products are drawn at their time-0 size along the belt.
+    const k = box.flow ? flowScale(box.flow.phase) : 1;
+    if (k < 0.05) continue;
+    const x0 = box.x - (box.w * k) / 2;
+    const x1 = box.x + (box.w * k) / 2;
+    const z0 = box.z - (box.d * k) / 2;
+    const z1 = box.z + (box.d * k) / 2;
     // Grown parts are drawn at their resting (half-grown) height.
-    const h = box.grow ? box.h * 0.55 : box.h;
+    const h = (box.grow ? box.h * 0.55 : box.h) * k;
     const y0 = box.y;
     const y1 = box.y + h;
     if (y0 < 0.01) {
@@ -697,11 +874,21 @@ export function buildStill(world: World, width: number, height: number): Still {
     });
   }
 
-  const beams = world.beams.map((beam) => {
-    const [ax, ay] = toScreen(beam.a);
-    const [bx, by] = toScreen(beam.b);
-    return [ax, ay, bx, by] as [number, number, number, number];
-  });
+  const arcs: string[] = [];
+  for (const beam of world.beams) {
+    if (beam.track !== RETURN_TRACK) continue;
+    if (beam.from === 0) arcs[beam.track] = toScreen(beam.a).join(",");
+    arcs[beam.track] += ` ${toScreen(beam.b).join(",")}`;
+  }
 
-  return { width, height, shadows, faces, beams };
+  const labels = world.districts.map((district) => toScreen(district.label));
+
+  return {
+    width,
+    height,
+    shadows,
+    faces,
+    arcs: arcs.filter(Boolean),
+    labels,
+  };
 }
