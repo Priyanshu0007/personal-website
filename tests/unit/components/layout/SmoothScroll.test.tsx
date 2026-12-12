@@ -32,12 +32,17 @@ beforeEach(() => {
 });
 
 describe("<SmoothScroll />", () => {
-  it("starts Lenis with anchor offsets for the fixed nav and renders nothing", () => {
+  it("starts Lenis with anchor offsets for the fixed nav and nested scrolling, and renders nothing", () => {
     reducedMotion(false);
     const { container, unmount } = render(<SmoothScroll />);
     expect(container).toBeEmptyDOMElement();
     expect(lenis.Lenis).toHaveBeenCalledWith(
-      expect.objectContaining({ autoRaf: false, anchors: { offset: -88 } })
+      expect.objectContaining({
+        autoRaf: false,
+        anchors: { offset: -88 },
+        // Nested scrollers (the PDF viewer) hand the wheel back to the page.
+        allowNestedScroll: true,
+      })
     );
     expect(getLenis()).not.toBeNull();
 

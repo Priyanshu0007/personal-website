@@ -65,7 +65,7 @@ export default function ResumeViewer({ resumeUrl }: ResumeViewerProps) {
   }
 
   return (
-    <div className="relative h-full w-full" data-lenis-prevent>
+    <div className="relative h-full w-full">
       <EmbedPDF engine={engine} plugins={plugins}>
         {({ activeDocumentId }) =>
           activeDocumentId && (

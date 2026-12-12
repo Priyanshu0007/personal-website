@@ -58,10 +58,7 @@ export default function ResumePage() {
 
       <div className="mt-14 px-3 md:mt-20 md:px-5" data-reveal="">
         <div className="shot-stage bg-world mx-auto max-w-[1240px] rounded-[32px] py-8 md:py-14">
-          <div
-            className="resume-sheet bg-surface relative aspect-[1/1.414] w-full max-w-[860px] overflow-hidden rounded-[14px] shadow-[0_40px_80px_-40px_rgba(10,11,31,0.55)]"
-            data-lenis-prevent=""
-          >
+          <div className="resume-sheet bg-surface relative aspect-[1/1.414] w-full max-w-[860px] overflow-hidden rounded-[14px] shadow-[0_40px_80px_-40px_rgba(10,11,31,0.55)]">
             <ResumeViewer resumeUrl={resumeUrl} />
           </div>
         </div>

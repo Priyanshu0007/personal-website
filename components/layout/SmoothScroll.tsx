@@ -27,7 +27,13 @@ function step({ timestamp }: { timestamp: number }) {
  * Site-wide smooth scrolling. Lenis drives the native scroll position, so
  * Framer Motion's useScroll, IntersectionObserver and `position: sticky` all
  * keep working. Off under prefers-reduced-motion and on /admin; elements
- * marked `data-lenis-prevent` (the PDF viewer) scroll natively.
+ * marked `data-lenis-prevent` (modals, admin forms) scroll natively.
+ *
+ * - Nested scrollers (the PDF viewer on /resume) scroll natively while they
+ *   have room in the wheel's direction and hand the wheel back to the page
+ *   at their edges (`allowNestedScroll`). Don't mark such a scroller
+ *   `data-lenis-prevent`: Lenis's CSS gives it `overscroll-behavior:
+ *   contain`, so the page stops scrolling under the pointer.
  *
  * - Lenis steps in Framer Motion's frame loop (not its own rAF), so the
  *   scroll position and every scroll-linked transform update in the same
@@ -58,6 +64,7 @@ export default function SmoothScroll() {
         lerp: 0.16,
         // In-page anchors (#work, #contact) glide, offset for the fixed nav.
         anchors: { offset: -88 },
+        allowNestedScroll: true,
       });
       frame.update(step, true);
       syncIntro();
