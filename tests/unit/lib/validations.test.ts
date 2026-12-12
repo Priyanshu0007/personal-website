@@ -281,12 +281,18 @@ describe("lib/validations", () => {
       );
     });
 
-    it("does not accept a thumbnail key into the parsed output", () => {
-      const result = blogSchema.safeParse({
-        ...valid,
-        thumbnail: "https://x.png",
-      });
-      expect(result.success && "thumbnail" in result.data).toBe(false);
+    it.each([
+      ["missing", undefined],
+      ["empty", ""],
+      ["null", null],
+      ["a URL", "https://miro.medium.com/cover.png"],
+    ])("accepts a cover image that is %s", (_label, thumbnail) => {
+      expect(blogSchema.safeParse({ ...valid, thumbnail }).success).toBe(true);
+    });
+
+    it("rejects a cover image that isn't a URL", () => {
+      const result = blogSchema.safeParse({ ...valid, thumbnail: "cover.png" });
+      expect(result.success).toBe(false);
     });
   });
 });

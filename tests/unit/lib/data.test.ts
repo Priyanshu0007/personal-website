@@ -265,6 +265,23 @@ describe("lib/data", () => {
     });
   });
 
+  describe("blog covers", () => {
+    it("cleans a stored cover and leaves it off when unset", async () => {
+      dbMock.queueResult("select", [
+        {
+          ...buildBlog({ id: "c" }),
+          thumbnail: " 'https://miro.medium.com/c.png' ",
+        },
+        { ...buildBlog({ id: "n" }), thumbnail: null },
+      ]);
+
+      const [covered, plain] = await data.getAllBlogs();
+
+      expect(covered?.thumbnail).toBe("https://miro.medium.com/c.png");
+      expect(plain).not.toHaveProperty("thumbnail");
+    });
+  });
+
   describe("getBlogById", () => {
     it("returns the blog with a cleaned URL", async () => {
       dbMock.queueResult("select", [

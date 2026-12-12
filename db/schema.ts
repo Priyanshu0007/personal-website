@@ -42,6 +42,8 @@ export const blogs = pgTable("blogs", {
   platform: varchar("platform", { length: 100 }).notNull(),
   date: varchar("date", { length: 50 }).notNull(),
   description: text("description").notNull(),
+  /** Cover image URL; optional (the index sets a typeset plate without). */
+  thumbnail: text("thumbnail"),
   hide: boolean("hide").default(false).notNull(),
 });
 

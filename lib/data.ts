@@ -106,14 +106,22 @@ export const getAdjacentProjects = cache(
   }
 );
 
+/** A blog row as the pages use it: clean URLs, no cover when unset. */
+function toBlog(row: typeof blogs.$inferSelect): Blog {
+  const { thumbnail, ...rest } = row;
+  const cover = cleanUrl(thumbnail);
+  return {
+    ...rest,
+    url: cleanUrl(row.url),
+    ...(cover ? { thumbnail: cover } : {}),
+  };
+}
+
 export const getAllBlogs = cache(
   unstable_cache(
     async (): Promise<Blog[]> => {
       const result = await db.select().from(blogs).where(eq(blogs.hide, false));
-      return result.map((b) => ({
-        ...b,
-        url: cleanUrl(b.url),
-      })) as Blog[];
+      return result.map(toBlog);
     },
     ["all-blogs"],
     { tags: ["blogs"], revalidate: 3600 }
@@ -128,9 +136,7 @@ export const getBlogById = cache((id: string): Promise<Blog | undefined> =>
         .from(blogs)
         .where(eq(blogs.id, bId))
         .limit(1);
-      return result[0] && !result[0].hide
-        ? ({ ...result[0], url: cleanUrl(result[0].url) } as Blog)
-        : undefined;
+      return result[0] && !result[0].hide ? toBlog(result[0]) : undefined;
     },
     [`blog-${id}`],
     { tags: ["blogs"], revalidate: 3600 }

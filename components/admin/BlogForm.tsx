@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { createBlog, updateBlog } from "@/actions/admin";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
+import { IMAGE_BLUR_DATA_URL } from "@/utils/constants";
 import { Field, FormModal, SwitchField } from "@/components/admin/FormParts";
 
 interface BlogFormData {
@@ -12,6 +14,7 @@ interface BlogFormData {
   platform: string;
   date: string;
   description: string;
+  thumbnail?: string;
   hide: boolean;
 }
 
@@ -22,6 +25,7 @@ const emptyBlog: BlogFormData = {
   platform: "Medium",
   date: new Date().toISOString().split("T")[0] || "",
   description: "",
+  thumbnail: "",
   hide: false,
 };
 
@@ -158,6 +162,35 @@ export default function BlogForm({
           className="glass-input min-h-[110px]"
           placeholder="A short description of the blog post…"
         />
+      </Field>
+
+      <Field
+        label="Cover image URL (optional)"
+        htmlFor="blog-thumbnail"
+        error={errors.thumbnail}
+      >
+        <input
+          id="blog-thumbnail"
+          value={form.thumbnail ?? ""}
+          onChange={(e) => set("thumbnail", e.target.value)}
+          className="glass-input"
+          placeholder="https://miro.medium.com/v2/resize:fit:1200/cover.png"
+        />
+        {form.thumbnail ? (
+          <div className="bg-world mt-3 inline-block rounded-[14px] p-1.5">
+            <div className="relative h-24 w-40 overflow-hidden rounded-[10px] bg-white sm:h-32 sm:w-56">
+              <Image
+                src={form.thumbnail}
+                alt="Cover preview"
+                fill
+                className="object-cover"
+                sizes="224px"
+                placeholder="blur"
+                blurDataURL={IMAGE_BLUR_DATA_URL}
+              />
+            </div>
+          </div>
+        ) : null}
       </Field>
 
       <div className="flex sm:max-w-[50%]">

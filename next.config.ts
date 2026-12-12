@@ -21,6 +21,12 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "images.unsplash.com",
       },
+      // Article covers, as Medium, Dev.to and Hashnode serve them.
+      { protocol: "https", hostname: "miro.medium.com" },
+      { protocol: "https", hostname: "cdn-images-1.medium.com" },
+      { protocol: "https", hostname: "media2.dev.to" },
+      { protocol: "https", hostname: "dev-to-uploads.s3.amazonaws.com" },
+      { protocol: "https", hostname: "cdn.hashnode.com" },
     ],
   },
 };

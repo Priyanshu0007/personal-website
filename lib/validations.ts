@@ -34,5 +34,11 @@ export const blogSchema = z.object({
   platform: z.string().min(1, "Platform is required"),
   date: z.string().min(1, "Date is required"),
   description: z.string().min(1, "Description is required"),
+  thumbnail: z
+    .string()
+    .url("Must be a valid URL")
+    .nullable()
+    .or(z.literal(""))
+    .optional(),
   hide: z.boolean(),
 });
