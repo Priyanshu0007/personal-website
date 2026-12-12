@@ -1,8 +1,10 @@
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
 
@@ -12,30 +14,35 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 ## Project Overview
 
-A personal portfolio/developer website built with **Next.js 16** (App Router), **React 19**, **TypeScript 5**, and **Tailwind CSS 4**. The site showcases projects, blogs, a resume viewer, and includes an admin dashboard for content management. Uses a **Neobrutalism** design system throughout.
+A personal portfolio/developer website built with **Next.js 16.5** (App Router), **React 19**, **TypeScript 6**, and **Tailwind CSS 4**. The site showcases projects, blogs, a resume viewer, and includes an admin dashboard for content management. Uses a cool **Glacier** design system (pale steel-blue world, clay-white blocks, one electric-indigo accent, a coral signal colour); the landing hero is a scroll-driven isometric **WebGPU** factory production line rendered with **TypeGPU**, and the hobbies section has live TypeGPU windows.
 
 ---
 
 ## Technology Stack
 
-| Layer            | Technology                                         |
-| ---------------- | -------------------------------------------------- |
-| Framework        | Next.js 16 (App Router)                            |
-| UI Library       | React 19                                           |
-| Language         | TypeScript 5 (strict mode)                         |
-| Styling          | Tailwind CSS 4 via `@tailwindcss/postcss`          |
-| Animations       | Framer Motion 12                                   |
-| Database         | Neon PostgreSQL (serverless) via `drizzle-orm`      |
-| Auth             | NextAuth v4 (OTP-based email login)                |
-| Email            | Resend SDK                                         |
-| Validation       | Zod 4                                              |
-| Icons            | Lucide React                                       |
-| Analytics        | Firebase Analytics + Microsoft Clarity             |
-| Theme            | `next-themes` (light/dark, class-based)            |
-| Fonts            | Bricolage Grotesque (headings), DM Sans (body)     |
-| Package Manager  | npm (with bun.lock also present)                   |
-| Linting          | ESLint 9 (flat config) + `eslint-config-next`      |
-| Formatting       | Prettier 3 + `prettier-plugin-tailwindcss`         |
+| Layer            | Technology                                     |
+| ---------------- | ---------------------------------------------- |
+| Framework        | Next.js 16.5 (App Router)                      |
+| UI Library       | React 19                                       |
+| Language         | TypeScript 6 (strict mode)                     |
+| Styling          | Tailwind CSS 4 via `@tailwindcss/postcss`      |
+| Animations       | Framer Motion 15 + Lenis (smooth scroll)       |
+| GPU graphics     | TypeGPU (WebGPU), landing hero only            |
+| Database         | Neon PostgreSQL (serverless) via `drizzle-orm` |
+| Auth             | NextAuth v4 (OTP-based email login)            |
+| PDF Viewer       | `@embedpdf` (core, engines, plugins)           |
+| Email            | Resend SDK                                     |
+| Validation       | Zod 4                                          |
+| Icons            | Lucide React                                   |
+| Analytics        | Firebase Analytics + Microsoft Clarity         |
+| Theme            | `next-themes` (light/dark, class-based)        |
+| Fonts            | Inter Tight (text), JetBrains Mono (labels)    |
+| Package Manager  | npm (with bun.lock also present)               |
+| Linting          | ESLint 9 (flat config) + `eslint-config-next`  |
+| Formatting       | Prettier 3 + `prettier-plugin-tailwindcss`     |
+| Unit/Integration | Vitest 5 + React Testing Library + jsdom       |
+| Test Database    | PGlite (in-memory Postgres) for integration    |
+| E2E              | Playwright (`tests/e2e/`)                      |
 
 ---
 
@@ -44,19 +51,23 @@ A personal portfolio/developer website built with **Next.js 16** (App Router), *
 ```
 ├── app/                    # Next.js App Router pages & layouts
 │   ├── layout.tsx          # Root layout (fonts, SEO, JSON-LD, providers)
-│   ├── page.tsx            # Landing page (hero, about, projects, blogs, contact)
+│   ├── page.tsx            # Landing: intro, hero production line (with the loop stepper), statement, open source, questions, work stack, writing, hobbies (OffTheClock), contact
 │   ├── globals.css         # Design system tokens + all global styles
-│   ├── admin/              # Protected admin dashboard (NextAuth middleware)
+│   ├── admin/              # Protected admin dashboard (NextAuth proxy)
 │   │   ├── login/          # OTP-based login page
 │   │   └── page.tsx        # Admin dashboard (CRUD for projects & blogs)
 │   ├── api/                # API Route Handlers
 │   │   ├── auth/           # NextAuth [...nextauth] + OTP send endpoint
 │   │   ├── blogs/          # GET blogs endpoint
 │   │   ├── home/           # GET landing page data
+│   │   ├── open-source/    # GET GitHub open-source stats (decides what the landing shows)
 │   │   └── projects/       # GET projects + GET project by slug
-│   ├── blogs/              # Blog listing page
+│   ├── blogs/              # Blog listing + [slug] detail pages
 │   ├── projects/           # Projects listing + [slug] detail pages
-│   ├── resume/             # Resume/PDF viewer page
+│   ├── resume/             # Resume/PDF viewer page (`@embedpdf` engine & viewer)
+│   │   ├── ResumeActions.tsx
+│   │   ├── ResumeViewer.tsx
+│   │   └── ResumeViewerWrapper.tsx
 │   ├── uses/               # Uses/tools page
 │   ├── robots.ts           # Dynamic robots.txt generation
 │   ├── sitemap.ts          # Dynamic sitemap generation
@@ -65,29 +76,46 @@ A personal portfolio/developer website built with **Next.js 16** (App Router), *
 │   ├── admin.ts            # CRUD for projects & blogs (Zod-validated)
 │   └── contact.ts          # Contact form submission via Resend
 ├── components/
-│   ├── layout/             # Navbar, Footer, ClientEnhancements
-│   ├── ui/                 # Reusable UI: cards, forms, carousels, buttons
-│   ├── admin/              # Admin-specific: dashboard, forms
+│   ├── landing/            # Landing sections: IntroLoader, HeroWorld, OpenSource, QuestionsPanel, WorkCard, OffTheClock…
+│   ├── layout/             # Navbar (floating pill + mobile tab bar), Footer, SmoothScroll (Lenis), ClientEnhancements
+│   ├── ui/                 # Reusable UI: PageHeader, StatusScreen, ErrorScreen, ContactPanel, LogoMark (the "PG" monogram, same as app/icon.svg), cards, MediaGallery, ContactForm, etc.
+│   ├── admin/              # Admin-specific: dashboard, forms built from FormParts (FormModal, Field, SwitchField, RemoveButton)
 │   ├── FirebaseAnalytics.tsx
 │   └── MsClarity.tsx
 ├── data/                   # Static JSON data files
-│   ├── landing.json        # Hero, about, beyondCode, techStack, contact
+│   ├── landing.json        # Hero, statement, proof, questions, work, loop, offTheClock, writing, contact
 │   └── personal.json       # Name, socials, navigation, SEO config
 ├── db/
 │   ├── schema.ts           # Drizzle ORM schema (projects, blogs, allowedAdmins, otps)
 │   └── index.ts            # Neon DB connection singleton
 ├── lib/
+│   ├── auth.ts             # NextAuth configuration & options
 │   ├── data.ts             # Data-fetching functions (DB queries + static data)
 │   ├── analytics.ts        # Unified analytics helper (Firebase + Clarity)
+│   ├── intro.ts            # Landing intro boot script + loader/hero signals
+│   ├── gpu/                # TypeGPU: hero production line (worldScene.ts + worldLayout.ts), hobby windows (hobbyScene.ts), CSS palette reader (palette.ts)
+│   ├── hooks/              # Client hooks (usePrefersReducedMotion)
+│   ├── github.ts           # GitHub search client used by /api/open-source
 │   └── firebase.ts         # Firebase client initialization
 ├── types/
 │   └── index.ts            # All TypeScript interfaces & type aliases
 ├── utils/
 │   ├── envConfig.ts        # Centralized environment variable access
-│   └── formatters.ts       # URL cleaning utilities
+│   ├── formatters.ts       # URL cleaning + formatDate (date-only strings format in UTC, so they don't slip a day)
+│   └── projects.ts         # CATEGORY_LABELS / PROJECT_KINDS: the one source for project category wording
 ├── public/                 # Static assets (SVGs, custom cursors, service worker)
+├── tests/                  # All tests — see tests/README.md
+│   ├── setup/              # Global + DOM setup files (run before every test file)
+│   ├── mocks/              # Reusable test doubles (next/*, db, resend, firebase, analytics)
+│   ├── fixtures/           # Data builders (buildProject, buildBlog) + canonical catalogs
+│   ├── helpers/            # render, HTTP, FormData, Next errors, in-memory test DB
+│   ├── unit/               # Mirrors the source tree (actions/, app/, components/, lib/, utils/)
+│   ├── integration/        # By capability: actions, api, auth, lib, pages, seo, flows
+│   └── e2e/                # Playwright: specs/, fixtures/, pages/, support/ (never loaded by Vitest)
 ├── drizzle.config.ts       # Drizzle Kit configuration
-├── middleware.ts            # NextAuth route protection for /admin
+├── vitest.config.mts       # Vitest projects (unit/integration × node/dom), env, coverage
+├── playwright.config.ts    # Playwright E2E config (testDir: tests/e2e)
+├── proxy.ts                # NextAuth route protection for /admin
 └── next.config.ts          # Next.js config (image remote patterns)
 ```
 
@@ -107,22 +135,44 @@ A personal portfolio/developer website built with **Next.js 16** (App Router), *
 - Use `@/*` for all imports (maps to project root). Example: `import { db } from "@/db"`.
 - Never use relative paths like `../../`.
 
-### 3. Styling — Tailwind CSS 4 + Neobrutalism Design System
+### 3. Styling — Tailwind CSS 4 + Glacier Design System
 
 - This project uses **Tailwind CSS 4** with the `@tailwindcss/postcss` plugin — NOT `tailwind.config.js`. Configuration lives in `app/globals.css` via the `@theme` directive.
-- The design language is **Neobrutalism**: thick borders (`3px solid`), hard drop-shadows (no blur), bold colors, playful aesthetics.
+- The design language is **Glacier**: a cool off-white (`--color-bg`) and deep ink (`--color-text`) base, a pale steel-blue world (`--color-world`) with clay-white blocks (`--color-clay`, shaded toward `--color-world-shade`), one electric-indigo accent (`--color-primary`, tint `--color-primary-soft`) and a coral signal colour (`--color-signal`) for live things. Mono labels use JetBrains Mono (`.eyebrow`, `font-mono`). The old pastel names (`--color-sky`, `sage`, …) still exist but map to glacier tints. The WebGPU scene reads the world colours from CSS, so keep them plain hex.
 - **Design tokens** are defined as CSS custom properties in `app/globals.css` under `@theme` and `:root`.
-- **Dark mode** is class-based (`.dark` class). Dark theme tokens override the light tokens.
+- **Dark mode** is class-based (`.dark` class). Dark theme tokens override light tokens seamlessly.
 - Custom cursors are used (SVG files in `/public`).
-- Use existing design tokens (`--color-primary`, `--shadow-md`, `--border`, etc.) rather than inventing ad-hoc values.
-- Common utility classes used: `neo-btn`, `neo-card`, etc. — check `globals.css` before creating new classes.
+- Use existing design tokens rather than inventing ad-hoc values.
+- Common classes: `.btn` (`.btn-primary`, `.btn-ghost`, `.btn-sm`, with `.btn-icon` for a trailing Lucide icon), `.eyebrow`, `.display`, `.display-md`, `.bp-rule`, `.link-draw`, `.square-list`, `.ink-panel`, `.chip`, `.stat-number`, `.hobby-card`, `.skeleton-block`. The older `.glass-*` names (`.glass-btn`, `.glass-card`, `.glass-input`…) are kept and re-skinned for inner pages — check `globals.css` before creating new utility classes.
+- Put new component classes inside `@layer components` so Tailwind utilities (e.g. `hidden md:inline-flex`) can still override them.
+- Anything `sr-only`/absolutely positioned inside a horizontal scroller needs a positioned ancestor inside that scroller, or it widens the page on phones.
 
 ### 4. Component Patterns
 
 - **Server Components by default** — use `"use client"` only when necessary (event handlers, hooks, browser APIs).
 - Client components that need `"use client"` should be as small as possible, wrapping minimal interactivity.
-- Use Framer Motion for animations — the `motion` component is already established throughout.
+- Use Framer Motion for animations — established patterns: the navbar pill narrowing on scroll, the mobile tab bar's shared `layoutId` pill (spring) with labels that fold while scrolling down, scroll-linked reveals (`useScroll`/`useTransform`), the questions panel's scroll zoom (its brackets open from "( )" and the pills resolve out of a blur, tied to the scroll) and the hero stepper (progress segments on phones).
+- **Scroll reveals**: add `data-reveal` (and an inline `--reveal-i` to stagger siblings) to fade an element up as it enters the viewport. It is pure CSS (`animation-timeline: view()` in `globals.css`): no JS, no DOM writes, so it is safe on streamed Suspense content (a JS observer that added attributes caused hydration mismatches). Browsers without view timelines, and reduced motion, just show the element. The keyframes animate `translate`, so they don't clash with `transform` hovers.
+- **Smooth scroll**: `components/layout/SmoothScroll.tsx` runs Lenis site-wide (off under reduced motion and on `/admin`). Add `data-lenis-prevent` to anything that must scroll natively (the PDF viewer has it). `getLenis()` returns the instance.
+- **WebGPU**: `lib/gpu/worldScene.ts` is written with TypeGPU using WGSL bodies (no `unplugin-typegpu`: it has no Turbopack integration). Import it dynamically from client code only; the SVG still from `lib/gpu/worldLayout.ts` (`buildStill`) is the server-rendered, no-WebGPU and reduced-motion picture. WGSL reserves many everyday words (`active`, `cast`, `filter`, `target`, `type`, …): never use them as struct fields or locals, or the scene silently falls back to the still. Scroll fades in `HeroWorld` use function-form `useTransform`; the range form gets handed to a native ViewTimeline with the wrong range.
+- **Hero production line**: the hero tells the loop (Plan, Build, Ship, Measure) as a factory, not a city: four stations on a zigzag joined by moving conveyor belts. Keep it literal, so a visitor reads it without explanation:
+  - **The blue block is the project**, the only accent-coloured thing in the scene, and the story follows it (`projectAt`). It starts as a flat plan on the Plan blueprint table, turns into a block under the Build robot arm, fires release beams at the user houses around Ship (they turn blue), then reaches the Measure scanner, whose arc (`returnPoint`) leads back to Plan. Clay products ride the belts the whole time: flat plans before Build, blocks after it. Coral (`signal`) marks live machinery: the exhaust light, the scanner, the release beams, the top chart bar, the lighthouse stripes.
+  - **The lighthouse is monitoring.** It stands on its own rock to the left of Measure (`beacon` boxes), clear of the platform and the chart. Its `lamp` lantern sends two warm lights round on `LIGHT_TRACK`; the beam shader turns them and follows the lamp's lift, so they stay attached when the tower lifts on hover. Measure's label ignores beacon parts and stays over the station.
+  - Belts run `BELT_DROP` below the platform tops and tuck under them, and products sit on the belt surface: a belt level with the platforms z-fought at every joint. Products shrink out of the project block's way as it rides past.
+  - Boxes are axis-aligned in world space and the camera sits at 45°, so belts run along the world x/z axes and show on screen as diagonals. Lay new belts out the same way.
+  - Only machines, houses and pallets lift on hover (`hoverable`). The deck (platforms, belts, legs) stays put: a platform the camera flies past under a resting cursor would jump and swallow the project block.
+  - Station labels are DOM pills placed each frame through `scene.setFrameListener`; the still draws them as SVG text. The legend copy is `hero.storyHint` in `data/landing.json`.
+  - Phones: a finger pokes the scene only on a tap (`click`), never on the `pointerdown` that starts a swipe; touch devices render `lite`; overlays above the live canvas use solid surfaces, because a `backdrop-filter` is redrawn every frame.
+- **Hobby wheel**: "Off the clock" pins while you scroll and its cards ride a big wheel. `wheelTurn` maps the scroll to a turn (each card settles upright at the top for a moment), a Framer spring smooths it, and each card's transform is written directly: `(index - turn) * --wheel-step` degrees about a point `--wheel-r` below its top (the step is read from CSS). Don't drive it through a CSS variable on the stage (restyles the whole section every frame). The ring of ticks is static and glows in the current hobby's tone (`data-active`): don't rotate it, it is a huge layer. Clicking a card turns the wheel to it. Keep `--wheel-r` large next to the card size, or neighbouring cards collide near their bottoms. Reduced motion gets the plain grid.
+- **Hobby windows**: `lib/gpu/hobbyScene.ts` draws the four windows with one device and one pipeline, one canvas per window inside its card (the cards turn, so an overlay canvas can't follow them). It boots only when the section nears the viewport, draws only while visible and only the windows on screen (`setVisible`), and its governor steps resolution and frame rate down under slow frames (and back up), never stopping the loop. Pointer positions come from `offsetX/Y`, which already undo the card's turn. Without WebGPU the windows keep their CSS art; reduced motion gets one still frame.
+- **Work stack**: from md up the project cards are sticky; `StackList` writes `--depth` (how many cards lie on top) on each `.stack-card`, and buried cards narrow from their top edge and dim.
+- **Reduced motion in markup**: branch rendered markup on `usePrefersReducedMotion()` (`lib/hooks/`), not Framer's `useReducedMotion()`, which reads the media query during hydration and breaks it. `useReducedMotion` is fine for transition values only.
+- **Open-source stats**: `GET /api/open-source` holds the rules (merged PRs in repositories the owner doesn't own, ranked repos, newest merges) and calls GitHub through `lib/github.ts`, cached for a day. `components/landing/OpenSource.tsx` reads that route from the browser and shows a skeleton, the numbers, or a "GitHub didn't answer" state. Nothing about the stats is hard-coded in `data/`.
+- **Landing intro**: `lib/intro.ts` holds the boot script (inlined in the root layout `<head>`, runs before paint on a hard load of `/`, once per session) and the hero/loader signals. E2E specs skip it via the `skipIntro` fixture; opt in with `test.use({ playIntro: true })`.
+- **Returning to the hero**: the buildings rise only while the intro loader covers them (`isIntroPlaying()`); otherwise `scene.reveal(true)` stands them on the first frame. Once the live scene has drawn, `markWorldGpu(true)` stores a session flag that the boot script turns into `<html data-world-gpu>`, and the hero then holds its plain background for the canvas instead of flashing the SVG still first. Every path where the scene can't run calls `markWorldGpu(false)`, so the still comes back.
+- **Inner pages** share the landing's language. Open every page with `PageHeader` (`display` for index pages, `display-md` for detail pages); error boundaries render `ErrorScreen` (retry + way out, logs and reports once, never shows the message); 404s render `StatusScreen`, whose drawing is the `StatusLine` toy (click the fallen block to bridge the gap and run the belt; products ride `--dx` along the line, and the `status-ride` keyframes end at `RIDE_LENGTH` projected, so change both together); the contact block is `ContactPanel` (landing and `/resume`). Admin forms compose `components/admin/FormParts.tsx`. Project category labels come from `utils/projects.ts`.
 - Lucide React for icons — do NOT add other icon libraries.
+- PDF rendering on `/resume` uses `@embedpdf` engine integration.
 - Use `next/image` for all images (with `remotePatterns` configured in `next.config.ts` for `cdn.jsdelivr.net`, `cdn.statically.io`, `images.unsplash.com`).
 - Use `next/link` for all internal navigation.
 
@@ -155,7 +205,7 @@ A personal portfolio/developer website built with **Next.js 16** (App Router), *
 ### 8. Authentication
 
 - NextAuth v4 with a custom OTP (One-Time Password) email flow.
-- `middleware.ts` protects `/admin` routes via `withAuth`.
+- `proxy.ts` protects `/admin` routes via `withAuth`.
 - Admin access is restricted to emails in the `allowedAdmins` database table.
 - OTPs are stored in the `otps` table with expiration timestamps.
 
@@ -176,10 +226,38 @@ A personal portfolio/developer website built with **Next.js 16** (App Router), *
 
 ### 11. Error Handling
 
-- `app/error.tsx` provides a global error boundary — maintain this pattern.
-- `app/not-found.tsx` provides a custom 404 page.
+- `app/error.tsx` provides a global error boundary — maintain this pattern; every boundary renders `ErrorScreen`.
+- `app/not-found.tsx` provides a custom 404 page, built on `StatusScreen`.
 - Individual route segments (e.g., `blogs/`, `projects/`) have their own `error.tsx` and `loading.tsx`.
 - Always provide `loading.tsx` skeletons for new route segments that fetch data.
+
+### 12. Testing
+
+Full guide: `tests/README.md`. Key rules:
+
+- **Layers**: `tests/unit/` (one module, collaborators mocked), `tests/integration/` (real modules together: UI → Server Action → Zod → Drizzle → real Postgres), `tests/e2e/` (Playwright only).
+- **Placement**: unit tests mirror the source path — `components/ui/Foo.tsx` → `tests/unit/components/ui/Foo.test.tsx`. Integration tests go in the capability folder (`actions/`, `api/`, `auth/`, `lib/`, `pages/`, `seo/`, `flows/`).
+- **Environment by extension**: `*.test.ts` runs in `node` (server code), `*.test.tsx` runs in `jsdom` (anything rendering JSX). Projects: `unit:node`, `unit:dom`, `integration:node`, `integration:dom`.
+- **Never hit real services**: fake env vars live in `vitest.config.mts → test.env`. Mock Resend/Firebase/Clarity with the doubles in `tests/mocks/`.
+- **Database**:
+  - Unit tests mock `@/db` with `dbMock` from `tests/mocks/db.ts` (`queueResult`, `lastChain`).
+  - Integration tests swap in PGlite: `vi.mock("@/db", () => import("@/tests/helpers/test-db").then((m) => m.mockDbModule()))`, then `getTestDb()` in `beforeAll` and `reset()` in `beforeEach`. The schema is generated from `db/schema.ts` automatically.
+- **Components**: use `renderWithUser()` from `tests/helpers/render.tsx` and `userEvent` (not `fireEvent`). Query by role → label → text.
+- **Server Components**: `await renderServerComponent(Page(props))`; for pages with nested async components inside `<Suspense>`, use `await prerenderToDocument(await Page())`.
+- **`notFound()` / `redirect()`** are the real Next implementations; assert with `isNotFoundError` / `isRedirectTo` from `tests/helpers/next-errors.ts`.
+- **Mocks reset automatically** (`clearMocks`, `restoreMocks`, `unstubEnvs`, `unstubGlobals`) — don't reset by hand.
+- `envConfig` reads env at import time: use `vi.stubEnv` + `vi.resetModules()` + dynamic `import()`, or `vi.stubEnv` inside `vi.hoisted()`.
+- **E2E** (full guide: `tests/e2e/README.md`):
+  - It runs `next build` into `.next/e2e` + `next start` on port 3100, with mock services on port 4010 (a PGlite-backed Neon HTTP endpoint and a fake Resend). It never reads `.env`.
+  - `E2E_SKIP_BUILD=1` reuses the last build.
+  - Import `test`/`expect` from `@/tests/e2e/fixtures/test`, not `@playwright/test`. External requests are blocked and uncaught page errors fail the test.
+  - Assert against `tests/e2e/support/seed.ts`, not hard-coded copy. When you change the seed or app code, rebuild.
+  - Tests share one database and run in parallel:
+    - Create content with `uniqueId()` and delete it through the admin UI.
+    - Never assert on totals.
+    - Give every login test its own `LOGIN_ADMINS[n]`.
+  - Write known app bugs as `test.fail()` + a `known-bug` annotation; remove it once the bug is fixed.
+- Test files are type-checked by `tsc` and `next build` — the strict TypeScript rules apply to them too. `_`-prefixed unused params are allowed in `tests/`.
 
 ---
 
@@ -214,16 +292,24 @@ A personal portfolio/developer website built with **Next.js 16** (App Router), *
 
 ## Commands Reference
 
-| Command            | Purpose                              |
-| ------------------ | ------------------------------------ |
-| `npm run dev`      | Start development server             |
-| `npm run build`    | Production build                     |
-| `npm run start`    | Start production server              |
-| `npm run lint`     | Run ESLint                           |
-| `npm run format`   | Run Prettier on all files            |
-| `npm run db:push`  | Push Drizzle schema to Neon DB       |
-| `npm run db:studio`| Open Drizzle Studio (DB GUI)         |
-| `npm run analyze`  | Build with bundle analyzer           |
+| Command                    | Purpose                                    |
+| -------------------------- | ------------------------------------------ |
+| `npm run dev`              | Start development server                   |
+| `npm run build`            | Production build                           |
+| `npm run start`            | Start production server                    |
+| `npm run lint`             | Run ESLint                                 |
+| `npm run format`           | Run Prettier on all files                  |
+| `npm run db:push`          | Push Drizzle schema to Neon DB             |
+| `npm run db:studio`        | Open Drizzle Studio (DB GUI)               |
+| `npm run analyze`          | Build with bundle analyzer                 |
+| `npm test`                 | Run all Vitest tests (unit + integration)  |
+| `npm run test:unit`        | Run unit tests only                        |
+| `npm run test:integration` | Run integration tests only                 |
+| `npm run test:watch`       | Vitest watch mode                          |
+| `npm run test:coverage`    | Run Vitest with v8 coverage (`./coverage`) |
+| `npm run test:e2e`         | Build + run Playwright E2E tests           |
+| `npm run test:e2e:ui`      | Playwright UI mode                         |
+| `npm run test:e2e:report`  | Open the last Playwright HTML report       |
 
 ---
 
@@ -236,6 +322,7 @@ All env vars are accessed via `utils/envConfig.ts`. See `.env.example` for the f
 - **Database**: `DATABASE_URL` (Neon PostgreSQL connection string)
 - **Firebase**: `NEXT_PUBLIC_FIREBASE_*` (7 config values)
 - **Auth**: `NEXTAUTH_SECRET`
+- **GitHub** (open-source stats): `GITHUB_API_URL` (defaults to `https://api.github.com`; E2E points it at the mock services), `GITHUB_TOKEN` (optional, raises the search rate limit)
 
 > **IMPORTANT**: Never hardcode secrets. Never commit `.env`. Always add new env vars to both `utils/envConfig.ts` AND `.env.example`.
 
@@ -257,6 +344,7 @@ All env vars are accessed via `utils/envConfig.ts`. See `.env.example` for the f
 - Export `metadata` from every page for SEO.
 - Use `cleanUrl()`/`cleanUrls()` when processing user-submitted URLs.
 - Test with `npm run build` — it must pass without errors.
+- Run `npm test` (and `npx tsc --noEmit`) — all tests must pass; add or update tests alongside every change.
 - Run `npm run lint` and `npm run format` before finalizing changes.
 
 ### ❌ Don't
@@ -264,7 +352,7 @@ All env vars are accessed via `utils/envConfig.ts`. See `.env.example` for the f
 - Don't use `tailwind.config.js` — this project uses Tailwind CSS 4 with `@theme` in CSS.
 - Don't read `process.env` directly — use `utils/envConfig.ts`.
 - Don't add new icon libraries — use `lucide-react`.
-- Don't add new font families — use the existing `Bricolage Grotesque` (headings) and `DM Sans` (body).
+- Don't add new font families — use Inter Tight (UI and headings) and JetBrains Mono (labels and numbers), loaded with `next/font/google` in `app/layout.tsx`. When fonts change, update `tests/e2e/support/google-fonts-mock.cjs` too.
 - Don't use inline styles for theming — use the design tokens from `globals.css`.
 - Don't create API routes for operations that should be Server Actions (mutations).
 - Don't use `pages/` directory — this is an App Router project only.
@@ -272,15 +360,26 @@ All env vars are accessed via `utils/envConfig.ts`. See `.env.example` for the f
 - Don't use `useEffect` for data fetching — use Server Components or Server Actions.
 - Don't commit `.env` files or hardcode secrets.
 - Don't add dependencies without a strong reason — this project keeps deps minimal.
+- Don't let tests call real external services (Neon, Resend, Firebase) — use the doubles in `tests/mocks/` and PGlite.
+- Don't put Playwright specs outside `tests/e2e/` or Vitest tests inside it.
 
 ---
 
 ## Adding New Features Checklist
 
-1. **New Page**: Create under `app/`, export `metadata`, add `loading.tsx` + `error.tsx`, update `sitemap.ts`.
+1. **New Page**: Create under `app/`, open it with `PageHeader`, export `metadata`, add `loading.tsx` + `error.tsx` (rendering `ErrorScreen`), update `sitemap.ts`.
 2. **New Component**: Place in `components/ui/` (reusable) or `components/layout/` (structural). Prefer Server Components.
 3. **New Data Model**: Add schema to `db/schema.ts`, create types in `types/index.ts`, add queries to `lib/data.ts`, run `npm run db:push`.
 4. **New Server Action**: Create in `actions/`, add Zod schema, call `revalidatePath()`, return structured result.
 5. **New API Route**: Create `route.ts` in `app/api/`, handle errors properly, return `NextResponse.json()`.
 6. **New Env Var**: Add to `.env`, `.env.example`, and `utils/envConfig.ts`.
 7. **New Analytics Event**: Add event key to `AnalyticsEvents` in `lib/analytics.ts`, call via `trackUserAction()`.
+8. **Tests for every change**: add a unit test under `tests/unit/` mirroring the source path; add an integration test under `tests/integration/` when the change crosses layers (UI ↔ action ↔ DB). New pages get a test in `tests/integration/pages/`, new actions in `tests/integration/actions/`, new routes in `tests/integration/api/`.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

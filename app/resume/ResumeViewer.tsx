@@ -44,7 +44,7 @@ export default function ResumeViewer({ resumeUrl }: ResumeViewerProps) {
 
   if (!resumeUrl) {
     return (
-      <div className="flex h-full items-center justify-center font-bold tracking-wider text-text-muted uppercase">
+      <div className="text-text-muted flex h-full items-center justify-center font-mono text-xs tracking-[0.08em] uppercase">
         Resume URL not provided
       </div>
     );
@@ -52,14 +52,20 @@ export default function ResumeViewer({ resumeUrl }: ResumeViewerProps) {
 
   if (isLoading || !engine) {
     return (
-      <div className="flex h-full items-center justify-center font-bold tracking-wider text-text-muted uppercase">
-        Loading PDF Engine...
+      <div
+        role="status"
+        className="flex h-full w-full flex-col items-center justify-center gap-4 p-8 text-center"
+      >
+        <span className="border-primary h-7 w-7 animate-spin rounded-full border-2 border-t-transparent" />
+        <p className="!text-text-muted font-mono text-xs tracking-[0.08em] uppercase">
+          Starting the PDF engine…
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="relative h-full w-full">
+    <div className="relative h-full w-full" data-lenis-prevent>
       <EmbedPDF engine={engine} plugins={plugins}>
         {({ activeDocumentId }) =>
           activeDocumentId && (
@@ -77,9 +83,8 @@ export default function ResumeViewer({ resumeUrl }: ResumeViewerProps) {
                           style={{
                             width,
                             height,
-                            margin: "0 auto 16px auto",
+                            margin: "0 auto 12px auto",
                             backgroundColor: "white",
-                            border: "1px solid var(--color-border)",
                           }}
                         >
                           <RenderLayer
@@ -91,8 +96,11 @@ export default function ResumeViewer({ resumeUrl }: ResumeViewerProps) {
                     />
                   </Viewport>
                 ) : (
-                  <div className="flex h-full items-center justify-center font-bold tracking-wider text-text-muted uppercase">
-                    Loading PDF...
+                  <div
+                    role="status"
+                    className="text-text-muted flex h-full items-center justify-center font-mono text-xs tracking-[0.08em] uppercase"
+                  >
+                    Opening the resume…
                   </div>
                 )
               }

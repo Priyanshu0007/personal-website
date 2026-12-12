@@ -20,9 +20,9 @@
     { "label": "Resume", "href": "/resume" }
   ],
   "seo": {
-    "title": "Priyanshu Gupta — Frontend-focused Software Development Engineer",
+    "title": "Priyanshu Gupta — Software Development Engineer",
     "titleTemplate": "%s | Priyanshu Gupta",
-    "description": "Priyanshu Gupta is a Frontend-focused SDE with 1.5+ years of experience building React Native and React applications at scale.",
+    "description": "Priyanshu Gupta is a software development engineer with 1.5+ years of experience building web and mobile products end to end, from React and React Native apps to the APIs and databases behind them.",
     "siteUrl": "https://priyanshu0007.vercel.app",
     "ogImage": "/images/og-default.png",
     "twitterHandle": "@priyanshu0007",
@@ -30,7 +30,8 @@
       "Priyanshu Gupta",
       "Priyanshu Gupta developer",
       "Priyanshu Gupta portfolio",
-      "frontend developer India",
+      "software engineer India",
+      "full stack developer India",
       "Software Development Engineer",
       "React developer",
       "Next.js developer",

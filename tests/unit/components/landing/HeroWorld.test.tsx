@@ -1,0 +1,271 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { act, render, screen, within } from "@testing-library/react";
+import HeroWorld, { stageAt, storyAt } from "@/components/landing/HeroWorld";
+import { STOPS } from "@/lib/gpu/worldLayout";
+import {
+  markIntroDone,
+  resetIntroSignals,
+  whenHeroReady,
+  WORLD_GPU_KEY,
+} from "@/lib/intro";
+import { renderWithUser } from "@/tests/helpers/render";
+import landing from "@/data/landing.json";
+import type { LandingData } from "@/types";
+
+const scene = vi.hoisted(() => ({
+  firstFrame: Promise.resolve(),
+  resize: vi.fn(),
+  setStory: vi.fn(),
+  setPointer: vi.fn(),
+  poke: vi.fn(),
+  reveal: vi.fn(),
+  setPalette: vi.fn(),
+  setFrameListener: vi.fn(),
+  start: vi.fn(),
+  stop: vi.fn(),
+  destroy: vi.fn(),
+}));
+const createWorldScene = vi.hoisted(() => vi.fn(async () => scene));
+
+vi.mock("@/lib/gpu/worldScene", () => ({ createWorldScene }));
+
+const data = landing as LandingData;
+
+const renderHero = () =>
+  render(
+    <HeroWorld
+      hero={data.hero}
+      stages={data.loop.stages}
+      stepsLabel={data.loop.eyebrow}
+    />
+  );
+
+beforeEach(() => {
+  resetIntroSignals();
+});
+
+afterEach(() => {
+  Reflect.deleteProperty(navigator, "gpu");
+  delete document.documentElement.dataset.intro;
+  delete document.documentElement.dataset.worldGpu;
+  sessionStorage.clear();
+});
+
+describe("storyAt / stageAt", () => {
+  it("holds on the headline, then spans every stop", () => {
+    expect(storyAt(0)).toBe(0);
+    expect(storyAt(0.1)).toBe(0);
+    expect(storyAt(1)).toBe(STOPS - 1);
+    expect(storyAt(0.5)).toBeGreaterThan(1);
+    expect(storyAt(0.5)).toBeLessThan(STOPS - 1);
+  });
+
+  it("highlights no stage on the overview and one per stop after", () => {
+    expect(stageAt(0)).toBe(-1);
+    expect(stageAt(0.4)).toBe(-1);
+    expect(stageAt(1)).toBe(0);
+    expect(stageAt(2.4)).toBe(1);
+    expect(stageAt(STOPS - 1)).toBe(STOPS - 2);
+    expect(stageAt(99)).toBe(STOPS - 2);
+  });
+});
+
+describe("<HeroWorld />", () => {
+  it("renders the headline, summary and both calls to action", () => {
+    renderHero();
+    const h1 = screen.getByRole("heading", { level: 1 });
+    expect(h1).toHaveAttribute("id", "hero-title");
+    for (const line of data.hero.headline) expect(h1).toHaveTextContent(line);
+    expect(screen.getByText(data.hero.summary)).toBeInTheDocument();
+    expect(document.getElementById("hero-cta-primary")).toHaveAttribute(
+      "href",
+      data.hero.ctaPrimary.href
+    );
+    expect(document.getElementById("hero-cta-secondary")).toHaveAttribute(
+      "href",
+      data.hero.ctaSecondary.href
+    );
+  });
+
+  it("server-renders a decorative SVG still for both screen shapes", () => {
+    const { container } = renderHero();
+    const view = container.querySelector(".world-view");
+    expect(view).toHaveAttribute("aria-hidden", "true");
+    expect(view).not.toHaveAttribute("data-live");
+    expect(view?.querySelector(".world-still-wide")).toBeInTheDocument();
+    expect(view?.querySelector(".world-still-narrow")).toBeInTheDocument();
+    expect(view?.querySelectorAll(".world-arc").length).toBeGreaterThan(0);
+  });
+
+  it("brings the still back when the live scene can't run here", () => {
+    document.documentElement.dataset.worldGpu = "";
+    sessionStorage.setItem(WORLD_GPU_KEY, "1");
+    renderHero();
+    expect(document.documentElement.dataset.worldGpu).toBeUndefined();
+    expect(sessionStorage.getItem(WORLD_GPU_KEY)).toBeNull();
+  });
+
+  it("labels every station in the still", () => {
+    const { container } = renderHero();
+    const labels = container.querySelectorAll(
+      ".world-still-wide .world-still-label"
+    );
+    expect([...labels].map((l) => l.textContent)).toEqual(
+      data.loop.stages.map(
+        (stage, i) => `${String(i + 1).padStart(2, "0")} ${stage.title}`
+      )
+    );
+  });
+
+  it("explains the blue block in a legend that waits for the story", () => {
+    renderHero();
+    const legend = screen.getByText(data.hero.storyHint);
+    expect(legend).toHaveStyle({ visibility: "hidden" });
+  });
+
+  it("lists every loop stage as a numbered step with its tools", () => {
+    const { container } = renderHero();
+    // The stepper stays hidden until the page scrolls past the headline,
+    // so it is found by its label rather than by role.
+    const nav = container.querySelector(
+      `nav[aria-label="${data.loop.eyebrow}"]`
+    ) as HTMLElement;
+    expect(nav).toHaveStyle({ visibility: "hidden" });
+    const steps = nav.querySelectorAll("button.world-step");
+    expect(steps).toHaveLength(data.loop.stages.length);
+    data.loop.stages.forEach((stage, i) => {
+      expect(steps[i]).toHaveTextContent(
+        `${String(i + 1).padStart(2, "0")}${stage.title}`
+      );
+      const tools = nav.querySelector(`ul[aria-label="${stage.title} tools"]`);
+      expect(tools?.children).toHaveLength(Math.min(4, stage.tools.length));
+      expect(within(nav).getByText(stage.body)).toBeInTheDocument();
+    });
+  });
+
+  it("scrolls to a stage when its step is pressed", async () => {
+    const scrollTo = vi.spyOn(window, "scrollTo");
+    const { user } = renderWithUser(
+      <HeroWorld
+        hero={data.hero}
+        stages={data.loop.stages}
+        stepsLabel={data.loop.eyebrow}
+      />
+    );
+    await user.click(screen.getByText("02").closest("button") as HTMLElement);
+    expect(scrollTo).toHaveBeenCalledWith(
+      expect.objectContaining({ behavior: "smooth" })
+    );
+  });
+
+  it("keeps the still and releases the intro without WebGPU", async () => {
+    renderHero();
+    await expect(whenHeroReady()).resolves.toBeUndefined();
+    expect(createWorldScene).not.toHaveBeenCalled();
+  });
+
+  it("swaps in the live scene once its first frame is drawn", async () => {
+    Object.defineProperty(navigator, "gpu", {
+      value: {},
+      configurable: true,
+    });
+    document.documentElement.dataset.intro = "play";
+    const { container, unmount } = renderHero();
+
+    await act(async () => {
+      await whenHeroReady();
+    });
+    expect(createWorldScene).toHaveBeenCalledWith(
+      expect.any(HTMLCanvasElement),
+      expect.objectContaining({ palette: expect.any(Object) })
+    );
+    expect(scene.setStory).toHaveBeenCalledWith(0);
+    expect(container.querySelector(".world-view")).toHaveAttribute("data-live");
+
+    // Live labels follow the camera through the scene's frame listener.
+    const listener = scene.setFrameListener.mock.calls[0]?.[0] as (
+      viewProj: Float32Array
+    ) => void;
+    const identity = new Float32Array([
+      1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1,
+    ]);
+    act(() => listener(identity));
+    const labels = container.querySelectorAll<HTMLElement>(".world-label");
+    expect(labels).toHaveLength(data.loop.stages.length);
+    expect(labels[0]?.style.transform).toMatch(/^translate3d\(/);
+
+    // Behind the loader the buildings wait, then rise as it lifts.
+    expect(scene.reveal).not.toHaveBeenCalled();
+    await act(async () => {
+      markIntroDone();
+    });
+    expect(scene.reveal).toHaveBeenCalledWith();
+
+    unmount();
+    expect(scene.destroy).toHaveBeenCalled();
+  });
+
+  it("shows the buildings standing when no intro covers the scene", async () => {
+    Object.defineProperty(navigator, "gpu", {
+      value: {},
+      configurable: true,
+    });
+    renderHero();
+    await act(async () => {
+      await whenHeroReady();
+    });
+    // Already built before the first frame, so a client navigation back to
+    // the landing never shows the scene rising in plain view.
+    expect(scene.reveal).toHaveBeenCalledWith(true);
+    // And the session remembers the scene works, so the next visit waits
+    // for it instead of flashing the SVG still.
+    expect(document.documentElement.dataset.worldGpu).toBe("");
+    expect(sessionStorage.getItem(WORLD_GPU_KEY)).toBe("1");
+    expect(scene.reveal.mock.invocationCallOrder[0]).toBeLessThan(
+      scene.start.mock.invocationCallOrder[0] ?? Infinity
+    );
+  });
+
+  it("pulses on a mouse press, but on touch only on a tap, not a swipe", async () => {
+    Object.defineProperty(navigator, "gpu", {
+      value: {},
+      configurable: true,
+    });
+    const { container } = renderHero();
+    await act(async () => {
+      await whenHeroReady();
+    });
+    const stage = container.querySelector(".world-stage") as HTMLElement;
+    const pointer = (type: string, pointerType: string) => {
+      const event = new MouseEvent(type, { bubbles: true });
+      Object.defineProperty(event, "pointerType", { value: pointerType });
+      stage.dispatchEvent(event);
+    };
+
+    pointer("pointerdown", "touch");
+    expect(scene.poke).not.toHaveBeenCalled();
+    pointer("click", "touch");
+    expect(scene.poke).toHaveBeenCalledTimes(1);
+
+    pointer("pointerdown", "mouse");
+    expect(scene.poke).toHaveBeenCalledTimes(2);
+    pointer("click", "mouse");
+    expect(scene.poke).toHaveBeenCalledTimes(2);
+  });
+
+  it("falls back to the still when the scene can't start", async () => {
+    Object.defineProperty(navigator, "gpu", {
+      value: {},
+      configurable: true,
+    });
+    createWorldScene.mockRejectedValueOnce(new Error("no adapter"));
+    const { container } = renderHero();
+
+    await act(async () => {
+      await whenHeroReady();
+    });
+    expect(container.querySelector(".world-view")).not.toHaveAttribute(
+      "data-live"
+    );
+  });
+});

@@ -1,228 +1,240 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { usePathname, useSelectedLayoutSegment } from "next/navigation";
+import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
+import {
+  ArrowUpRight,
+  Briefcase,
+  FileBadge,
+  FileText,
+  Home,
+  Laptop,
+  type LucideIcon,
+} from "lucide-react";
 import ThemeToggle from "@/components/ui/ThemeToggle";
-import { usePathname } from "next/navigation";
+import LogoMark from "@/components/ui/LogoMark";
 import { trackUserAction, AnalyticsEvents } from "@/lib/analytics";
-import type { NavItem } from "@/types";
+import type { NavItem, Social } from "@/types";
 
 interface NavbarProps {
   name: string;
   shortName: string;
   navigation: NavItem[];
-  socials: {
-    github: string;
-    linkedin: string;
-  };
+  socials?: Pick<Social, "github" | "linkedin">;
 }
 
-export default function Navbar({
-  name,
-  shortName,
-  navigation,
-  socials,
-}: NavbarProps) {
-  const [mobileOpen, setMobileOpen] = useState(false);
+const TAB_ICONS: Record<string, LucideIcon> = {
+  Home,
+  Projects: Briefcase,
+  Blogs: FileText,
+  Uses: Laptop,
+  Resume: FileBadge,
+};
+
+/** One spring for everything that slides, so the bars move as one piece. */
+const SLIDE = {
+  type: "spring",
+  stiffness: 520,
+  damping: 42,
+  mass: 0.7,
+} as const;
+
+const iconButton =
+  "flex h-11 w-11 items-center justify-center rounded-full border border-border bg-surface text-text transition-[border-color,transform] duration-150 hover:border-border-strong active:scale-95";
+
+/**
+ * Active links come from the root layout's selected segment, not the URL: the
+ * static 404 for an unmatched URL (e.g. /projects/x/y/z) is prerendered once,
+ * so a URL-based match would differ between that HTML and hydration.
+ */
+function isActiveSegment(segment: string | null, href: string): boolean {
+  return href === "/" ? segment === null : segment === href.slice(1);
+}
+
+/**
+ * Scroll state for both bars: `scrolled` once the page leaves the top,
+ * `compact` while the reader heads down (the tab bar narrows and its labels
+ * fold away), cleared as soon as they scroll back up.
+ */
+function useScrollState() {
+  const [scrolled, setScrolled] = useState(false);
+  const [compact, setCompact] = useState(false);
+  const last = useRef(0);
+
+  useEffect(() => {
+    let frame = 0;
+    const read = () => {
+      frame = 0;
+      const y = window.scrollY;
+      const delta = y - last.current;
+      setScrolled(y > 40);
+      if (y < 80) setCompact(false);
+      else if (delta > 6) setCompact(true);
+      else if (delta < -6) setCompact(false);
+      if (Math.abs(delta) > 6 || y < 80) last.current = y;
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(read);
+    };
+    read();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  return { scrolled, compact };
+}
+
+export default function Navbar({ name, shortName, navigation }: NavbarProps) {
   const pathname = usePathname();
+  const segment = useSelectedLayoutSegment();
+  const reduce = useReducedMotion();
+  const { scrolled, compact } = useScrollState();
+
+  // Inline links on desktop: everything except Home (the mark) and Resume
+  // (the button).
+  const inlineLinks = navigation.filter(
+    (item) => item.href !== "/" && item.label !== "Resume"
+  );
+  const resume = navigation.find((item) => item.label === "Resume");
+
+  const track = (item: NavItem, where: string) =>
+    trackUserAction(AnalyticsEvents.NAV_LINK_CLICK, {
+      link_name: item.label,
+      destination: item.href,
+      location: where,
+    });
 
   return (
-    <header className="sticky top-0 z-50 w-full">
-      {/* Top accent bar */}
-      <div className="h-1.5 w-full bg-primary" />
-
-      <nav className="border-b-[3px] border-border bg-surface">
-        <div className="container flex h-16 items-center justify-between md:h-20">
-          {/* Logo */}
-          <Link
-            href="/"
-            className="group flex items-center gap-2"
-            id="nav-logo"
-            aria-label={`Home - ${name}`}
+    <>
+      <header className="fixed inset-x-0 top-3 z-50 md:top-4">
+        <div className="container">
+          <nav
+            aria-label="Main"
+            className={`border-border-strong bg-bg/75 mx-auto flex h-14 items-center justify-between gap-4 rounded-full border py-0 pr-1.5 pl-5 backdrop-blur-md backdrop-saturate-150 transition-[max-width] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] md:h-[60px] ${
+              scrolled ? "max-w-[820px]" : "max-w-full"
+            }`}
           >
-            <span
-              className="flex h-10 w-10 items-center justify-center border-[3px] border-border bg-primary text-lg font-extrabold transition-transform group-hover:scale-110 group-hover:rotate-[-4deg] md:h-12 md:w-12 md:text-xl"
-              aria-hidden="true"
+            <Link
+              href="/"
+              id="nav-logo"
+              aria-label={`${name} — home`}
+              className="group flex min-h-11 items-center gap-3 rounded-lg"
+              onClick={() => track({ label: "Home", href: "/" }, "navbar")}
             >
-              {shortName}
-            </span>
-            <span className="hidden text-lg font-extrabold tracking-tight sm:block md:text-xl">
-              {name}
-            </span>
-          </Link>
+              <LogoMark className="h-7 w-7 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-rotate-6" />
+              <span className="sr-only">{shortName}</span>
+              <span className="text-[0.9375rem] font-semibold tracking-[-0.02em]">
+                {name}
+              </span>
+            </Link>
 
-          {/* Desktop Navigation */}
-          <div className="hidden items-center gap-1 md:flex" role="menubar">
-            {navigation.map((item) => {
-              const isActive = pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  id={`nav-${item.label.toLowerCase()}`}
-                  role="menuitem"
-                  aria-current={isActive ? "page" : undefined}
-                  onClick={() => trackUserAction(AnalyticsEvents.NAV_LINK_CLICK, { link_name: item.label, destination: item.href })}
-                  prefetch={true}
-                  className={`border-[3px] px-4 py-2 text-sm font-bold tracking-wider uppercase transition-all ${
-                    isActive
-                      ? "border-border bg-primary text-black shadow-[3px_3px_0px_var(--color-shadow)]"
-                      : "border-transparent hover:border-border hover:bg-bg-secondary"
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-
-            {/* Social icons */}
-            <div className="ml-3 flex items-center gap-2">
-              <a
-                href={socials.github}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex h-11 w-11 items-center justify-center border-[3px] border-border bg-surface transition-colors hover:bg-text hover:text-surface"
-                aria-label="Visit GitHub Profile"
-                onClick={() => trackUserAction(AnalyticsEvents.SOCIAL_LINK_CLICK, { platform: "github" })}
-                id="nav-github"
-              >
-                <GitHubIcon aria-hidden="true" />
-              </a>
-              <a
-                href={socials.linkedin}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex h-11 w-11 items-center justify-center border-[3px] border-border bg-surface transition-colors hover:bg-[#0077B5] hover:text-white"
-                aria-label="Visit LinkedIn Profile"
-                onClick={() => trackUserAction(AnalyticsEvents.SOCIAL_LINK_CLICK, { platform: "linkedin" })}
-                id="nav-linkedin"
-              >
-                <LinkedInIcon aria-hidden="true" />
-              </a>
-              <ThemeToggle />
-            </div>
-          </div>
-
-          {/* Mobile Hamburger */}
-          <button
-            onClick={() => setMobileOpen(!mobileOpen)}
-            className="flex h-12 w-12 flex-col items-center justify-center border-[3px] border-border bg-surface transition-colors hover:bg-primary md:hidden"
-            aria-label={mobileOpen ? "Close menu" : "Open menu"}
-            aria-expanded={mobileOpen}
-            aria-controls="mobile-menu"
-            id="nav-mobile-toggle"
-          >
-            <span
-              className={`block h-0.5 w-5 bg-text transition-transform ${
-                mobileOpen ? "translate-y-1 rotate-45" : ""
-              }`}
-              aria-hidden="true"
-            />
-            <span
-              className={`my-1 block h-0.5 w-5 bg-text transition-opacity ${
-                mobileOpen ? "opacity-0" : ""
-              }`}
-              aria-hidden="true"
-            />
-            <span
-              className={`block h-0.5 w-5 bg-text transition-transform ${
-                mobileOpen ? "-translate-y-1 -rotate-45" : ""
-              }`}
-              aria-hidden="true"
-            />
-          </button>
-        </div>
-
-        {/* Mobile Menu */}
-        {mobileOpen && (
-          <div
-            id="mobile-menu"
-            className="animate-slide-in-up border-t-[3px] border-border bg-surface md:hidden"
-            role="menu"
-          >
-            <div className="container flex flex-col gap-2 py-4">
-              {navigation.map((item) => {
-                const isActive = pathname === item.href;
+            <ul className="hidden items-center gap-1 md:flex">
+              {inlineLinks.map((item) => {
+                const active = isActiveSegment(segment, item.href);
                 return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => {
-                      setMobileOpen(false);
-                      trackUserAction(AnalyticsEvents.NAV_LINK_CLICK, { link_name: item.label, destination: item.href, is_mobile: true });
-                    }}
-                    role="menuitem"
-                    aria-current={isActive ? "page" : undefined}
-                    prefetch={true}
-                    className={`border-[3px] px-4 py-3 text-base font-bold tracking-wider uppercase transition-all ${
-                      isActive
-                        ? "border-border bg-primary text-black shadow-[3px_3px_0px_var(--color-shadow)]"
-                        : "border-border bg-surface hover:bg-bg-secondary"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      id={`nav-${item.label.toLowerCase()}-desktop`}
+                      aria-current={active ? "page" : undefined}
+                      onClick={() => track(item, "navbar")}
+                      className={`relative flex min-h-11 items-center rounded-lg px-3.5 font-mono text-[0.75rem] font-medium tracking-[0.08em] uppercase transition-colors ${
+                        active
+                          ? "text-text"
+                          : "text-text-secondary hover:text-text"
+                      }`}
+                    >
+                      {item.label}
+                      {active && (
+                        <motion.span
+                          layoutId="nav-active"
+                          className="bg-primary absolute inset-x-3.5 bottom-2 h-px"
+                          transition={SLIDE}
+                        />
+                      )}
+                    </Link>
+                  </li>
                 );
               })}
+            </ul>
 
-              {/* Mobile social links */}
-              <div className="mt-2 flex gap-2">
-                <a
-                  href={socials.github}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="neo-btn neo-btn-secondary neo-btn-sm flex-1"
-                  onClick={() => trackUserAction(AnalyticsEvents.SOCIAL_LINK_CLICK, { platform: "github", is_mobile: true })}
-                  aria-label="Visit GitHub Profile"
+            <div className="flex items-center gap-2">
+              <ThemeToggle className={iconButton} />
+              {resume && (
+                <Link
+                  href={resume.href}
+                  id="nav-resume-desktop"
+                  onClick={() => track(resume, "navbar")}
+                  className="btn btn-primary btn-sm hidden md:inline-flex"
                 >
-                  <GitHubIcon aria-hidden="true" /> GitHub
-                </a>
-                <a
-                  href={socials.linkedin}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="neo-btn neo-btn-secondary neo-btn-sm flex-1"
-                  onClick={() => trackUserAction(AnalyticsEvents.SOCIAL_LINK_CLICK, { platform: "linkedin", is_mobile: true })}
-                  aria-label="Visit LinkedIn Profile"
-                >
-                  <LinkedInIcon aria-hidden="true" /> LinkedIn
-                </a>
-              </div>
-              <div className="mt-2 flex justify-end">
-                <ThemeToggle />
-              </div>
+                  Resume
+                  <ArrowUpRight aria-hidden="true" className="btn-icon" />
+                </Link>
+              )}
             </div>
-          </div>
-        )}
-      </nav>
-    </header>
-  );
-}
+          </nav>
+        </div>
+      </header>
 
-function GitHubIcon(props: React.SVGProps<SVGSVGElement>) {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      {...props}
-    >
-      <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z" />
-    </svg>
-  );
-}
-
-function LinkedInIcon(props: React.SVGProps<SVGSVGElement>) {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      {...props}
-    >
-      <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
-    </svg>
+      {/* Phones: a floating tab bar. One ink pill slides between tabs. */}
+      <div className="tabbar pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-4 pb-[max(14px,env(safe-area-inset-bottom))] md:hidden">
+        <nav
+          aria-label="Tabs"
+          data-compact={compact ? "" : undefined}
+          className="tabbar-nav border-border-strong bg-bg/80 pointer-events-auto rounded-full border shadow-[0_18px_40px_-18px_rgba(10,11,31,0.45)] backdrop-blur-xl backdrop-saturate-150"
+        >
+          <LayoutGroup id="tabbar">
+            <ul className="flex items-stretch">
+              {navigation.map((item) => {
+                const active = isActiveSegment(segment, item.href);
+                const Icon = TAB_ICONS[item.label] ?? FileText;
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      id={`nav-${item.label.toLowerCase()}-mobile`}
+                      aria-current={active ? "page" : undefined}
+                      onClick={() => track(item, "tabbar")}
+                      className="tab relative flex flex-col items-center justify-center rounded-full active:scale-90"
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="tab-pill"
+                          // Only re-measure on navigation; the fold below is
+                          // CSS and the pill follows it through inset-0.
+                          layoutDependency={pathname}
+                          aria-hidden="true"
+                          className="bg-text absolute inset-0 rounded-full"
+                          transition={reduce ? { duration: 0 } : SLIDE}
+                        />
+                      )}
+                      <Icon
+                        aria-hidden="true"
+                        strokeWidth={2.1}
+                        className={`relative h-5 w-5 transition-colors duration-300 ${
+                          active ? "text-bg" : "text-text-secondary"
+                        }`}
+                      />
+                      <span
+                        className={`tab-label relative text-[10px] font-semibold tracking-wide transition-colors duration-300 ${
+                          active ? "text-bg" : "text-text-secondary"
+                        }`}
+                      >
+                        <span className="overflow-hidden">{item.label}</span>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </LayoutGroup>
+        </nav>
+      </div>
+    </>
   );
 }

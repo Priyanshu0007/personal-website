@@ -4,6 +4,7 @@ import { useActionState, useEffect } from "react";
 import { sendContactEmail } from "@/actions/contact";
 import { useFormStatus } from "react-dom";
 import { trackUserAction, AnalyticsEvents } from "@/lib/analytics";
+import { SendHorizontal, Loader2 } from "lucide-react";
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -12,11 +13,15 @@ function SubmitButton() {
     <button
       type="submit"
       disabled={pending}
-      className={`neo-btn neo-btn-primary neo-btn-lg w-full ${pending ? "cursor-not-allowed opacity-70" : ""}`}
       id="contact-submit"
+      className="btn btn-primary w-full disabled:cursor-not-allowed disabled:opacity-70"
     >
-      {pending ? "Sending..." : "Send Message"}{" "}
-      {!pending && <span aria-hidden="true">→</span>}
+      {pending ? "Sending..." : "Send Message"}
+      {pending ? (
+        <Loader2 aria-hidden="true" className="btn-icon animate-spin" />
+      ) : (
+        <SendHorizontal aria-hidden="true" className="btn-icon" />
+      )}
     </button>
   );
 }
@@ -31,15 +36,17 @@ export default function ContactForm() {
     if (state?.success) {
       trackUserAction(AnalyticsEvents.CONTACT_FORM_SUBMIT);
     } else if (state?.error) {
-      trackUserAction(AnalyticsEvents.CONTACT_FORM_ERROR, { error_message: state.error });
+      trackUserAction(AnalyticsEvents.CONTACT_FORM_ERROR, {
+        error_message: state.error,
+      });
     }
   }, [state]);
 
   return (
-    <form action={formAction} className="mx-auto max-w-xl space-y-4 text-left">
+    <form action={formAction} className="space-y-4 text-left">
       {state?.success && (
         <div
-          className="mb-4 border-[3px] border-[#166534] bg-[#dcfce7] p-4 text-sm text-[#166534] shadow-[4px_4px_0px_#166534]"
+          className="border-accent-green text-text mb-4 rounded-[12px] border p-4 text-sm"
           role="alert"
         >
           <span className="font-extrabold">Success!</span> Your message has been
@@ -48,7 +55,7 @@ export default function ContactForm() {
       )}
       {state?.error && (
         <div
-          className="mb-4 border-[3px] border-[#991b1b] bg-[#fee2e2] p-4 text-sm text-[#991b1b] shadow-[4px_4px_0px_#991b1b]"
+          className="text-text mb-4 rounded-[12px] border border-[#c53030] p-4 text-sm"
           role="alert"
         >
           <span className="font-extrabold">Error!</span> {state.error}
@@ -56,56 +63,56 @@ export default function ContactForm() {
       )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
-          <label
-            htmlFor="contact-name"
-            className="mb-2 block text-sm font-bold tracking-wider uppercase"
-          >
-            Name
-          </label>
+        <div className="relative">
           <input
             type="text"
             id="contact-name"
             name="name"
             autoComplete="name"
             placeholder="Your name"
-            className="neo-input"
+            className="glass-input peer pt-6 pb-2 placeholder-transparent"
             required
           />
-        </div>
-        <div>
           <label
-            htmlFor="contact-email-input"
-            className="mb-2 block text-sm font-bold tracking-wider uppercase"
+            htmlFor="contact-name"
+            className="text-text-muted peer-focus:text-primary pointer-events-none absolute top-2 left-4 text-xs font-bold tracking-wider uppercase transition-all peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-placeholder-shown:normal-case peer-focus:top-2 peer-focus:text-xs peer-focus:font-bold peer-focus:uppercase"
           >
-            Email
+            Name
           </label>
+        </div>
+        <div className="relative">
           <input
             type="email"
             id="contact-email-input"
             name="email"
             autoComplete="email"
             placeholder="your@email.com"
-            className="neo-input"
+            className="glass-input peer pt-6 pb-2 placeholder-transparent"
             required
           />
+          <label
+            htmlFor="contact-email-input"
+            className="text-text-muted peer-focus:text-primary pointer-events-none absolute top-2 left-4 text-xs font-bold tracking-wider uppercase transition-all peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-placeholder-shown:normal-case peer-focus:top-2 peer-focus:text-xs peer-focus:font-bold peer-focus:uppercase"
+          >
+            Email
+          </label>
         </div>
       </div>
-      <div>
-        <label
-          htmlFor="contact-message"
-          className="mb-2 block text-sm font-bold tracking-wider uppercase"
-        >
-          Message
-        </label>
+      <div className="relative">
         <textarea
           id="contact-message"
           name="message"
           placeholder="Send me a <hello /> or a dad joke. I'm all ears! 💻✨"
-          className="neo-textarea"
+          className="glass-textarea peer pt-6 pb-2 placeholder-transparent"
           rows={5}
           required
         />
+        <label
+          htmlFor="contact-message"
+          className="text-text-muted peer-focus:text-primary pointer-events-none absolute top-2 left-4 text-xs font-bold tracking-wider uppercase transition-all peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-placeholder-shown:normal-case peer-focus:top-2 peer-focus:text-xs peer-focus:font-bold peer-focus:uppercase"
+        >
+          Message
+        </label>
       </div>
       <SubmitButton />
     </form>

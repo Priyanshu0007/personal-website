@@ -1,35 +1,34 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, DM_Sans } from "next/font/google";
+import { Inter_Tight, JetBrains_Mono } from "next/font/google";
 import { getPersonalData } from "@/lib/data";
-import { envConfig } from "@/utils/envConfig";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import ClientEnhancements from "@/components/layout/ClientEnhancements";
 import { ThemeProvider } from "@/components/ui/ThemeProvider";
 import FirebaseAnalytics from "@/components/FirebaseAnalytics";
 import MsClarity from "@/components/MsClarity";
+import SmoothScroll from "@/components/layout/SmoothScroll";
+import { INTRO_BOOT_SCRIPT } from "@/lib/intro";
 import "./globals.css";
 
-const bricolage = Bricolage_Grotesque({
+const interTight = Inter_Tight({
   subsets: ["latin"],
-  variable: "--font-heading",
+  variable: "--font-inter-tight",
   display: "swap",
-  weight: ["400", "500", "600", "700", "800"],
 });
 
-const dmSans = DM_Sans({
+const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
-  variable: "--font-body",
+  variable: "--font-jetbrains-mono",
   display: "swap",
-  weight: ["400", "500", "700"],
 });
 
 const personal = getPersonalData();
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#3B82F6" },
-    { media: "(prefers-color-scheme: dark)", color: "#06B6D4" },
+    { media: "(prefers-color-scheme: light)", color: "#f5f8fa" },
+    { media: "(prefers-color-scheme: dark)", color: "#070a12" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -49,6 +48,11 @@ export const metadata: Metadata = {
   metadataBase: new URL(personal.seo.siteUrl),
   alternates: {
     canonical: "/",
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: personal.name,
   },
   icons: {
     icon: [
@@ -149,12 +153,24 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${bricolage.variable} ${dmSans.variable} h-full`}
+      className={`${interTight.variable} ${jetbrainsMono.variable} h-full`}
       suppressHydrationWarning
     >
       <head>
+        {/* Before paint: decides whether this landing visit plays the intro. */}
+        <script dangerouslySetInnerHTML={{ __html: INTRO_BOOT_SCRIPT }} />
         <link rel="preconnect" href="https://cdn.statically.io" />
         <link rel="dns-prefetch" href="https://cdn.statically.io" />
+        <link rel="preconnect" href="https://images.unsplash.com" />
+        <link rel="dns-prefetch" href="https://images.unsplash.com" />
+        <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+        <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
+        <link
+          rel="alternate"
+          type="application/rss+xml"
+          title={`${personal.name}'s Blog RSS Feed`}
+          href="/rss.xml"
+        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -168,13 +184,10 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body
-        className="flex min-h-full flex-col antialiased"
-        style={{ fontFamily: "var(--font-body), system-ui, sans-serif" }}
-      >
+      <body className="page-rails flex min-h-full flex-col antialiased">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:border-[3px] focus:border-border focus:bg-primary focus:px-4 focus:py-2 focus:font-bold focus:text-black focus:shadow-[4px_4px_0px_var(--color-shadow)]"
+          className="focus:bg-primary focus:text-on-primary sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[110] focus:rounded-lg focus:px-4 focus:py-3 focus:font-semibold"
         >
           Skip to main content
         </a>
@@ -184,6 +197,7 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
+          <SmoothScroll />
           <Navbar
             name={personal.name}
             shortName={personal.shortName}
@@ -193,7 +207,12 @@ export default function RootLayout({
           <main className="flex-1" id="main-content">
             {children}
           </main>
-          <Footer name={personal.name} socials={personal.socials} />
+          <Footer
+            name={personal.name}
+            socials={personal.socials}
+            navigation={personal.navigation}
+            location={personal.location}
+          />
           <ClientEnhancements />
           <FirebaseAnalytics />
           <MsClarity />

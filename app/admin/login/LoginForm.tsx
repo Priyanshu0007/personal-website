@@ -3,6 +3,8 @@
 import { signIn } from "next-auth/react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { AlertCircle, ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
+import LogoMark from "@/components/ui/LogoMark";
 
 export default function LoginForm() {
   const [email, setEmail] = useState("");
@@ -55,65 +57,102 @@ export default function LoginForm() {
     }
   };
 
+  const steps = ["Email", "Code"] as const;
+  const current = step === "email" ? 0 : 1;
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background text-foreground p-4">
-      <div className="w-full max-w-sm sm:max-w-md">
-        {/* Logo / brand */}
-        <div className="mb-6 text-center">
-          <div className="inline-flex items-center justify-center w-16 h-16 border-4 border-black bg-primary text-black text-2xl font-black mb-3 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-            PG
-          </div>
-          <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Portfolio Admin</p>
-        </div>
-
-        <form
-          onSubmit={handleSubmit}
-          className="flex flex-col gap-5 p-5 sm:p-8 border-4 border-black shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] bg-surface"
-        >
-          <div className="space-y-1">
-            <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tighter">
-              {step === "email" ? "Sign In" : "Verify"}
-            </h1>
-            <p className="text-xs sm:text-sm text-muted-foreground font-bold uppercase tracking-wide">
-              {step === "email" ? "Enter your email to receive an OTP" : "Enter the code sent to your email"}
-            </p>
-          </div>
-
-          {error && (
-            <div className="p-3 border-2 border-black bg-red-500/20 text-red-600 dark:text-red-400 font-bold text-xs sm:text-sm flex items-center gap-2">
-              <span className="text-base">⚠️</span>
-              <span className="break-words min-w-0">{error}</span>
+    <div className="page-head flex justify-center px-4 pb-20">
+      <div className="w-full max-w-[460px]" data-enter="">
+        <div className="contact-panel rounded-[32px] p-2.5">
+          <form
+            onSubmit={handleSubmit}
+            className="bg-surface flex w-full flex-col gap-6 rounded-[24px] p-7 shadow-[0_30px_60px_-40px_rgba(10,11,31,0.4)] sm:p-9"
+          >
+            <div className="flex items-center justify-between gap-4">
+              <span className="flex items-center gap-3">
+                <LogoMark className="h-8 w-8" />
+                <span className="text-text-muted font-mono text-xs tracking-[0.08em] uppercase">
+                  Portfolio admin
+                </span>
+              </span>
+              <ol className="flex gap-1.5" aria-label="Sign-in steps">
+                {steps.map((label, i) => (
+                  <li
+                    key={label}
+                    aria-current={i === current ? "step" : undefined}
+                    className={`h-[3px] w-8 rounded-full transition-colors duration-300 ${
+                      i <= current ? "bg-primary" : "bg-line"
+                    }`}
+                  >
+                    <span className="sr-only">{label}</span>
+                  </li>
+                ))}
+              </ol>
             </div>
-          )}
 
-          <div className="space-y-4">
+            <div>
+              <h1 className="text-[clamp(2rem,5vw,2.75rem)]">
+                {step === "email" ? "Sign In" : "Verify"}
+              </h1>
+              <p className="text-text-secondary mt-2">
+                {step === "email"
+                  ? "Enter your email to receive a one-time code."
+                  : `Enter the 6-digit code sent to ${email}.`}
+              </p>
+            </div>
+
+            {error && (
+              <div className="alert" role="alert">
+                <AlertCircle
+                  aria-hidden="true"
+                  className="text-signal mt-0.5 h-4 w-4 flex-none"
+                />
+                <span className="min-w-0 break-words">{error}</span>
+              </div>
+            )}
+
             {step === "email" ? (
-              <>
-                <div className="space-y-1">
-                  <label className="text-xs font-black uppercase tracking-widest">Email Address</label>
+              <div className="flex flex-col gap-4">
+                <div>
+                  <label htmlFor="admin-email" className="field-label">
+                    Email address
+                  </label>
                   <input
+                    id="admin-email"
                     type="email"
+                    autoComplete="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="admin@example.com"
                     required
                     disabled={loading}
-                    className="w-full p-3 border-2 border-black bg-background rounded-none outline-none focus:shadow-[4px_4px_0px_0px_var(--color-primary)] transition-all placeholder:text-muted-foreground/50 text-sm sm:text-base"
+                    className="glass-input"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full p-3 sm:p-4 bg-primary text-black font-black uppercase tracking-widest text-sm border-2 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-1 hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] active:translate-y-1 active:shadow-none transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="btn btn-primary w-full"
                 >
                   {loading ? "Sending..." : "Request OTP"}
+                  {loading ? (
+                    <Loader2
+                      aria-hidden="true"
+                      className="btn-icon animate-spin"
+                    />
+                  ) : (
+                    <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                  )}
                 </button>
-              </>
+              </div>
             ) : (
-              <>
-                <div className="space-y-1">
-                  <label className="text-xs font-black uppercase tracking-widest">Verification Code</label>
+              <div className="flex flex-col gap-4">
+                <div>
+                  <label htmlFor="admin-otp" className="field-label">
+                    Verification code
+                  </label>
                   <input
+                    id="admin-otp"
                     type="text"
                     value={otp}
                     onChange={(e) => setOtp(e.target.value)}
@@ -122,27 +161,39 @@ export default function LoginForm() {
                     maxLength={6}
                     disabled={loading}
                     inputMode="numeric"
-                    className="w-full p-3 border-2 border-black bg-background rounded-none outline-none focus:shadow-[4px_4px_0px_0px_var(--color-primary)] transition-all tracking-[0.4em] text-center font-bold text-lg sm:text-xl placeholder:tracking-normal placeholder:text-xs sm:placeholder:text-sm placeholder:text-muted-foreground/50"
+                    autoComplete="one-time-code"
+                    autoFocus
+                    className="glass-input text-center font-mono text-xl tracking-[0.5em] tabular-nums placeholder:font-sans placeholder:text-base placeholder:tracking-normal"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full p-3 sm:p-4 bg-accent-green text-white font-black uppercase tracking-widest text-sm border-2 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-1 hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] active:translate-y-1 active:shadow-none transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="btn btn-primary w-full"
                 >
                   {loading ? "Verifying..." : "Verify & Login"}
+                  {loading && (
+                    <Loader2
+                      aria-hidden="true"
+                      className="btn-icon animate-spin"
+                    />
+                  )}
                 </button>
                 <button
                   type="button"
-                  onClick={() => { setStep("email"); setError(null); }}
-                  className="w-full text-xs font-black uppercase tracking-widest text-muted-foreground hover:text-foreground transition-colors py-2"
+                  onClick={() => {
+                    setStep("email");
+                    setError(null);
+                  }}
+                  className="text-text-secondary hover:text-text inline-flex min-h-11 items-center justify-center gap-1.5 text-sm font-medium transition-colors"
                 >
-                  ← Change Email
+                  <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+                  Change email
                 </button>
-              </>
+              </div>
             )}
-          </div>
-        </form>
+          </form>
+        </div>
       </div>
     </div>
   );

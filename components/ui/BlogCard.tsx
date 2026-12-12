@@ -1,7 +1,11 @@
 "use client";
 
-import { Blog } from "@/types";
+import Image from "next/image";
+import { ArrowUpRight, Newspaper } from "lucide-react";
+import type { Blog } from "@/types";
 import { trackUserAction, AnalyticsEvents } from "@/lib/analytics";
+import { IMAGE_BLUR_DATA_URL } from "@/utils/constants";
+import { formatDate } from "@/utils/formatters";
 
 interface BlogCardProps {
   blog: Blog;
@@ -9,99 +13,78 @@ interface BlogCardProps {
   as?: "h2" | "h3";
 }
 
+const TONES = ["bg-world", "bg-primary-soft", "bg-steel", "bg-signal-soft"];
+
+/**
+ * One article as a row, like the landing's writing list: a framed cover,
+ * the facts, the title and the pitch, and an arrow that turns on hover.
+ * Rendered inside an `<li>`; hovering one row dims the others.
+ */
 export default function BlogCard({
   blog,
   index,
   as: Tag = "h3",
 }: BlogCardProps) {
-  const bgColors = [
-    "var(--color-primary)",
-    "var(--color-secondary)",
-    "var(--color-tertiary)",
-    "var(--color-accent-purple)",
-  ];
-  const color = bgColors[index % bgColors.length];
+  const tone = TONES[index % TONES.length];
 
   return (
     <a
       href={blog.url}
       target="_blank"
       rel="noopener noreferrer"
-      onClick={() => trackUserAction(AnalyticsEvents.BLOG_VIEW, { blog_title: blog.title, platform: blog.platform })}
-      className="group block h-full"
+      onClick={() =>
+        trackUserAction(AnalyticsEvents.BLOG_VIEW, {
+          blog_title: blog.title,
+          platform: blog.platform,
+        })
+      }
+      className="row-sweep group grid grid-cols-[1fr_auto] items-center gap-5 px-2 py-7 md:grid-cols-[200px_1fr_auto] md:gap-8 md:px-5 md:py-8"
       aria-label={`Read article: ${blog.title} on ${blog.platform}`}
     >
-      <article className="neo-card flex h-full flex-col overflow-hidden p-0">
-        {/* Thumbnail Area */}
-        <div
-          className="relative h-32 w-full overflow-hidden border-b-[3px] border-border"
-          style={{
-            backgroundColor: `color-mix(in srgb, ${color} 15%, transparent)`,
-          }}
+      <article className="contents">
+        <span
+          className={`hidden rounded-[16px] p-1.5 md:block ${tone}`}
+          aria-hidden={blog.thumbnail ? undefined : true}
         >
-          {/* Decorative Number */}
-          <div
-            className="absolute inset-0 flex items-center justify-center transition-transform group-hover:scale-110"
-            aria-hidden="true"
-          >
-            <div className="text-6xl font-black text-text-muted opacity-80">
-              {String(index + 1).padStart(2, "0")}
-            </div>
-          </div>
+          <span className="shot-img grid aspect-[16/10] place-items-center bg-white/60">
+            {blog.thumbnail ? (
+              <Image
+                src={blog.thumbnail}
+                alt={`Thumbnail for ${blog.title}`}
+                fill
+                className="object-cover"
+                sizes="200px"
+                loading="lazy"
+                placeholder="blur"
+                blurDataURL={IMAGE_BLUR_DATA_URL}
+              />
+            ) : (
+              <Newspaper className="text-primary h-6 w-6" />
+            )}
+          </span>
+        </span>
 
-          {/* Decorative geometric patterns */}
-          <div
-            className="absolute top-0 right-0 h-24 w-24 origin-top-right rounded-bl-full bg-black/5 transition-transform group-hover:scale-110"
-            aria-hidden="true"
-          />
-
-          {/* Platform badge */}
-          <div
-            className="absolute top-3 left-3 border-[2px] border-border px-2 py-1 text-xs font-bold tracking-wider text-black uppercase"
-            style={{ backgroundColor: color }}
-          >
-            {blog.platform}
-          </div>
-        </div>
-
-        <div className="flex flex-1 flex-col p-5">
-          <div className="mb-2">
-            <span className="text-xs font-bold text-text-muted">
-              {blog.date}
-            </span>
-          </div>
-
-          <Tag className="mb-3 line-clamp-2 text-xl leading-tight font-black transition-opacity group-hover:opacity-80 md:text-2xl">
-            {blog.title}
+        <span className="min-w-0">
+          <span className="row-meta meta">
+            <span>{blog.platform}</span>
+            <span aria-hidden="true" className="meta-sep" />
+            <time dateTime={blog.date}>
+              {formatDate(blog.date) || blog.date}
+            </time>
+          </span>
+          <Tag className="row-title mt-2.5 text-[clamp(1.25rem,2.4vw,1.875rem)] leading-tight font-semibold tracking-[-0.03em]">
+            <span className="row-title-text">{blog.title}</span>
           </Tag>
-
-          <p className="mb-6 line-clamp-3 flex-1 text-sm text-text-secondary">
-            {blog.description}
-          </p>
-
-          {/* Footer */}
-          <div className="flex items-center justify-between border-t-[2px] border-border pt-3">
-            <span
-              className="inline-flex items-center gap-1 text-sm font-bold tracking-wider uppercase transition-transform group-hover:translate-x-1 text-text"
-            >
-              Read Article
-              <svg
-                className="h-4 w-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
-                <path
-                  strokeLinecap="square"
-                  strokeLinejoin="miter"
-                  strokeWidth="3"
-                  d="M5 12h14M12 5l7 7-7 7"
-                />
-              </svg>
+          {blog.description && (
+            <span className="row-title text-text-secondary mt-2 line-clamp-2 block max-w-[62ch]">
+              {blog.description}
             </span>
-          </div>
-        </div>
+          )}
+        </span>
+
+        <span className="row-arrow" aria-hidden="true">
+          <ArrowUpRight className="h-5 w-5" />
+        </span>
       </article>
     </a>
   );

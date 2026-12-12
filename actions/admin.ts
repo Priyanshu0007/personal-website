@@ -3,59 +3,37 @@
 import { db } from "@/db";
 import { projects, blogs } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
-import { z } from "zod";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { cleanUrl, cleanUrls } from "@/utils/formatters";
-
-// ── Validation schemas ──────────────────────────────────────────
-
-const projectSchema = z.object({
-  slug: z.string().min(1, "Slug is required").regex(/^[a-z0-9-]+$/, "Slug must be lowercase with hyphens only"),
-  title: z.string().min(1, "Title is required"),
-  description: z.string().min(1, "Description is required"),
-  longDescription: z.string().min(1, "Long description is required"),
-  category: z.enum(["react-js", "react-native", "next-js", "other"]),
-  techStack: z.array(z.string()).min(1, "At least one tech is required"),
-  images: z.array(z.string().url("Must be a valid URL")),
-  thumbnail: z.string().url("Must be a valid URL"),
-  liveUrl: z.string().url("Must be a valid URL").nullable().or(z.literal("")),
-  githubUrl: z.string().url("Must be a valid URL").nullable().or(z.literal("")),
-  isFavorite: z.boolean(),
-  featured: z.boolean(),
-  createdAt: z.string().min(1, "Date is required"),
-  highlights: z.array(z.string()),
-  hide: z.boolean(),
-});
-
-const blogSchema = z.object({
-  id: z.string().min(1, "ID is required"),
-  title: z.string().min(1, "Title is required"),
-  url: z.string().url("Must be a valid URL"),
-  platform: z.string().min(1, "Platform is required"),
-  date: z.string().min(1, "Date is required"),
-  description: z.string().min(1, "Description is required"),
-  hide: z.boolean(),
-});
+import { projectSchema, blogSchema } from "@/lib/validations";
 
 // ── Toggle visibility ───────────────────────────────────────────
 
-export async function toggleProjectVisibility(id: number, currentHideStatus: boolean) {
+export async function toggleProjectVisibility(
+  id: number,
+  currentHideStatus: boolean
+) {
   await db
     .update(projects)
     .set({ hide: !currentHideStatus })
     .where(eq(projects.id, id));
 
+  revalidateTag("projects", "default");
   revalidatePath("/admin");
   revalidatePath("/projects");
   revalidatePath("/");
 }
 
-export async function toggleBlogVisibility(id: string, currentHideStatus: boolean) {
+export async function toggleBlogVisibility(
+  id: string,
+  currentHideStatus: boolean
+) {
   await db
     .update(blogs)
     .set({ hide: !currentHideStatus })
     .where(eq(blogs.id, id));
 
+  revalidateTag("blogs", "default");
   revalidatePath("/admin");
   revalidatePath("/blogs");
   revalidatePath("/");
@@ -89,6 +67,7 @@ export async function createProject(formData: unknown) {
     hide: data.hide,
   });
 
+  revalidateTag("projects", "default");
   revalidatePath("/admin");
   revalidatePath("/projects");
   revalidatePath("/");
@@ -126,6 +105,7 @@ export async function updateProject(id: number, formData: unknown) {
     })
     .where(eq(projects.id, id));
 
+  revalidateTag("projects", "default");
   revalidatePath("/admin");
   revalidatePath("/projects");
   revalidatePath(`/projects/${data.slug}`);
@@ -137,6 +117,7 @@ export async function updateProject(id: number, formData: unknown) {
 
 export async function deleteProject(id: number) {
   await db.delete(projects).where(eq(projects.id, id));
+  revalidateTag("projects", "default");
   revalidatePath("/admin");
   revalidatePath("/projects");
   revalidatePath("/");
@@ -163,6 +144,7 @@ export async function createBlog(formData: unknown) {
     hide: data.hide,
   });
 
+  revalidateTag("blogs", "default");
   revalidatePath("/admin");
   revalidatePath("/blogs");
   revalidatePath("/");
@@ -191,6 +173,7 @@ export async function updateBlog(originalId: string, formData: unknown) {
     })
     .where(eq(blogs.id, originalId));
 
+  revalidateTag("blogs", "default");
   revalidatePath("/admin");
   revalidatePath("/blogs");
   revalidatePath("/");
@@ -201,6 +184,7 @@ export async function updateBlog(originalId: string, formData: unknown) {
 
 export async function deleteBlog(id: string) {
   await db.delete(blogs).where(eq(blogs.id, id));
+  revalidateTag("blogs", "default");
   revalidatePath("/admin");
   revalidatePath("/blogs");
   revalidatePath("/");

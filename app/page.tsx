@@ -1,466 +1,180 @@
 import Link from "next/link";
-import Image from "next/image";
-import { Suspense } from "react";
+import { Suspense, type CSSProperties } from "react";
+import { ArrowUpRight } from "lucide-react";
 import {
-  getLandingData,
-  getFeaturedProjects,
-  getPersonalData,
   getAllBlogs,
+  getFeaturedProjects,
+  getLandingData,
+  getPersonalData,
 } from "@/lib/data";
-import SectionHeading from "@/components/ui/SectionHeading";
-import ProjectCard from "@/components/ui/ProjectCard";
-import HobbyCard from "@/components/ui/HobbyCard";
-import BlogCard from "@/components/ui/BlogCard";
-import Marquee from "@/components/ui/Marquee";
-import HeroShapes from "@/components/ui/HeroShapes";
-import ContactForm from "@/components/ui/ContactForm";
+import IntroLoader from "@/components/landing/IntroLoader";
+import HeroWorld from "@/components/landing/HeroWorld";
+import ScrollRevealText from "@/components/landing/ScrollRevealText";
+import OpenSource from "@/components/landing/OpenSource";
+import QuestionsPanel from "@/components/landing/QuestionsPanel";
+import WorkCard from "@/components/landing/WorkCard";
+import StackList from "@/components/landing/StackList";
+import WritingRow from "@/components/landing/WritingRow";
+import OffTheClock from "@/components/landing/OffTheClock";
+import ContactPanel from "@/components/ui/ContactPanel";
 import { envConfig } from "@/utils/envConfig";
 
 // Revalidate every hour (3600 seconds) - ISR for incremental updates
 export const revalidate = 3600;
 
-async function FeaturedProjectsSection() {
-  const featuredProjects = await getFeaturedProjects();
+const PROFILE_FALLBACK =
+  "https://cdn.statically.io/gh/Priyanshu0007/CDN@main/profile.png";
 
+async function WorkStack() {
+  const projects = await getFeaturedProjects();
   return (
-    <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8">
-      {featuredProjects.map((project, i) => (
-        <ProjectCard key={project.id} project={project} index={i} />
+    <StackList>
+      {projects.map((project, i) => (
+        <li
+          key={project.id}
+          className="stack-card"
+          style={{ "--stack-i": i } as CSSProperties}
+        >
+          <WorkCard project={project} index={i} total={projects.length} />
+        </li>
       ))}
-    </div>
+    </StackList>
   );
 }
 
-async function LatestBlogsSection() {
-  const allBlogs = await getAllBlogs();
-  const blogs = allBlogs.slice(0, 3);
-
+async function WritingList() {
+  const blogs = (await getAllBlogs()).slice(0, 4);
   return (
-    <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8 lg:grid-cols-3">
+    <ul className="border-line border-t">
       {blogs.map((blog, i) => (
-        <BlogCard key={blog.id} blog={blog} index={i} />
+        <WritingRow key={blog.id} blog={blog} index={i} />
+      ))}
+    </ul>
+  );
+}
+
+function StackSkeleton() {
+  return (
+    <div className="flex flex-col gap-6" aria-hidden="true">
+      {[0, 1].map((i) => (
+        <div
+          key={i}
+          className="bg-surface border-border h-[480px] animate-pulse rounded-[28px] border"
+        />
       ))}
     </div>
   );
 }
 
-export default async function Home() {
+function RowsSkeleton() {
+  return (
+    <div className="border-line border-t" aria-hidden="true">
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="border-line h-28 animate-pulse border-b" />
+      ))}
+    </div>
+  );
+}
+
+export default function Home() {
   const landing = getLandingData();
-  const personal = getPersonalData();
+  const { hero, statement, openSource, questions, work, loop } = landing;
+  const { offTheClock, writing, contact } = landing;
+  const { socials } = getPersonalData();
 
   return (
     <>
-      {/* ===================== HERO SECTION ===================== */}
-      <section className="section relative overflow-hidden" id="hero">
-        {/* Decorative shapes */}
-        <HeroShapes />
+      <IntroLoader />
 
-        <div className="relative z-10 container">
-          <div className="flex flex-col items-center gap-12 py-4 md:py-8 lg:flex-row lg:gap-16">
-            {/* Hero Text Content */}
-            <div className="order-2 flex-1 lg:order-1">
-              <div className="max-w-3xl">
-                {/* Greeting */}
-                <div className="mb-6 md:mb-8">
-                  <span className="inline-block -rotate-2 transform border-[3px] border-text bg-text px-4 py-1.5 text-lg font-black text-surface shadow-[4px_4px_0px_var(--color-primary)] md:text-xl">
-                    {landing.hero.greeting}
-                  </span>
-                </div>
+      {/* ===================== HERO: the scroll-driven world ===================== */}
+      <HeroWorld hero={hero} stages={loop.stages} stepsLabel={loop.eyebrow} />
 
-                {/* Name - Single H1 for SEO */}
-                <h1
-                  className="mb-4 text-5xl md:text-7xl"
-                  style={{
-                    fontFamily: "var(--font-heading), system-ui, sans-serif",
-                  }}
-                >
-                  <span className="neo-highlight">{landing.hero.name}</span>
-                </h1>
-
-                {/* Tagline */}
-                <p
-                  className="mb-6 text-2xl font-extrabold text-text md:text-4xl"
-                  style={{
-                    fontFamily: "var(--font-heading), system-ui, sans-serif",
-                  }}
-                >
-                  {landing.hero.tagline}
-                </p>
-
-                {/* Description */}
-                <p className="mb-8 max-w-2xl text-lg leading-relaxed text-text-secondary md:text-xl">
-                  {landing.hero.description}
-                </p>
-
-                {/* Role badges */}
-                <div className="mb-10 flex max-w-2xl flex-wrap gap-2">
-                  {landing.hero.roles.map((role, i) => {
-                    const colors = [
-                      "var(--color-primary)",
-                      "var(--color-secondary)",
-                      "var(--color-tertiary)",
-                      "var(--color-accent-purple)",
-                    ];
-                    return (
-                      <span
-                        key={role}
-                        className="neo-badge text-sm"
-                        style={{
-                          backgroundColor: colors[i % colors.length],
-                          color: "#000000",
-                        }}
-                      >
-                        {role}
-                      </span>
-                    );
-                  })}
-                </div>
-
-                {/* CTA Buttons */}
-                <div className="flex flex-wrap gap-4">
-                  <Link
-                    href={landing.hero.ctaPrimary.href}
-                    className="neo-btn neo-btn-primary neo-btn-lg"
-                    scroll={false}
-                    id="hero-cta-primary"
-                  >
-                    {landing.hero.ctaPrimary.label}{" "}
-                    <span aria-hidden="true">→</span>
-                  </Link>
-                  <a
-                    href={landing.hero.ctaSecondary.href}
-                    className="neo-btn neo-btn-secondary neo-btn-lg"
-                    id="hero-cta-secondary"
-                  >
-                    {landing.hero.ctaSecondary.label}
-                  </a>
-                </div>
-
-                {/* Social strip */}
-                <div className="mt-10 flex items-center gap-4">
-                  <span className="text-sm font-bold tracking-wider text-text-muted uppercase">
-                    Find me on
-                  </span>
-                  <div
-                    className="h-[2px] w-8 bg-border"
-                    aria-hidden="true"
-                  />
-                  <a
-                    href={personal.socials.github}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-sm font-bold underline decoration-primary decoration-2 underline-offset-4 transition-colors hover:text-secondary"
-                    aria-label="Visit GitHub Profile"
-                  >
-                    GitHub
-                  </a>
-                  <a
-                    href={personal.socials.linkedin}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-sm font-bold underline decoration-tertiary decoration-2 underline-offset-4 transition-colors hover:text-secondary"
-                    aria-label="Visit LinkedIn Profile"
-                  >
-                    LinkedIn
-                  </a>
-                </div>
-              </div>
-            </div>
-
-            {/* Hero Image */}
-            <div className="order-1 w-full max-w-[320px] flex-shrink-0 lg:order-2 lg:max-w-[380px]">
-              <div className="group relative">
-                {/* Background shadow box */}
-                <div
-                  className="absolute inset-0 translate-x-4 translate-y-4 border-[3px] border-text bg-secondary transition-transform group-hover:translate-x-2 group-hover:translate-y-2"
-                  aria-hidden="true"
-                />
-
-                {/* Image container */}
-                <div className="relative overflow-hidden border-[3px] border-text bg-surface">
-                  <Image
-                    src={
-                      envConfig.profilePicUrl ||
-                      "https://cdn.statically.io/gh/Priyanshu0007/CDN@main/profile.png"
-                    }
-                    alt={`Profile picture of ${landing.hero.name}`}
-                    width={828}
-                    height={1079}
-                    className="h-auto w-full object-cover grayscale transition-[filter] duration-500 lg:hover:grayscale-0"
-                    priority
-                    fetchPriority="high"
-                    sizes="(max-width: 768px) 100vw, (max-width: 1024px) 380px, 450px"
-                  />
-                </div>
-
-                {/* Floating badge over image */}
-                <div className="absolute -right-4 -bottom-4 rotate-3 border-[3px] border-text bg-primary px-4 py-2 text-sm font-black shadow-[4px_4px_0px_var(--color-text)]">
-                  HI THERE!{" "}
-                  <span role="img" aria-label="Waving hand">
-                    👋
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
+      {/* ===================== WHAT I DO ===================== */}
+      <section id="about" className="section">
+        <div className="container grid gap-6 md:grid-cols-[1fr_2.4fr]">
+          <p className="eyebrow" data-reveal="">
+            {statement.eyebrow}
+          </p>
+          <ScrollRevealText
+            text={statement.text}
+            className="!text-text text-[clamp(1.75rem,3.6vw,3.25rem)] leading-[1.1] font-medium tracking-[-0.035em]"
+          />
         </div>
       </section>
 
-      {/* ===================== ABOUT SECTION ===================== */}
-      <section
-        className="section border-y-[3px] border-border bg-surface"
-        id="about"
-      >
-        <div className="container">
-          <SectionHeading
-            title={landing.about.heading}
-            subtitle="A quick intro to who I am and what I do."
-          />
+      {/* ===================== OPEN SOURCE ===================== */}
+      <OpenSource data={openSource} githubUrl={socials.github} />
 
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-5 lg:gap-12">
-            {/* Bio */}
-            <div className="lg:col-span-3">
-              <p className="mb-4 text-lg leading-relaxed">
-                {landing.about.bio}
-              </p>
-              <p className="text-lg leading-relaxed text-text-secondary">
-                {landing.about.bioExtended}
-              </p>
-            </div>
-
-            {/* Stats & Skills */}
-            <div className="space-y-6 lg:col-span-2">
-              {/* Stats */}
-              <div className="grid grid-cols-3 gap-3">
-                {[
-                  {
-                    label: "Years Exp.",
-                    value: landing.about.experience.years,
-                    color: "var(--color-primary)",
-                  },
-                  {
-                    label: "Projects",
-                    value: landing.about.experience.projects,
-                    color: "var(--color-secondary)",
-                  },
-                  {
-                    label: "Technologies",
-                    value: landing.about.experience.technologies,
-                    color: "var(--color-tertiary)",
-                  },
-                ].map((stat) => (
-                  <div
-                    key={stat.label}
-                    className="neo-card-flat p-4 text-center"
-                  >
-                    <div
-                      className="mb-1 text-2xl font-extrabold md:text-3xl"
-                      style={{
-                        fontFamily:
-                          "var(--font-heading), system-ui, sans-serif",
-                      }}
-                    >
-                      <span className="neo-highlight" style={{ backgroundColor: stat.color }}>
-                        {stat.value}
-                      </span>
-                    </div>
-                    <div className="text-xs font-bold tracking-wider text-text-muted uppercase">
-                      {stat.label}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Skills */}
-              <div>
-                <h3 className="mb-3 text-sm font-extrabold tracking-wider text-text-muted uppercase">
-                  Skills & Technologies
-                </h3>
-                <div className="flex flex-wrap gap-2">
-                  {landing.about.skills.map((skill) => (
-                    <span
-                      key={skill}
-                      className="neo-badge neo-badge-outline text-xs"
-                    >
-                      {skill}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+      {/* ===================== QUESTIONS ===================== */}
+      <section id="questions" className="px-3 py-10 md:px-5">
+        <QuestionsPanel
+          data={questions}
+          photoUrl={envConfig.profilePicUrl || PROFILE_FALLBACK}
+        />
       </section>
 
-      {/* ===================== FEATURED PROJECTS ===================== */}
-      <section className="section" id="featured-projects">
-        <div className="container">
-          <SectionHeading
-            title="Featured Projects"
-            subtitle="A selection of my recent work that I'm most proud of."
-            accent="var(--color-secondary)"
-          />
-
-          <Suspense
-            fallback={
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8">
-                {[1, 2].map((i) => (
-                  <div
-                    key={i}
-                    className="h-[400px] w-full animate-pulse border-[3px] border-border bg-surface-secondary"
-                  />
-                ))}
-              </div>
-            }
-          >
-            <FeaturedProjectsSection />
+      {/* ===================== SELECTED WORK ===================== */}
+      <section id="work" className="section">
+        <div className="container text-center" data-reveal="">
+          <p className="eyebrow">{work.eyebrow}</p>
+          <h2 className="display-md mx-auto mt-4 max-w-[16ch]">
+            {work.heading}
+          </h2>
+        </div>
+        <div className="container mt-14 md:mt-20">
+          <Suspense fallback={<StackSkeleton />}>
+            <WorkStack />
           </Suspense>
-
-          {/* View All CTA */}
-          <div className="mt-10 text-center">
+          <div className="mt-14 flex justify-center" data-reveal="">
             <Link
-              href="/projects"
-              className="neo-btn neo-btn-primary neo-btn-lg"
-              transitionTypes={["nav-forward"]}
-              scroll={false}
+              href={work.cta.href}
               id="view-all-projects"
-              aria-label="View all projects in my portfolio"
+              className="btn btn-ghost"
             >
-              View All Projects <span aria-hidden="true">→</span>
+              {work.cta.label}
+              <ArrowUpRight aria-hidden="true" className="btn-icon" />
             </Link>
           </div>
         </div>
       </section>
 
-      {/* ===================== LATEST BLOGS ===================== */}
-      <section
-        className="section border-y-[3px] border-border bg-surface"
-        id="latest-blogs"
-      >
+      {/* ===================== WRITING ===================== */}
+      <section id="latest-blogs" className="section">
         <div className="container">
-          <SectionHeading
-            title="Writing & Thoughts"
-            subtitle="My latest articles on development, design, and software engineering."
-            accent="var(--color-tertiary)"
-          />
-
-          <Suspense
-            fallback={
-              <div
-                className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8 lg:grid-cols-3"
-                aria-hidden="true"
-              >
-                {[1, 2, 3].map((i) => (
-                  <div
-                    key={i}
-                    className="h-[300px] w-full animate-pulse border-[3px] border-border bg-surface-secondary"
-                  />
-                ))}
-              </div>
-            }
+          <div
+            className="flex flex-wrap items-end justify-between gap-6"
+            data-reveal=""
           >
-            <LatestBlogsSection />
-          </Suspense>
-
-          {/* View All CTA */}
-          <div className="mt-10 text-center">
+            <div>
+              <p className="eyebrow">{writing.eyebrow}</p>
+              <h2 className="display-md mt-4">{writing.heading}</h2>
+            </div>
             <Link
-              href="/blogs"
-              className="neo-btn neo-btn-primary neo-btn-lg"
-              transitionTypes={["nav-forward"]}
-              scroll={false}
+              href={writing.cta.href}
               id="view-all-blogs"
-              aria-label="View all articles in my blog"
+              className="btn btn-ghost"
             >
-              View All Articles <span aria-hidden="true">→</span>
+              {writing.cta.label}
+              <ArrowUpRight aria-hidden="true" className="btn-icon" />
             </Link>
           </div>
-        </div>
-      </section>
-
-      {/* ===================== TECH STACK MARQUEE ===================== */}
-      <Marquee items={landing.techStack} />
-
-      {/* ===================== BEYOND CODE ===================== */}
-      <section
-        className="section border-y-[3px] border-border bg-surface"
-        id="beyond-code"
-      >
-        <div className="container">
-          <SectionHeading
-            title={landing.beyondCode.heading}
-            subtitle={landing.beyondCode.subheading}
-            accent="var(--color-accent-purple)"
-          />
-
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:gap-8 lg:grid-cols-3">
-            {landing.beyondCode.hobbies.map((hobby, i) => (
-              <HobbyCard key={hobby.title} hobby={hobby} index={i} />
-            ))}
+          <div className="mt-12">
+            <Suspense fallback={<RowsSkeleton />}>
+              <WritingList />
+            </Suspense>
           </div>
         </div>
       </section>
 
-      {/* ===================== CONTACT SECTION ===================== */}
-      <section className="section" id="contact">
-        <div className="container">
-          <div className="mx-auto max-w-3xl text-center">
-            <SectionHeading
-              title={landing.contact.heading}
-              subtitle={landing.contact.subheading}
-              accent="var(--color-secondary)"
-              align="center"
-            />
+      {/* ===================== OFF THE CLOCK ===================== */}
+      <OffTheClock data={offTheClock} />
 
-            {/* Contact buttons */}
-            <div className="mb-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
-              {/* <a
-                href={`mailto:${landing.contact.email}`}
-                className="neo-btn neo-btn-accent neo-btn-lg w-full sm:w-auto"
-                id="contact-email"
-              >
-                ✉️ Send Email
-              </a> */}
-              <a
-                href={personal.socials.linkedin}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="neo-btn neo-btn-secondary neo-btn-lg w-full sm:w-auto"
-                id="contact-linkedin"
-              >
-                <span role="img" aria-label="Briefcase" className="mr-1">
-                  💼
-                </span>{" "}
-                Connect on LinkedIn
-              </a>
-              <a
-                href={personal.socials.github}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="neo-btn neo-btn-secondary neo-btn-lg w-full sm:w-auto"
-                id="contact-github"
-              >
-                <span role="img" aria-label="Octocat" className="mr-1">
-                  🐙
-                </span>{" "}
-                GitHub Profile
-              </a>
-            </div>
-
-            {/* Or divider */}
-            <div className="my-8 flex items-center gap-4" aria-hidden="true">
-              <div className="h-[3px] flex-1 bg-border" />
-              <span className="text-sm font-extrabold tracking-wider text-text-muted uppercase">
-                Or drop a message
-              </span>
-              <div className="h-[3px] flex-1 bg-border" />
-            </div>
-
-            {/* Simple contact form */}
-            <ContactForm />
-          </div>
-        </div>
-      </section>
+      {/* ===================== CONTACT ===================== */}
+      <ContactPanel
+        eyebrow={contact.eyebrow}
+        heading={contact.heading}
+        subheading={contact.subheading}
+      />
     </>
   );
 }

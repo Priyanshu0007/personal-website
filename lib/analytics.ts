@@ -33,13 +33,13 @@ export const AnalyticsEvents = {
 
 declare global {
   interface Window {
-    clarity?: (...args: any[]) => void;
+    clarity?: (...args: unknown[]) => void;
   }
 }
 
 // Helper function with strict typing for the event name
 export const trackUserAction = (
-  eventName: typeof AnalyticsEvents[keyof typeof AnalyticsEvents],
+  eventName: (typeof AnalyticsEvents)[keyof typeof AnalyticsEvents],
   params?: Record<string, string | number | boolean>
 ) => {
   // Track with Firebase

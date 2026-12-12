@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Download, Link2, Check } from "lucide-react";
 
 interface ResumeActionsProps {
   resumeUrl: string;
@@ -52,34 +53,29 @@ export default function ResumeActions({ resumeUrl }: ResumeActionsProps) {
   if (!resumeUrl) return null;
 
   return (
-    <div className="mb-8 flex flex-wrap items-center justify-center gap-4">
-      <a
-        href={resumeUrl}
-        onClick={handleDownload}
-        className="neo-btn neo-btn-primary"
-      >
-        <span role="img" aria-label="Download" className="mr-1">
-          📥
-        </span>{" "}
-        Download Resume
+    <>
+      <a href={resumeUrl} onClick={handleDownload} className="btn btn-primary">
+        <Download aria-hidden="true" className="h-4 w-4" />
+        Download resume
       </a>
-      <button onClick={handleCopyLink} className="neo-btn neo-btn-secondary">
+      <button
+        type="button"
+        onClick={handleCopyLink}
+        className="btn btn-ghost"
+        aria-live="polite"
+      >
         {copied ? (
           <>
-            <span role="img" aria-label="Check" className="mr-1">
-              ✅
-            </span>{" "}
-            Copied!
+            <Check aria-hidden="true" className="text-accent-green h-4 w-4" />
+            Copied
           </>
         ) : (
           <>
-            <span role="img" aria-label="Link" className="mr-1">
-              🔗
-            </span>{" "}
-            Copy Link
+            <Link2 aria-hidden="true" className="h-4 w-4" />
+            Copy link
           </>
         )}
       </button>
-    </div>
+    </>
   );
 }

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import SectionHeading from "@/components/ui/SectionHeading";
+import type { CSSProperties } from "react";
+import { Code2, Dumbbell, Gamepad2, PenTool, Sparkles } from "lucide-react";
+import PageHeader from "@/components/ui/PageHeader";
 import { getPersonalData } from "@/lib/data";
 
 export const metadata: Metadata = {
@@ -20,8 +22,7 @@ export const metadata: Metadata = {
 const usesData = {
   development: {
     title: "Development",
-    emoji: "⚡",
-    color: "var(--color-primary)",
+    icon: Code2,
     items: [
       {
         name: "React Native & Expo",
@@ -62,8 +63,7 @@ const usesData = {
   },
   ai: {
     title: "AI Tools",
-    emoji: "🤖",
-    color: "var(--color-accent-purple)",
+    icon: Sparkles,
     items: [
       {
         name: "Claude Code",
@@ -84,8 +84,7 @@ const usesData = {
   },
   design: {
     title: "Design",
-    emoji: "🎨",
-    color: "var(--color-secondary)",
+    icon: PenTool,
     items: [
       {
         name: "Figma",
@@ -111,8 +110,7 @@ const usesData = {
   },
   gaming: {
     title: "Gaming",
-    emoji: "🎮",
-    color: "var(--color-accent-orange)",
+    icon: Gamepad2,
     items: [
       {
         name: "BGMI",
@@ -137,8 +135,7 @@ const usesData = {
   },
   fitness: {
     title: "Fitness",
-    emoji: "💪",
-    color: "var(--color-accent-green)",
+    icon: Dumbbell,
     items: [
       {
         name: "HIIT",
@@ -183,62 +180,67 @@ export default function UsesPage() {
   };
 
   return (
-    <section className="section" id="uses-page">
+    <div id="uses-page" className="pb-[var(--section-padding)]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
-      <div className="container">
-        <SectionHeading
-          title="What I Use"
-          subtitle="The tools, apps, and gear that power my daily workflow — from code to cardio."
-          accent="var(--color-accent-purple)"
-          as="h1"
-        />
+      <PageHeader
+        title="What I Use"
+        lede="The tools, apps, and gear that power my daily workflow — from code to cardio."
+      />
 
-        <div className="space-y-12">
-          {sections.map((section) => (
-            <div key={section.title}>
-              {/* Section header */}
-              <div className="mb-6 flex items-center gap-3">
+      <div className="container mt-14 md:mt-20">
+        {sections.map((section) => {
+          const Icon = section.icon;
+          return (
+            <section
+              key={section.title}
+              aria-labelledby={`uses-${section.title}`}
+              className="border-line grid gap-8 border-t py-12 md:grid-cols-[1fr_2.2fr] md:gap-12 md:py-16"
+            >
+              <div className="flex items-center gap-4 self-start md:sticky md:top-28 md:flex-col md:items-start">
                 <span
-                  className="flex h-10 w-10 items-center justify-center border-[3px] border-border text-xl"
-                  style={{ backgroundColor: section.color }}
                   role="img"
                   aria-label={`${section.title} icon`}
+                  className="bg-primary-soft text-primary grid h-12 w-12 flex-none place-items-center rounded-2xl"
                 >
-                  {section.emoji}
+                  <Icon aria-hidden="true" className="h-5 w-5" />
                 </span>
-                <h2
-                  className="text-2xl font-extrabold"
-                  style={{
-                    fontFamily: "var(--font-heading), system-ui, sans-serif",
-                  }}
-                >
-                  {section.title}
-                </h2>
+                <div>
+                  <h2
+                    id={`uses-${section.title}`}
+                    className="text-[clamp(1.75rem,3vw,2.5rem)]"
+                  >
+                    {section.title}
+                  </h2>
+                  <p className="text-text-muted mt-1 font-mono text-xs tracking-[0.08em] uppercase">
+                    {section.items.length} picks
+                  </p>
+                </div>
               </div>
 
-              {/* Items grid */}
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {section.items.map((item) => (
-                  <div
+              <ul className="grid gap-x-10 sm:grid-cols-2">
+                {section.items.map((item, i) => (
+                  <li
                     key={item.name}
-                    className="neo-card-flat p-5 transition-colors hover:bg-bg-secondary"
+                    className="border-line border-b py-5 first:pt-0 sm:[&:nth-child(2)]:pt-0"
+                    data-reveal=""
+                    style={{ "--reveal-i": i % 2 } as CSSProperties}
                   >
-                    <h3 className="mb-1 text-base font-extrabold">
+                    <h3 className="text-[1.1875rem] font-semibold tracking-[-0.02em]">
                       {item.name}
                     </h3>
-                    <p className="text-sm text-text-secondary">
+                    <p className="text-text-secondary mt-1.5">
                       {item.description}
                     </p>
-                  </div>
+                  </li>
                 ))}
-              </div>
-            </div>
-          ))}
-        </div>
+              </ul>
+            </section>
+          );
+        })}
       </div>
-    </section>
+    </div>
   );
 }

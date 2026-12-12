@@ -2,8 +2,11 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { ArrowUpRight, Star } from "lucide-react";
 import { trackUserAction, AnalyticsEvents } from "@/lib/analytics";
 import type { Project } from "@/types";
+import { IMAGE_BLUR_DATA_URL } from "@/utils/constants";
+import { CATEGORY_LABELS } from "@/utils/projects";
 
 interface ProjectCardProps {
   project: Project;
@@ -11,133 +14,106 @@ interface ProjectCardProps {
   as?: "h2" | "h3";
 }
 
-const categoryColors: Record<string, string> = {
-  "react-js": "var(--color-tertiary)",
-  "react-native": "var(--color-accent-purple)",
-  "next-js": "var(--color-secondary)",
-  other: "var(--color-accent-orange)",
-};
+/** The same tinted stages the landing's work cards sit on, in turn. */
+const TONES = [
+  "bg-world",
+  "bg-primary-soft",
+  "bg-steel",
+  "bg-signal-soft",
+] as const;
 
-const categoryLabels: Record<string, string> = {
-  "react-js": "React JS",
-  "react-native": "React Native",
-  "next-js": "Next.js",
-  other: "Other",
-};
-
+/**
+ * A project in the index: its screenshot framed on a tinted stage, then the
+ * facts and the pitch. The frame settles flat and the title underlines on
+ * hover; the whole card is one link.
+ */
 export default function ProjectCard({
   project,
+  index = 0,
   as: Tag = "h3",
 }: ProjectCardProps) {
+  const tone = TONES[index % TONES.length];
+  const date = new Date(project.createdAt).toLocaleDateString("en-US", {
+    month: "short",
+    year: "numeric",
+  });
+
   return (
     <Link
       href={`/projects/${project.slug}`}
       transitionTypes={["nav-forward"]}
       scroll={false}
       prefetch={true}
-      onClick={() => trackUserAction(AnalyticsEvents.PROJECT_VIEW, { project_slug: project.slug, project_name: project.title })}
-      className="group block"
+      onClick={() =>
+        trackUserAction(AnalyticsEvents.PROJECT_VIEW, {
+          project_slug: project.slug,
+          project_name: project.title,
+        })
+      }
+      className="group block h-full rounded-[24px]"
       id={`project-card-${project.slug}`}
       aria-label={`View project: ${project.title}`}
     >
-      <article className="neo-card flex h-full flex-col overflow-hidden p-0">
-        {/* Thumbnail */}
-        <div
-          className="relative aspect-[16/10] w-full overflow-hidden border-b-[3px] border-border"
-          style={{
-            backgroundColor: `color-mix(in srgb, ${
-              categoryColors[project.category]
-            } 15%, transparent)`,
-          }}
-        >
-          <Image
-            src={project.thumbnail}
-            alt={`Thumbnail for ${project.title}`}
-            fill
-            className="object-contain transition-transform duration-500 group-hover:scale-105"
-            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 400px"
-            loading="lazy"
-          />
-
-          {/* Favorite badge */}
+      <article className="flex h-full flex-col">
+        <div className={`shot-stage ${tone}`}>
           {project.isFavorite && (
-            <div
-              className="absolute top-3 right-3 flex h-8 w-8 items-center justify-center border-[2px] border-border bg-primary text-sm"
+            <span
               role="img"
               aria-label="Favorite project"
+              className="bg-surface text-primary absolute top-3 right-3 z-10 grid h-9 w-9 place-items-center rounded-full shadow-[0_8px_20px_-10px_rgba(10,11,31,0.5)]"
             >
-              ★
-            </div>
+              <Star aria-hidden="true" className="h-4 w-4 fill-current" />
+            </span>
           )}
-
-          {/* Category badge */}
-          <div
-            className="absolute top-3 left-3 border-[2px] border-border px-2 py-1 text-xs font-bold tracking-wider text-black uppercase"
-            style={{ backgroundColor: categoryColors[project.category] }}
-          >
-            {categoryLabels[project.category]}
+          <div className="shot-frame shot-tilt">
+            <div className="shot-img aspect-[16/10]">
+              {project.thumbnail ? (
+                <Image
+                  src={project.thumbnail}
+                  alt={`Thumbnail for ${project.title}`}
+                  fill
+                  className="object-cover object-top"
+                  sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 400px"
+                  loading="lazy"
+                  placeholder="blur"
+                  blurDataURL={IMAGE_BLUR_DATA_URL}
+                />
+              ) : null}
+            </div>
           </div>
         </div>
 
-        {/* Content */}
-        <div className="flex flex-1 flex-col p-5">
-          <div className="relative mb-2 h-7 overflow-hidden">
-            <Tag className="absolute inset-0 overflow-hidden text-xl font-extrabold text-ellipsis whitespace-nowrap transition-opacity group-hover:opacity-0">
-              {project.title}
-            </Tag>
-            <div
-              className="pointer-events-none absolute inset-0 flex items-center opacity-0 transition-opacity group-hover:opacity-100"
-              aria-hidden="true"
-            >
-              <div
-                className="marquee-track [animation-play-state:paused] group-hover:[animation-play-state:running]"
-                style={{ animationDuration: "6s" }}
-              >
-                {[...Array(8)].map((_, i) => (
-                  <span
-                    key={i}
-                    className="mr-8 text-xl font-extrabold whitespace-nowrap"
-                  >
-                    {project.title}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <p className="mb-4 line-clamp-2 flex-1 text-sm text-text-secondary">
+        <div className="flex flex-1 flex-col px-1 pt-6">
+          <p className="meta">
+            <span>{CATEGORY_LABELS[project.category]}</span>
+            <span aria-hidden="true" className="meta-sep" />
+            <span>{date}</span>
+          </p>
+          <Tag className="mt-3 text-[clamp(1.375rem,2.2vw,1.75rem)] leading-tight font-semibold tracking-[-0.03em]">
+            <span className="link-draw">{project.title}</span>
+          </Tag>
+          <p className="text-text-secondary mt-3 line-clamp-2">
             {project.description}
           </p>
 
-          {/* Tech Stack */}
-          <div className="mb-4 flex flex-wrap gap-1.5">
+          <ul className="mt-5 flex flex-wrap gap-1.5" aria-label="Built with">
             {project.techStack.slice(0, 4).map((tech) => (
-              <span
-                key={tech}
-                className="neo-badge neo-badge-outline text-[0.65rem]"
-              >
+              <li key={tech} className="tag tag-quiet">
                 {tech}
-              </span>
+              </li>
             ))}
             {project.techStack.length > 4 && (
-              <span className="neo-badge neo-badge-outline text-[0.65rem]">
-                +{project.techStack.length - 4}
-              </span>
+              <li className="tag tag-quiet">+{project.techStack.length - 4}</li>
             )}
-          </div>
+          </ul>
 
-          {/* Footer */}
-          <div className="flex items-center justify-between border-t-[2px] border-border pt-3">
-            <span className="text-xs font-bold text-text-muted">
-              {new Date(project.createdAt).toLocaleDateString("en-US", {
-                month: "short",
-                year: "numeric",
-              })}
-            </span>
-            <span className="inline-flex items-center gap-1 text-sm font-bold text-text transition-transform group-hover:translate-x-1">
-              View Details →
-            </span>
-          </div>
+          <span className="text-text mt-auto inline-flex items-center gap-1.5 pt-6 text-sm font-semibold">
+            View details
+            <ArrowUpRight
+              aria-hidden="true"
+              className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+            />
+          </span>
         </div>
       </article>
     </Link>

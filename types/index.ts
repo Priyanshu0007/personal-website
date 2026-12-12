@@ -32,6 +32,7 @@ export interface Blog {
   platform: string;
   date: string;
   description: string;
+  thumbnail?: string;
   hide: boolean;
 }
 
@@ -62,53 +63,123 @@ export interface PersonalData {
   seo: SEOConfig;
 }
 
-export interface HeroData {
-  greeting: string;
-  name: string;
-  tagline: string;
-  description: string;
-  roles: string[];
-  ctaPrimary: { label: string; href: string };
-  ctaSecondary: { label: string; href: string };
+export interface LinkAction {
+  label: string;
+  href: string;
 }
+
+export interface HeroData {
+  eyebrow: string;
+  /** The h1, one entry per line. */
+  headline: string[];
+  summary: string;
+  ctaPrimary: LinkAction;
+  ctaSecondary: LinkAction;
+  /** Under the headline: what scrolling does. */
+  scrollHint: string;
+  /** Corner note: what clicking the city does. */
+  interactHint: string;
+  /** Legend over the story: what the moving blue block stands for. */
+  storyHint: string;
+}
+
+export interface StatementData {
+  eyebrow: string;
+  text: string;
+}
+
+export interface QuestionsData {
+  headingLead: string;
+  headingTail: string;
+  items: string[];
+}
+
+export interface SectionIntro {
+  eyebrow: string;
+  heading: string;
+}
+
+export interface WorkSectionData extends SectionIntro {
+  cta: LinkAction;
+}
+
+export interface LoopStage {
+  title: string;
+  body: string;
+  tools: string[];
+}
+
+export interface LoopSectionData extends SectionIntro {
+  stages: LoopStage[];
+}
+
+/** One merged pull request to someone else's repository. */
+export interface OpenSourcePr {
+  title: string;
+  /** owner/name */
+  repo: string;
+  url: string;
+  /** ISO date the PR was merged (closed). */
+  mergedAt: string;
+}
+
+export interface OpenSourceRepo {
+  /** owner/name */
+  repo: string;
+  merged: number;
+}
+
+/** What GET /api/open-source answers with. */
+export interface OpenSourceStats {
+  /** The GitHub account the numbers belong to. */
+  login: string;
+  mergedPrs: number;
+  openedPrs: number;
+  /** Repositories with at least one merged PR, most merged first. */
+  repos: OpenSourceRepo[];
+  /** Latest merged PRs, newest first. */
+  recent: OpenSourcePr[];
+  /** ISO date the numbers were read. */
+  asOf: string;
+}
+
+export type OpenSourceResponse = OpenSourceStats | { error: string };
+
+/** Copy for the open-source section; the numbers come from the API. */
+export interface OpenSourceData extends SectionIntro {
+  subheading: string;
+}
+
+export type HobbyIcon = "waves" | "bike" | "gamepad" | "dumbbell";
 
 export interface Hobby {
-  emoji: string;
+  icon: HobbyIcon;
   title: string;
   description: string;
-  color: string;
-  tags?: string[];
 }
 
-export interface AboutData {
-  heading: string;
-  bio: string;
-  bioExtended: string;
-  skills: string[];
-  experience: {
-    years: string;
-    projects: string;
-    technologies: string;
-  };
-}
-
-export interface BeyondCodeData {
-  heading: string;
-  subheading: string;
+export interface OffTheClockData extends SectionIntro {
   hobbies: Hobby[];
 }
 
-export interface ContactData {
-  heading: string;
+export interface WritingSectionData extends SectionIntro {
+  cta: LinkAction;
+}
+
+export interface ContactData extends SectionIntro {
   subheading: string;
   email: string;
 }
 
 export interface LandingData {
   hero: HeroData;
-  about: AboutData;
-  beyondCode: BeyondCodeData;
-  techStack: string[];
+  statement: StatementData;
+  openSource: OpenSourceData;
+  questions: QuestionsData;
+  work: WorkSectionData;
+  loop: LoopSectionData;
+  offTheClock: OffTheClockData;
+  writing: WritingSectionData;
   contact: ContactData;
 }
 
