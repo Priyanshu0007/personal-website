@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render, screen, within } from "@testing-library/react";
-import OffTheClock from "@/components/landing/OffTheClock";
+import OffTheClock, { wheelTurn } from "@/components/landing/OffTheClock";
 import { renderWithUser } from "@/tests/helpers/render";
 import landing from "@/data/landing.json";
 import type { LandingData } from "@/types";
@@ -8,7 +8,7 @@ import type { LandingData } from "@/types";
 const scene = vi.hoisted(() => ({
   firstFrame: Promise.resolve(),
   resize: vi.fn(),
-  setRects: vi.fn(),
+  setVisible: vi.fn(),
   setPointer: vi.fn(),
   setHover: vi.fn(),
   setPalette: vi.fn(),
@@ -37,6 +37,17 @@ class OnScreen {
     return [];
   }
 }
+
+const reducedMotion = () =>
+  vi.spyOn(window, "matchMedia").mockImplementation(
+    (query: string) =>
+      ({
+        matches: query.includes("reduce"),
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }) as unknown as MediaQueryList
+  );
 
 const withGpu = () =>
   Object.defineProperty(navigator, "gpu", { value: {}, configurable: true });
@@ -74,9 +85,38 @@ describe("<OffTheClock />", () => {
     expect([...windows].map((el) => el.getAttribute("data-hobby"))).toEqual(
       data.hobbies.map((hobby) => hobby.icon)
     );
-    expect(container.querySelector("canvas")).toHaveAttribute(
+    const canvases = container.querySelectorAll("canvas");
+    expect(canvases).toHaveLength(data.hobbies.length);
+    canvases.forEach((canvas) =>
+      expect(canvas.closest(".hobby-window")).not.toBeNull()
+    );
+    expect(canvases[0]).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("puts the cards on the wheel, first card at the top", () => {
+    const { container } = render(<OffTheClock data={data} />);
+    const section = container.querySelector("#off-the-clock")!;
+    expect(section).toHaveAttribute("data-wheel");
+    expect(section).toHaveStyle({ "--count": String(data.hobbies.length) });
+    expect(container.querySelector(".hobby-stage")).toHaveAttribute(
+      "data-active",
+      "0"
+    );
+    container.querySelectorAll(".hobby-card").forEach((card, i) => {
+      expect(card).toHaveStyle({ "--hobby-i": String(i) });
+    });
+    expect(container.querySelector(".hobby-ring")).toHaveAttribute(
       "aria-hidden",
       "true"
+    );
+  });
+
+  it("lays the cards out as a plain grid under reduced motion", async () => {
+    reducedMotion();
+    const { container } = render(<OffTheClock data={data} />);
+    await settle();
+    expect(container.querySelector("#off-the-clock")).not.toHaveAttribute(
+      "data-wheel"
     );
   });
 
@@ -94,19 +134,18 @@ describe("<OffTheClock />", () => {
     const { container, unmount } = render(<OffTheClock data={data} />);
     await settle();
 
+    const canvases = [...container.querySelectorAll("canvas")];
     expect(createHobbyScene).toHaveBeenCalledWith(
-      expect.any(HTMLCanvasElement),
+      canvases,
       expect.objectContaining({
         palette: expect.any(Object),
         still: false,
         radius: 18,
       })
     );
-    expect(scene.setRects).toHaveBeenCalledWith(
-      expect.arrayContaining([expect.objectContaining({ width: 0 })])
-    );
-    expect(scene.setRects.mock.calls.at(-1)?.[0]).toHaveLength(
-      data.hobbies.length
+    expect(scene.resize).toHaveBeenCalledWith(expect.any(Number));
+    data.hobbies.forEach((_, i) =>
+      expect(scene.setVisible).toHaveBeenCalledWith(i, true)
     );
     expect(scene.start).toHaveBeenCalled();
     expect(container.querySelector(".hobby-board")).toHaveAttribute(
@@ -130,19 +169,11 @@ describe("<OffTheClock />", () => {
 
   it("draws one still frame under reduced motion", async () => {
     withGpu();
-    vi.spyOn(window, "matchMedia").mockImplementation(
-      (query: string) =>
-        ({
-          matches: query.includes("reduce"),
-          media: query,
-          addEventListener: () => {},
-          removeEventListener: () => {},
-        }) as unknown as MediaQueryList
-    );
+    reducedMotion();
     render(<OffTheClock data={data} />);
     await settle();
     expect(createHobbyScene).toHaveBeenCalledWith(
-      expect.any(HTMLCanvasElement),
+      expect.any(Array),
       expect.objectContaining({ still: true })
     );
   });
@@ -157,5 +188,35 @@ describe("<OffTheClock />", () => {
     expect(container.querySelector(".hobby-board")).not.toHaveAttribute(
       "data-live"
     );
+  });
+});
+
+describe("wheelTurn", () => {
+  it("runs from the first card to the last over the pinned scroll", () => {
+    expect(wheelTurn(0, 4)).toBe(0);
+    expect(wheelTurn(1, 4)).toBe(3);
+    expect(wheelTurn(-0.2, 4)).toBe(0);
+    expect(wheelTurn(1.4, 4)).toBe(3);
+  });
+
+  it("lets every card settle upright before the next one turns in", () => {
+    // Each third of the scroll belongs to one step; its ends hold still.
+    expect(wheelTurn(0.02, 4)).toBe(0);
+    expect(wheelTurn(1 / 3, 4)).toBeCloseTo(1);
+    expect(wheelTurn(1 / 3 + 0.02, 4)).toBeCloseTo(1);
+    expect(wheelTurn(0.5, 4)).toBeCloseTo(1.5);
+  });
+
+  it("only moves forward as you scroll down", () => {
+    let last = -1;
+    for (let p = 0; p <= 1; p += 0.01) {
+      const turn = wheelTurn(p, 4);
+      expect(turn).toBeGreaterThanOrEqual(last);
+      last = turn;
+    }
+  });
+
+  it("stays put with a single card", () => {
+    expect(wheelTurn(0.7, 1)).toBe(0);
   });
 });

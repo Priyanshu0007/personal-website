@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import {
   motion,
   useMotionValue,
@@ -20,45 +20,67 @@ interface QuestionsPanelProps {
 
 const DEPTHS = [14, -10, 22, -18, 8, -24, 18, -6, 26, -14];
 
+const ramp = (p: number, from: number, to: number) =>
+  Math.min(Math.max((p - from) / (to - from), 0), 1);
+
+/** Scroll progress over which the brackets open and the pills come in. */
+const OPEN_FROM = 0.14;
+const OPEN_TO = 0.34;
+const CHIPS_FROM = 0.2;
+const CHIP_SPAN = 0.14;
+const CHIP_STAGGER = 0.018;
+
 function Chip({
   text,
   index,
   px,
   py,
+  progress,
   reduce,
 }: {
   text: string;
   index: number;
   px: MotionValue<number>;
   py: MotionValue<number>;
+  progress: MotionValue<number>;
   reduce: boolean;
 }) {
   const depth = DEPTHS[index % DEPTHS.length] ?? 10;
   const x = useTransform(px, (v) => v * depth);
   const y = useTransform(py, (v) => v * depth);
+  // Each pill resolves out of a grey blur in turn, tied to the scroll, so
+  // scrolling back folds them away again.
+  const from = CHIPS_FROM + index * CHIP_STAGGER;
+  const shown = useTransform(progress, (p) => ramp(p, from, from + CHIP_SPAN));
+  const opacity = useTransform(shown, (v) => 0.15 + v * 0.85);
+  const scale = useTransform(shown, (v) => 0.55 + v * 0.45);
+  const rise = useTransform(shown, (v) => (1 - v) * (20 + (index % 3) * 10));
+  const filter = useTransform(shown, (v) =>
+    v >= 1 ? "none" : `blur(${((1 - v) * 10).toFixed(2)}px) grayscale(${1 - v})`
+  );
   return (
     <motion.li style={reduce ? undefined : { x, y }}>
       <motion.span
-        className="chip"
-        variants={{
-          hidden: { opacity: 0, y: 24 + (index % 3) * 12, scale: 0.6 },
-          shown: { opacity: 1, y: 0, scale: 1 },
-        }}
-        transition={{ type: "spring", stiffness: 140, damping: 18 }}
-        whileHover={reduce ? undefined : { scale: 1.06, rotate: -2 }}
+        className="inline-flex"
+        style={reduce ? undefined : { opacity, scale, y: rise, filter }}
       >
-        {text}
+        <motion.span
+          className="chip"
+          whileHover={reduce ? undefined : { scale: 1.06, rotate: -2 }}
+          transition={{ type: "spring", stiffness: 300, damping: 20 }}
+        >
+          {text}
+        </motion.span>
       </motion.span>
     </motion.li>
   );
 }
 
-const ramp = (p: number, from: number, to: number) =>
-  Math.min(Math.max((p - from) / (to - from), 0), 1);
-
 /**
- * Dark full-width panel: the questions that get asked before anything ships,
- * as pills that resolve out of a blur and drift with the pointer.
+ * Dark full-width panel over a blurred portrait: the questions that get
+ * asked before anything ships. As the panel zooms in, the brackets open
+ * from "( )" and the pills resolve out of a blur between them, all tied to
+ * the scroll; the pills drift with the pointer.
  */
 export default function QuestionsPanel({
   data,
@@ -81,6 +103,44 @@ export default function QuestionsPanel({
     p < 0.5 ? 0.84 + 0.16 * ramp(p, 0.05, 0.42) : 1 - 0.06 * ramp(p, 0.7, 1)
   );
   const innerScale = useTransform(scale, (s) => 1 + (1 - s) * 0.6);
+
+  // Brackets: closed together in the middle of the list, open as you
+  // scroll in. Their closed offsets are measured from the laid-out list.
+  const listRef = useRef<HTMLUListElement>(null);
+  const leftRef = useRef<HTMLSpanElement>(null);
+  const rightRef = useRef<HTMLSpanElement>(null);
+  const leftDx = useMotionValue(0);
+  const leftDy = useMotionValue(0);
+  const rightDx = useMotionValue(0);
+  const rightDy = useMotionValue(0);
+  const open = useTransform(scrollYProgress, (p) =>
+    ramp(p, OPEN_FROM, OPEN_TO)
+  );
+  const closed = (o: number, d: number) => (1 - o) * d;
+  const leftX = useTransform(() => closed(open.get(), leftDx.get()));
+  const leftY = useTransform(() => closed(open.get(), leftDy.get()));
+  const rightX = useTransform(() => closed(open.get(), rightDx.get()));
+  const rightY = useTransform(() => closed(open.get(), rightDy.get()));
+
+  useEffect(() => {
+    const list = listRef.current;
+    const left = leftRef.current;
+    const right = rightRef.current;
+    if (!list || !left || !right) return;
+    const measure = () => {
+      const gap = left.offsetWidth * 0.5;
+      const midX = list.clientWidth / 2;
+      const midY = list.clientHeight / 2;
+      leftDx.set(midX - gap / 2 - left.offsetWidth - left.offsetLeft);
+      leftDy.set(midY - left.offsetHeight / 2 - left.offsetTop);
+      rightDx.set(midX + gap / 2 - right.offsetLeft);
+      rightDy.set(midY - right.offsetHeight / 2 - right.offsetTop);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [leftDx, leftDy, rightDx, rightDy]);
 
   const onMove = (event: React.PointerEvent<HTMLDivElement>) => {
     if (reduce || event.pointerType !== "mouse" || !ref.current) return;
@@ -106,18 +166,20 @@ export default function QuestionsPanel({
           className="ink-panel-photo"
           style={reduce ? undefined : { scale: innerScale }}
         >
-          <Image
-            src={photoUrl}
-            alt=""
-            fill
-            sizes="100vw"
-            className="scale-125 object-cover opacity-55 blur-[70px]"
-          />
+          <div className="ink-panel-portrait">
+            <Image
+              src={photoUrl}
+              alt=""
+              fill
+              sizes="(min-width: 768px) 75vw, 100vw"
+              className="object-cover"
+            />
+          </div>
         </motion.div>
       )}
       <div
         aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-gradient-to-b from-black/30 via-transparent to-black/50"
+        className="ink-panel-shade absolute inset-0 -z-10"
       />
 
       {/* Hairline frame with square corners */}
@@ -157,20 +219,19 @@ export default function QuestionsPanel({
           {data.headingLead}
         </h2>
 
-        <motion.ul
+        <ul
+          ref={listRef}
           className="relative mx-auto flex max-w-[620px] flex-wrap items-center justify-center gap-2.5 self-center px-6 md:gap-3"
-          initial={reduce ? "shown" : "hidden"}
-          whileInView="shown"
-          viewport={{ once: true, amount: 0.4 }}
-          transition={{ staggerChildren: 0.07, delayChildren: 0.1 }}
           aria-label={data.headingLead}
         >
-          <span
+          <motion.span
+            ref={leftRef}
             aria-hidden="true"
             className="absolute top-0 -left-2 text-6xl font-light text-white/80 md:-left-8 md:text-8xl"
+            style={reduce ? undefined : { x: leftX, y: leftY }}
           >
             (
-          </span>
+          </motion.span>
           {data.items.map((item, i) => (
             <Chip
               key={item}
@@ -178,16 +239,19 @@ export default function QuestionsPanel({
               index={i}
               px={px}
               py={py}
+              progress={scrollYProgress}
               reduce={reduce}
             />
           ))}
-          <span
+          <motion.span
+            ref={rightRef}
             aria-hidden="true"
             className="absolute -right-2 bottom-0 text-6xl font-light text-white/80 md:-right-8 md:text-8xl"
+            style={reduce ? undefined : { x: rightX, y: rightY }}
           >
             )
-          </span>
-        </motion.ul>
+          </motion.span>
+        </ul>
 
         <p className="display-md justify-self-end text-right !text-[#f2f2ee] md:max-w-[11ch]">
           {data.headingTail}

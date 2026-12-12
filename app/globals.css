@@ -1608,6 +1608,32 @@ html[data-intro="play"] [data-enter] > * {
     z-index: -10;
     will-change: transform;
   }
+  /* The portrait behind the questions, framed on head and shoulders (a
+     3:4 box taller than the panel, the head about 40% down) so it reads as
+     a person, like a figure behind frosted glass. Graded dark and cool, the
+     surroundings sink into the vignette so the white pills sit on it. */
+  .ink-panel-portrait {
+    position: absolute;
+    left: 50%;
+    top: -18%;
+    height: 145%;
+    aspect-ratio: 3 / 4;
+    min-width: 100%;
+    translate: -50% 0;
+    filter: blur(16px) grayscale(0.9) brightness(0.85) contrast(1.35);
+  }
+  @media (min-width: 768px) {
+    .ink-panel-portrait {
+      top: -30%;
+      height: 180%;
+      filter: blur(20px) grayscale(0.9) brightness(0.85) contrast(1.35);
+    }
+  }
+  .ink-panel-shade {
+    background:
+      linear-gradient(0deg, rgba(0, 0, 0, 0.45), transparent 45%),
+      color-mix(in srgb, var(--color-ink-panel) 22%, transparent);
+  }
   .ink-panel p {
     color: rgba(238, 241, 255, 0.72);
   }
@@ -1626,11 +1652,27 @@ html[data-intro="play"] [data-enter] > * {
     box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.6);
   }
 
-  /* Selected work: cards pile up from md; on phones they simply stack */
+  /* Selected work: cards pile up from md; on phones they simply stack.
+     `--depth` (from StackList) is how many cards lie on top of this one:
+     buried cards narrow from their top edge and dim, so the pile reads as
+     a fan of ever narrower edges. */
   @media (min-width: 768px) {
     .stack-card {
+      --stack-depth: min(var(--depth, 0), 4);
       position: sticky;
-      top: calc(104px + var(--stack-i, 0) * 16px);
+      top: calc(104px + var(--stack-i, 0) * 18px);
+      transform-origin: 50% 0;
+      scale: calc(1 - var(--stack-depth) * 0.045);
+      will-change: scale;
+    }
+    .stack-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 28px;
+      pointer-events: none;
+      background-color: #0a0b1f;
+      opacity: calc(var(--stack-depth) * 0.06);
     }
   }
   .square-list > li {
@@ -1650,7 +1692,16 @@ html[data-intro="play"] [data-enter] > * {
     background-color: var(--color-primary);
   }
 
-  /* Off the clock */
+  /* Off the clock.
+     Reduced motion: a plain grid. Otherwise (`[data-wheel]`) the section
+     pins and the cards ride a big wheel: each card turns about a point
+     `--wheel-r` below its top edge by `(index - turn) * --wheel-step`; the
+     turn comes from the scroll through a spring (OffTheClock writes the
+     transform). Every window has its own canvas, so the live art turns with
+     its card. */
+  .hobby-section {
+    padding-block: var(--section-padding);
+  }
   .hobby-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1666,12 +1717,134 @@ html[data-intro="play"] [data-enter] > * {
       grid-template-columns: repeat(4, 1fr);
     }
   }
-  /* The canvas lies over the whole grid and only paints inside the
-     windows, so nothing here may move a card on its own (no hover lift):
-     the board moves as one piece. */
   .hobby-board {
     position: relative;
+    margin-top: 3rem;
   }
+  .hobby-ring {
+    display: none;
+  }
+  .hobby-section[data-wheel] {
+    /* One screen to settle in, then ~0.6 screen of scroll per card. */
+    height: calc(100svh + (var(--count, 4) - 1) * 62svh);
+    padding-block: 0;
+  }
+  .hobby-section[data-wheel] .hobby-stage {
+    --card-w: clamp(212px, min(30vw, 36svh), 320px);
+    /* Big enough next to the card that neighbours clear each other all the
+       way down to their bottom edges, which ride closer to the axis. */
+    --wheel-r: min(max(92vw, var(--card-w) * 4.6), 1400px);
+    --wheel-step: 20deg;
+    --wheel-top: clamp(12px, 4svh, 44px);
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100svh;
+    overflow: hidden;
+  }
+  @media (min-width: 768px) {
+    .hobby-section[data-wheel] .hobby-stage {
+      --wheel-step: 23deg;
+    }
+  }
+  @media (min-width: 1280px) {
+    .hobby-section[data-wheel] .hobby-stage {
+      --wheel-step: 21deg;
+    }
+  }
+  .hobby-section[data-wheel] .hobby-intro {
+    padding-top: clamp(88px, 15svh, 150px);
+    text-align: center;
+  }
+  .hobby-section[data-wheel] .hobby-intro h2 {
+    margin-inline: auto;
+  }
+  .hobby-section[data-wheel] .hobby-board {
+    flex: 1;
+    margin-top: clamp(20px, 4svh, 48px);
+  }
+  .hobby-section[data-wheel] .hobby-grid {
+    display: block;
+    position: absolute;
+    inset: 0;
+  }
+  .hobby-section[data-wheel] .hobby-card {
+    position: absolute;
+    top: var(--wheel-top);
+    left: 50%;
+    width: var(--card-w);
+    margin-left: calc(var(--card-w) / -2);
+    transform-origin: 50% var(--wheel-r);
+    will-change: transform;
+    cursor: pointer;
+    box-shadow: 0 30px 60px -36px rgba(10, 11, 31, 0.4);
+  }
+  /* The ring of ticks the cards ride on, centred on the wheel's axis and
+     passing behind the cards' windows; a copy in the current hobby's colour
+     glows at the top. It stays still: the ticks are uniform, and turning a
+     ring this size would re-raster a huge layer on every scroll frame. */
+  .hobby-section[data-wheel] .hobby-ring {
+    --ring-r: calc(var(--wheel-r) - var(--card-w) * 0.46);
+    display: block;
+    position: absolute;
+    left: 50%;
+    top: calc(var(--wheel-top) + var(--wheel-r));
+    width: calc(var(--ring-r) * 2);
+    height: calc(var(--ring-r) * 2);
+    translate: -50% -50%;
+    pointer-events: none;
+    color: var(--color-border-strong);
+  }
+  .hobby-ring-ticks {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: repeating-conic-gradient(
+      currentColor 0 0.12deg,
+      transparent 0.12deg 0.5deg
+    );
+    mask: radial-gradient(
+      closest-side,
+      transparent calc(100% - 26px),
+      #000 calc(100% - 26px) 100%,
+      transparent 100%
+    );
+  }
+  .hobby-ring-glow {
+    position: absolute;
+    inset: 0;
+    color: var(--hobby-tone, var(--color-primary));
+    transition: color 500ms ease;
+    mask: conic-gradient(#000 0deg, transparent 28deg 332deg, #000 360deg);
+  }
+  .hobby-ring-glow .hobby-ring-ticks {
+    background: repeating-conic-gradient(
+      currentColor 0 0.16deg,
+      transparent 0.16deg 0.5deg
+    );
+  }
+  .hobby-stage[data-active="0"] {
+    --hobby-tone: var(--color-primary);
+  }
+  .hobby-stage[data-active="1"] {
+    --hobby-tone: var(--color-signal);
+  }
+  .hobby-stage[data-active="2"] {
+    --hobby-tone: color-mix(
+      in srgb,
+      var(--color-primary) 55%,
+      var(--color-signal)
+    );
+  }
+  .hobby-stage[data-active="3"] {
+    --hobby-tone: color-mix(
+      in srgb,
+      var(--color-signal) 80%,
+      var(--color-text)
+    );
+  }
+  /* Each window draws into its own canvas, laid over its CSS art. */
   .hobby-canvas {
     position: absolute;
     inset: 0;
@@ -1785,6 +1958,7 @@ html[data-intro="play"] [data-enter] > * {
       color-mix(in srgb, var(--color-world) 86%, var(--color-signal));
   }
   .hobby-window-art {
+    pointer-events: none;
     display: grid;
     place-items: center;
     width: 68px;

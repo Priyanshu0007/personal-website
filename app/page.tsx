@@ -13,6 +13,7 @@ import ScrollRevealText from "@/components/landing/ScrollRevealText";
 import OpenSource from "@/components/landing/OpenSource";
 import QuestionsPanel from "@/components/landing/QuestionsPanel";
 import WorkCard from "@/components/landing/WorkCard";
+import StackList from "@/components/landing/StackList";
 import WritingRow from "@/components/landing/WritingRow";
 import OffTheClock from "@/components/landing/OffTheClock";
 import ContactPanel from "@/components/ui/ContactPanel";
@@ -27,7 +28,7 @@ const PROFILE_FALLBACK =
 async function WorkStack() {
   const projects = await getFeaturedProjects();
   return (
-    <ol className="flex flex-col gap-6 md:gap-10">
+    <StackList>
       {projects.map((project, i) => (
         <li
           key={project.id}
@@ -37,7 +38,7 @@ async function WorkStack() {
           <WorkCard project={project} index={i} total={projects.length} />
         </li>
       ))}
-    </ol>
+    </StackList>
   );
 }
 

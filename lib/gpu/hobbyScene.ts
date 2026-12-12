@@ -1,7 +1,9 @@
 /**
  * "Off the clock": four small living windows, one per hobby, drawn with
- * TypeGPU (WebGPU) into ONE canvas laid over the card grid with ONE
- * full-screen draw:
+ * TypeGPU (WebGPU). Each window is its own canvas inside its card (the
+ * cards ride a scroll-driven wheel and turn, so one overlay canvas could
+ * not follow them); one device, one pipeline and one full-screen draw per
+ * window feed them all:
  *
  * 0. Swimming: a pool from above, caustics, lane ropes, a swimmer and
  *    ripples under the pointer.
@@ -9,13 +11,13 @@
  * 2. Story games: a pixel-art night with a floating save crystal.
  * 3. HIIT: a heart-rate trace sweeping past interval bars.
  *
- * The fragment shader tests each pixel against the four window rects and
- * returns transparent everywhere else, so the canvas costs little beyond
- * the windows themselves. Built to hold up on weak hardware:
+ * The fragment shader picks the window from the one rect that is set and
+ * masks it to the rounded corners. Built to hold up on weak hardware:
  *
- * - no MSAA, no depth, no textures, one uniform buffer write per frame;
+ * - no MSAA, no depth, no textures, one small uniform write per window;
  * - resolution capped (lower still on low-memory devices);
- * - frames only while the section is on screen and the tab is visible;
+ * - frames only while the section is on screen and the tab is visible, and
+ *   only for the windows that are on screen;
  * - a governor watches frame pacing and steps down resolution, then frame
  *   rate (60 → 30 → 24fps), and back up once frames are on time; the
  *   windows keep playing on any device.
@@ -30,14 +32,6 @@ import type { Rgb, ScenePalette } from "@/lib/gpu/palette";
 
 export type HobbyPalette = ScenePalette;
 
-/** A window in CSS pixels, relative to the canvas' top-left corner. */
-export interface HobbyRect {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
 export interface HobbySceneOptions {
   palette: HobbyPalette;
   /** Low-memory or few-core device: lower resolution, 30fps. */
@@ -51,8 +45,10 @@ export interface HobbySceneOptions {
 export interface HobbyScene {
   /** Resolves once the first frame has been drawn. */
   readonly firstFrame: Promise<void>;
-  resize(cssWidth: number, cssHeight: number, dpr: number): void;
-  setRects(rects: readonly HobbyRect[]): void;
+  /** Re-reads each canvas' layout size (CSS px, before transforms). */
+  resize(dpr: number): void;
+  /** Whether window `index` is on screen; hidden windows aren't drawn. */
+  setVisible(index: number, visible: boolean): void;
   /** Pointer over window `index`, in window-local 0..1, or null. */
   setPointer(point: { index: number; u: number; v: number } | null): void;
   /** Window under the pointer (or tapped), -1 for none. */
@@ -89,12 +85,18 @@ const SLOW_MS = 24;
 const SAMPLE_FRAMES = 45;
 
 export async function createHobbyScene(
-  canvas: HTMLCanvasElement,
+  canvases: readonly HTMLCanvasElement[],
   options: HobbySceneOptions
 ): Promise<HobbyScene> {
   const root = await tgpu.init();
   const format = navigator.gpu.getPreferredCanvasFormat();
-  const context = root.configureContext({ canvas, alphaMode: "premultiplied" });
+  const views = canvases.slice(0, HOBBY_WINDOWS).map((canvas) => ({
+    canvas,
+    context: root.configureContext({ canvas, alphaMode: "premultiplied" }),
+    width: 0,
+    height: 0,
+    visible: true,
+  }));
 
   const boardBuffer = root.createBuffer(Board).$usage("uniform");
   const board = boardBuffer.as("uniform");
@@ -506,7 +508,6 @@ export async function createHobbyScene(
   // --- State --------------------------------------------------------------
   let palette = options.palette;
   const radiusCss = options.radius ?? 18;
-  let rects: HobbyRect[] = [];
   let pointer: { index: number; u: number; v: number } | null = null;
   let pointerStrength = 0;
   let hover = -1;
@@ -514,7 +515,7 @@ export async function createHobbyScene(
   // Staggered so the windows never pulse in sync.
   const clock = [3, 11, 7, 1.5];
 
-  let cssSize = { width: 0, height: 0, dpr: 1 };
+  let dpr = 1;
   // Quality ladder the governor walks: resolution scale and frame rate.
   // It never stops the loop (the windows always play); it only gets
   // cheaper, and climbs back when frames are on time again.
@@ -531,25 +532,28 @@ export async function createHobbyScene(
 
   const fit = () => {
     const cap = options.lite ? 1 : 1.5;
-    ratio = Math.max(0.5, Math.min(cssSize.dpr, cap) * quality);
-    const w = Math.max(1, Math.round(cssSize.width * ratio));
-    const h = Math.max(1, Math.round(cssSize.height * ratio));
-    if (canvas.width !== w) canvas.width = w;
-    if (canvas.height !== h) canvas.height = h;
+    ratio = Math.max(0.5, Math.min(dpr, cap) * quality);
+    for (const view of views) {
+      const w = Math.max(1, Math.round(view.width * ratio));
+      const h = Math.max(1, Math.round(view.height * ratio));
+      if (view.canvas.width !== w) view.canvas.width = w;
+      if (view.canvas.height !== h) view.canvas.height = h;
+    }
   };
 
-  const write = () => {
+  /** Uniforms for window `index`: its rect fills its own canvas. */
+  const write = (index: number, canvas: HTMLCanvasElement) => {
     floats[0] = canvas.width;
     floats[1] = canvas.height;
     floats[2] = ratio;
     floats[3] = radiusCss * ratio;
     for (let i = 0; i < HOBBY_WINDOWS; i++) {
-      const rect = rects[i];
       const o = 4 + i * 4;
-      floats[o] = rect ? rect.x * ratio : 0;
-      floats[o + 1] = rect ? rect.y * ratio : 0;
-      floats[o + 2] = rect ? rect.width * ratio : 0;
-      floats[o + 3] = rect ? rect.height * ratio : 0;
+      const own = i === index;
+      floats[o] = 0;
+      floats[o + 1] = 0;
+      floats[o + 2] = own ? canvas.width : 0;
+      floats[o + 3] = own ? canvas.height : 0;
       floats[20 + i] = energy[i]!;
       floats[24 + i] = clock[i]!;
     }
@@ -578,23 +582,28 @@ export async function createHobbyScene(
   let drewFirst = false;
 
   const draw = () => {
-    if (canvas.width < 2 || rects.length === 0) return;
-    write();
-    const encoder = root.createCommandEncoder();
-    const pass = encoder.beginRenderPass({
-      colorAttachments: [
-        {
-          view: context,
-          clearValue: [0, 0, 0, 0],
-          loadOp: "clear",
-          storeOp: "store",
-        },
-      ],
+    let drew = false;
+    views.forEach((view, index) => {
+      if (!view.visible || view.width < 2 || view.height < 2) return;
+      // Queue order keeps each write paired with the pass submitted after it.
+      write(index, view.canvas);
+      const encoder = root.createCommandEncoder();
+      const pass = encoder.beginRenderPass({
+        colorAttachments: [
+          {
+            view: view.context,
+            clearValue: [0, 0, 0, 0],
+            loadOp: "clear",
+            storeOp: "store",
+          },
+        ],
+      });
+      pipeline.with(pass).draw(3);
+      pass.end();
+      encoder.submit();
+      drew = true;
     });
-    pipeline.with(pass).draw(3);
-    pass.end();
-    encoder.submit();
-    if (!drewFirst) {
+    if (drew && !drewFirst) {
       drewFirst = true;
       root.device.queue
         .onSubmittedWorkDone()
@@ -660,14 +669,20 @@ export async function createHobbyScene(
 
   return {
     firstFrame,
-    resize(cssWidth, cssHeight, dpr) {
-      cssSize = { width: cssWidth, height: cssHeight, dpr };
+    resize(pixelRatio) {
+      dpr = pixelRatio;
+      for (const view of views) {
+        view.width = view.canvas.clientWidth;
+        view.height = view.canvas.clientHeight;
+      }
       fit();
       if (!running) draw();
     },
-    setRects(next) {
-      rects = next.slice(0, HOBBY_WINDOWS);
-      if (!running) draw();
+    setVisible(index, visible) {
+      const view = views[index];
+      if (!view || view.visible === visible) return;
+      view.visible = visible;
+      if (visible && !running) draw();
     },
     setPointer(point) {
       pointer = point;
