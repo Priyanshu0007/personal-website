@@ -2268,6 +2268,95 @@ html[data-intro="play"] [data-enter] > * {
     }
   }
 
+  /* The toy (StatusLine): `data-phase` is stopped, lifting or running.
+     Products sit at the head of the line and are carried `--dx` along it;
+     a running belt animates that offset, starting where each one rests. */
+  .status-ride {
+    translate: calc(var(--dx, 0) * 0.866px) calc(var(--dx, 0) * 0.5px);
+  }
+  .status-line[data-phase="stopped"] .status-pick {
+    cursor: pointer;
+  }
+  .status-pick > g {
+    transition: translate 260ms var(--ease-out-strong);
+  }
+  .status-line[data-phase="stopped"] .status-pick:hover > g {
+    translate: 0 -0.3px;
+  }
+  .status-bridge {
+    opacity: 0;
+    translate: 0 1.2px;
+    transition:
+      opacity 300ms ease,
+      translate 650ms var(--ease-out-strong);
+  }
+  .status-floor {
+    transition: opacity 300ms ease;
+  }
+  .status-line:not([data-phase="stopped"]) .status-bridge {
+    opacity: 1;
+    translate: 0 0;
+  }
+  .status-line:not([data-phase="stopped"]) .status-floor {
+    opacity: 0;
+  }
+  .status-ping {
+    fill: none;
+    stroke: var(--color-primary);
+    stroke-width: 0.06;
+    opacity: 0;
+  }
+  .status-stopped {
+    color: color-mix(in srgb, var(--color-signal) 70%, var(--color-text));
+    background-color: color-mix(in srgb, var(--color-signal) 14%, transparent);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .status-line[data-phase="running"] .status-ride {
+      animation: status-ride 10s linear infinite;
+      /* 10s for the whole ride (9 units): start at this product's place. */
+      animation-delay: calc(var(--dx, 0) * -10s / 9);
+    }
+    .status-line[data-phase="stopped"] .status-alarm,
+    .status-stopped::before {
+      animation: status-alarm 1.1s ease-in-out infinite;
+    }
+    .status-line[data-phase="stopped"] .status-ping {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: status-ping 1.8s ease-out 1.2s infinite;
+    }
+  }
+  @keyframes status-ride {
+    0% {
+      translate: 0 0;
+      opacity: 0;
+    }
+    5%,
+    95% {
+      opacity: 1;
+    }
+    100% {
+      /* RIDE_LENGTH (9) along the line, projected: 9 × (0.866, 0.5). */
+      translate: 7.794px 4.5px;
+      opacity: 0;
+    }
+  }
+  @keyframes status-alarm {
+    50% {
+      opacity: 0.3;
+    }
+  }
+  @keyframes status-ping {
+    from {
+      scale: 0.8;
+      opacity: 0.8;
+    }
+    to {
+      scale: 1.8;
+      opacity: 0;
+    }
+  }
+
   /* ========================================
      ADMIN
      ======================================== */
