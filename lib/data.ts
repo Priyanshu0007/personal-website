@@ -3,10 +3,17 @@ import { unstable_cache } from "next/cache";
 import { db } from "@/db";
 import { projects, blogs } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import type { LandingData, PersonalData, Project, Blog } from "@/types";
+import type {
+  LandingData,
+  PersonalData,
+  Project,
+  Blog,
+  UsesData,
+} from "@/types";
 
 import landingData from "@/data/landing.json";
 import personalData from "@/data/personal.json";
+import usesData from "@/data/uses.json";
 import { envConfig } from "@/utils/envConfig";
 import { cleanUrl, cleanUrls } from "@/utils/formatters";
 
@@ -31,6 +38,10 @@ export function getPersonalData(): PersonalData {
 
 export function getLandingData(): LandingData {
   return landingData as LandingData;
+}
+
+export function getUsesData(): UsesData {
+  return usesData as UsesData;
 }
 
 export const getAllProjects = cache(

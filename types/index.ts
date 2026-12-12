@@ -197,5 +197,27 @@ export interface LandingData {
   contact: ContactData;
 }
 
+/** /uses: one shelf of picks. `icon` is a key the page maps to a Lucide icon
+ * (see `components/uses/`). */
+export type UsesIcon = "code" | "sparkles" | "pen" | "gamepad" | "dumbbell";
+
+export interface UsesItem {
+  name: string;
+  description: string;
+}
+
+export interface UsesSection {
+  id: string;
+  title: string;
+  icon: UsesIcon;
+  items: UsesItem[];
+}
+
+export interface UsesData {
+  title: string;
+  lede: string;
+  sections: UsesSection[];
+}
+
 export type ProjectCategory = "all" | "react-js" | "react-native" | "next-js";
 export type SortOrder = "newest" | "oldest";
