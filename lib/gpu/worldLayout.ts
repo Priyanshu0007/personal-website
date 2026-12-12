@@ -899,7 +899,31 @@ export function buildStill(world: World, width: number, height: number): Still {
     const [x, y] = project(m, p);
     return [r1(((x + 1) / 2) * width), r1(((1 - y) / 2) * height)];
   };
-  const poly = (pts: Vec3[]) => pts.map((p) => toScreen(p).join(",")).join(" ");
+  /**
+   * The outline, or null when nothing of it would show: wholly outside the
+   * picture (`margin` covers a blur's spread) or edge-on, with no area.
+   * Skipping those keeps the server-rendered markup lean.
+   */
+  const shape = (pts: Vec3[], margin = 0): string | null => {
+    const screen = pts.map(toScreen);
+    const xs = screen.map(([x]) => x);
+    const ys = screen.map(([, y]) => y);
+    if (
+      Math.max(...xs) < -margin ||
+      Math.min(...xs) > width + margin ||
+      Math.max(...ys) < -margin ||
+      Math.min(...ys) > height + margin
+    ) {
+      return null;
+    }
+    let area = 0;
+    screen.forEach(([x, y], i) => {
+      const [nx, ny] = screen[(i + 1) % screen.length] ?? [x, y];
+      area += x * ny - nx * y;
+    });
+    if (Math.abs(area) < 1) return null;
+    return screen.map((p) => p.join(",")).join(" ");
+  };
 
   // Painter's order: the deck (platforms, belts and their legs) first,
   // since a long belt's centre can sit nearer than a product riding it;
@@ -930,45 +954,52 @@ export function buildStill(world: World, width: number, height: number): Still {
     if (y0 < 0.01) {
       const sx = (-lx / ly) * h * 0.55;
       const sz = (-lz / ly) * h * 0.55;
-      shadows.push(
-        poly([
+      // The shadow layer is blurred (stdDeviation 7): keep the ones whose
+      // soft edge still reaches into the picture.
+      const shadow = shape(
+        [
           [x0, 0, z0],
           [x1 + Math.max(sx, 0), 0, z0 + Math.min(sz, 0)],
           [x1 + sx, 0, z1 + sz],
           [x0 + Math.min(sx, 0), 0, z1 + Math.max(sz, 0)],
-        ])
+        ],
+        24
       );
+      if (shadow) shadows.push(shadow);
     }
-    faces.push({
-      kind: box.kind,
-      shade: "left",
-      points: poly([
-        [x0, y0, z1],
-        [x1, y0, z1],
-        [x1, y1, z1],
-        [x0, y1, z1],
-      ]),
-    });
-    faces.push({
-      kind: box.kind,
-      shade: "right",
-      points: poly([
-        [x1, y0, z1],
-        [x1, y0, z0],
-        [x1, y1, z0],
-        [x1, y1, z1],
-      ]),
-    });
-    faces.push({
-      kind: box.kind,
-      shade: "top",
-      points: poly([
-        [x0, y1, z0],
-        [x1, y1, z0],
-        [x1, y1, z1],
-        [x0, y1, z1],
-      ]),
-    });
+    const sides: Array<[FaceShade, Vec3[]]> = [
+      [
+        "left",
+        [
+          [x0, y0, z1],
+          [x1, y0, z1],
+          [x1, y1, z1],
+          [x0, y1, z1],
+        ],
+      ],
+      [
+        "right",
+        [
+          [x1, y0, z1],
+          [x1, y0, z0],
+          [x1, y1, z0],
+          [x1, y1, z1],
+        ],
+      ],
+      [
+        "top",
+        [
+          [x0, y1, z0],
+          [x1, y1, z0],
+          [x1, y1, z1],
+          [x0, y1, z1],
+        ],
+      ],
+    ];
+    for (const [shade, corners] of sides) {
+      const points = shape(corners);
+      if (points) faces.push({ kind: box.kind, shade, points });
+    }
   }
 
   const arcs: string[] = [];

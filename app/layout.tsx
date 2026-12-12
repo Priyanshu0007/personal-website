@@ -95,7 +95,6 @@ export const metadata: Metadata = {
       "max-snippet": -1,
     },
   },
-  manifest: "/manifest.json",
   verification: {
     // Add your Google Search Console verification code here after registering
     // google: "your-google-verification-code",
@@ -159,12 +158,6 @@ export default function RootLayout({
       <head>
         {/* Before paint: decides whether this landing visit plays the intro. */}
         <script dangerouslySetInnerHTML={{ __html: INTRO_BOOT_SCRIPT }} />
-        <link rel="preconnect" href="https://cdn.statically.io" />
-        <link rel="dns-prefetch" href="https://cdn.statically.io" />
-        <link rel="preconnect" href="https://images.unsplash.com" />
-        <link rel="dns-prefetch" href="https://images.unsplash.com" />
-        <link rel="preconnect" href="https://cdn.jsdelivr.net" />
-        <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
         <link
           rel="alternate"
           type="application/rss+xml"

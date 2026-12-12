@@ -316,11 +316,12 @@ describe("activation", () => {
 describe("buildStill", () => {
   const still = buildStill(buildWorld(), 1600, 900);
 
-  it("draws three faces per visible block, shadows, the way back and labels", () => {
+  it("draws up to three faces per visible block, shadows, the way back and labels", () => {
     const visible = buildWorld().boxes.filter(
       (b) => !b.flow || flowScale(b.flow.phase) >= 0.05
     );
-    expect(still.faces.length).toBe(visible.length * 3);
+    expect(still.faces.length).toBeGreaterThan(visible.length);
+    expect(still.faces.length).toBeLessThanOrEqual(visible.length * 3);
     expect(still.shadows.length).toBeGreaterThan(0);
     // Only the way back: the release beams and lighthouse lights are live-only.
     expect(still.arcs).toHaveLength(1);
@@ -332,6 +333,22 @@ describe("buildStill", () => {
       for (const n of face.points.split(/[ ,]/)) {
         expect(n).toMatch(/^-?\d+(\.\d)?$/);
       }
+    }
+  });
+
+  it("leaves out faces that could never show", () => {
+    for (const face of still.faces) {
+      const pts = face.points.split(" ").map((p) => p.split(",").map(Number));
+      const xs = pts.map(([x]) => x ?? 0);
+      const ys = pts.map(([, y]) => y ?? 0);
+      // Some part of it is inside the picture…
+      expect(Math.max(...xs)).toBeGreaterThanOrEqual(0);
+      expect(Math.min(...xs)).toBeLessThanOrEqual(still.width);
+      expect(Math.max(...ys)).toBeGreaterThanOrEqual(0);
+      expect(Math.min(...ys)).toBeLessThanOrEqual(still.height);
+      // …and it isn't edge-on.
+      const span = (v: number[]) => Math.max(...v) - Math.min(...v);
+      expect(span(xs) * span(ys)).toBeGreaterThan(0);
     }
   });
 

@@ -1,7 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render, screen, within } from "@testing-library/react";
-import HeroWorld, { stageAt, storyAt } from "@/components/landing/HeroWorld";
-import { STOPS } from "@/lib/gpu/worldLayout";
+import HeroWorld, {
+  stageAt,
+  stillMarkup,
+  storyAt,
+} from "@/components/landing/HeroWorld";
+import { STOPS, buildStill, buildWorld } from "@/lib/gpu/worldLayout";
 import {
   markIntroDone,
   resetIntroSignals,
@@ -30,6 +34,13 @@ const createWorldScene = vi.hoisted(() => vi.fn(async () => scene));
 vi.mock("@/lib/gpu/worldScene", () => ({ createWorldScene }));
 
 const data = landing as LandingData;
+
+/** A browser with WebGPU and a usable adapter. */
+const stubGpu = (adapter: unknown = {}) =>
+  Object.defineProperty(navigator, "gpu", {
+    value: { requestAdapter: vi.fn(async () => adapter) },
+    configurable: true,
+  });
 
 const renderHero = () =>
   render(
@@ -164,11 +175,21 @@ describe("<HeroWorld />", () => {
     expect(createWorldScene).not.toHaveBeenCalled();
   });
 
-  it("swaps in the live scene once its first frame is drawn", async () => {
-    Object.defineProperty(navigator, "gpu", {
-      value: {},
-      configurable: true,
+  it("keeps the still, without loading the scene, when WebGPU has no adapter", async () => {
+    stubGpu(null);
+    const { container } = renderHero();
+    await act(async () => {
+      await whenHeroReady();
     });
+    expect(createWorldScene).not.toHaveBeenCalled();
+    expect(container.querySelector(".world-view")).not.toHaveAttribute(
+      "data-live"
+    );
+    expect(document.documentElement.dataset.worldGpu).toBeUndefined();
+  });
+
+  it("swaps in the live scene once its first frame is drawn", async () => {
+    stubGpu();
     document.documentElement.dataset.intro = "play";
     const { container, unmount } = renderHero();
 
@@ -206,10 +227,7 @@ describe("<HeroWorld />", () => {
   });
 
   it("shows the buildings standing when no intro covers the scene", async () => {
-    Object.defineProperty(navigator, "gpu", {
-      value: {},
-      configurable: true,
-    });
+    stubGpu();
     renderHero();
     await act(async () => {
       await whenHeroReady();
@@ -227,10 +245,7 @@ describe("<HeroWorld />", () => {
   });
 
   it("pulses on a mouse press, but on touch only on a tap, not a swipe", async () => {
-    Object.defineProperty(navigator, "gpu", {
-      value: {},
-      configurable: true,
-    });
+    stubGpu();
     const { container } = renderHero();
     await act(async () => {
       await whenHeroReady();
@@ -254,10 +269,7 @@ describe("<HeroWorld />", () => {
   });
 
   it("falls back to the still when the scene can't start", async () => {
-    Object.defineProperty(navigator, "gpu", {
-      value: {},
-      configurable: true,
-    });
+    stubGpu();
     createWorldScene.mockRejectedValueOnce(new Error("no adapter"));
     const { container } = renderHero();
 
@@ -267,5 +279,23 @@ describe("<HeroWorld />", () => {
     expect(container.querySelector(".world-view")).not.toHaveAttribute(
       "data-live"
     );
+  });
+});
+
+describe("stillMarkup", () => {
+  const still = buildStill(buildWorld(), 1600, 900);
+
+  it("draws every face and the station labels as markup", () => {
+    const markup = stillMarkup(still, "wide", ["Plan", "Build", "Ship", "Go"]);
+    expect(markup.match(/<polygon /g)).toHaveLength(
+      still.faces.length + still.shadows.length
+    );
+    expect(markup).toContain('filter="url(#wide-blur)"');
+    expect(markup).toContain(">01 Plan</text>");
+  });
+
+  it("escapes station titles", () => {
+    const markup = stillMarkup(still, "wide", ["R&D <beta>"]);
+    expect(markup).toContain(">01 R&amp;D &lt;beta&gt;</text>");
   });
 });

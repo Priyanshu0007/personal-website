@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { cancelFrame, frame } from "framer-motion";
 import { usePrefersReducedMotion } from "@/lib/hooks/usePrefersReducedMotion";
 
 const clamp01 = (value: number) => Math.min(Math.max(value, 0), 1);
@@ -49,7 +50,7 @@ export default function StackList({ children }: { children: ReactNode }) {
 
     const wide = window.matchMedia("(min-width: 768px)");
     let stickTops: number[] = [];
-    let frame = 0;
+    let depths: number[] = [];
 
     const measure = () => {
       stickTops = cards().map(
@@ -57,28 +58,35 @@ export default function StackList({ children }: { children: ReactNode }) {
       );
     };
 
-    const update = () => {
-      frame = 0;
-      if (!wide.matches) {
-        clear();
-        return;
-      }
-      const items = cards();
-      const depths = stackDepths(
-        items.map((card, i) => ({
+    // Measured in Framer Motion's read phase and written in its render
+    // phase, so the reads never land after another frame's style writes
+    // (which forced a synchronous layout of the whole page on every scroll).
+    const write = () =>
+      cards().forEach((card, i) =>
+        card.style.setProperty("--depth", (depths[i] ?? 0).toFixed(3))
+      );
+    /** Measures the pile; false on phones, which keep the plain stack. */
+    const measureDepths = () => {
+      if (!wide.matches) return false;
+      depths = stackDepths(
+        cards().map((card, i) => ({
           top: card.getBoundingClientRect().top,
           stickTop: stickTops[i] ?? 0,
           // Layout height: the card's own scale must not feed back.
           height: card.offsetHeight,
         }))
       );
-      items.forEach((card, i) =>
-        card.style.setProperty("--depth", (depths[i] ?? 0).toFixed(3))
-      );
+      return true;
     };
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(update);
+    const read = () => {
+      if (measureDepths()) frame.render(write);
+      else clear();
     };
+    const update = () => {
+      if (measureDepths()) write();
+      else clear();
+    };
+    const schedule = () => frame.read(read);
     const remeasure = () => {
       measure();
       schedule();
@@ -90,7 +98,8 @@ export default function StackList({ children }: { children: ReactNode }) {
     window.addEventListener("resize", remeasure);
     wide.addEventListener("change", remeasure);
     return () => {
-      cancelAnimationFrame(frame);
+      cancelFrame(read);
+      cancelFrame(write);
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", remeasure);
       wide.removeEventListener("change", remeasure);

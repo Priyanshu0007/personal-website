@@ -1049,6 +1049,17 @@ html[data-intro="play"] [data-enter] > * {
       stroke-dashoffset: -22;
     }
   }
+  /* The arc's dash animation can't run on the compositor: on a layer of its
+     own it repaints only itself, not the hundreds of blocks under it. */
+  .world-still-arcs {
+    will-change: transform;
+  }
+  /* Nobody sees it behind the live scene or off screen: stop repainting. */
+  .world-view[data-live] .world-arc,
+  html[data-world-gpu] .world-arc,
+  .world-stage[data-idle] .world-arc {
+    animation-play-state: paused;
+  }
   .world-still-label {
     font-family: var(--font-mono);
     font-size: 15px;

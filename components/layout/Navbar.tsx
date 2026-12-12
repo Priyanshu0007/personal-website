@@ -3,7 +3,13 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useSelectedLayoutSegment } from "next/navigation";
-import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
+import {
+  LayoutGroup,
+  cancelFrame,
+  frame,
+  motion,
+  useReducedMotion,
+} from "framer-motion";
 import {
   ArrowUpRight,
   Briefcase,
@@ -64,9 +70,9 @@ function useScrollState() {
   const last = useRef(0);
 
   useEffect(() => {
-    let frame = 0;
+    // Read in Framer Motion's batched read phase, before any frame writes
+    // styles: a read after them forced a full layout of the page per frame.
     const read = () => {
-      frame = 0;
       const y = window.scrollY;
       const delta = y - last.current;
       setScrolled(y > 40);
@@ -75,21 +81,19 @@ function useScrollState() {
       else if (delta < -6) setCompact(false);
       if (Math.abs(delta) > 6 || y < 80) last.current = y;
     };
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(read);
-    };
+    const onScroll = () => frame.read(read);
     read();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       window.removeEventListener("scroll", onScroll);
-      cancelAnimationFrame(frame);
+      cancelFrame(read);
     };
   }, []);
 
   return { scrolled, compact };
 }
 
-export default function Navbar({ name, shortName, navigation }: NavbarProps) {
+export default function Navbar({ name, navigation }: NavbarProps) {
   const pathname = usePathname();
   const segment = useSelectedLayoutSegment();
   const reduce = useReducedMotion();
@@ -127,7 +131,6 @@ export default function Navbar({ name, shortName, navigation }: NavbarProps) {
               onClick={() => track({ label: "Home", href: "/" }, "navbar")}
             >
               <LogoMark className="h-7 w-7 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-rotate-6" />
-              <span className="sr-only">{shortName}</span>
               <span className="text-[0.9375rem] font-semibold tracking-[-0.02em]">
                 {name}
               </span>

@@ -1,4 +1,26 @@
-import { trackEvent } from "@/lib/firebase";
+/**
+ * The Firebase SDK (and the gtag script it pulls in) is loaded on demand,
+ * never in the first bundle: the first event loads it, and page views wait
+ * for the visitor's first interaction (see FirebaseAnalytics).
+ */
+let firebase: Promise<typeof import("@/lib/firebase")> | null = null;
+
+export function loadFirebase(): Promise<typeof import("@/lib/firebase")> {
+  firebase ??= import("@/lib/firebase");
+  return firebase;
+}
+
+/** Logs an event to Firebase Analytics, loading the SDK first if needed. */
+export function trackEvent(
+  eventName: string,
+  eventParams?: Record<string, unknown>
+): Promise<void> {
+  return loadFirebase()
+    .then((module) => module.trackEvent(eventName, eventParams))
+    .catch(() => {
+      // Blocked by a content blocker or offline: analytics is best-effort.
+    });
+}
 
 // Define a structured object containing all event names to avoid typos
 export const AnalyticsEvents = {
@@ -43,7 +65,7 @@ export const trackUserAction = (
   params?: Record<string, string | number | boolean>
 ) => {
   // Track with Firebase
-  trackEvent(eventName, params);
+  void trackEvent(eventName, params);
 
   // Track with MS Clarity
   if (typeof window !== "undefined" && window.clarity) {
