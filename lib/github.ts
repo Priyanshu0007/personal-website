@@ -9,6 +9,7 @@ import { envConfig } from "@/utils/envConfig";
  */
 export const EXCLUDED_REPOS: readonly string[] = [
   "ashivliving/react-threesixty",
+  "piyushgarg-dev/review-app",
 ];
 
 /** True when `repo` ("owner/name") is on the exclude list. */
