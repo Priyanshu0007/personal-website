@@ -62,7 +62,7 @@ A personal portfolio/developer website built with **Next.js 16.5** (App Router),
 │   │   ├── home/           # GET landing page data
 │   │   ├── open-source/    # GET GitHub open-source stats (decides what the landing shows)
 │   │   └── projects/       # GET projects + GET project by slug
-│   ├── blogs/              # Blog listing page
+│   ├── blogs/              # Blog listing + [slug] detail pages
 │   ├── projects/           # Projects listing + [slug] detail pages
 │   ├── resume/             # Resume/PDF viewer page (`@embedpdf` engine & viewer)
 │   │   ├── ResumeActions.tsx
@@ -78,8 +78,8 @@ A personal portfolio/developer website built with **Next.js 16.5** (App Router),
 ├── components/
 │   ├── landing/            # Landing sections: IntroLoader, HeroWorld, OpenSource, QuestionsPanel, WorkCard, OffTheClock…
 │   ├── layout/             # Navbar (floating pill + mobile tab bar), Footer, SmoothScroll (Lenis), ClientEnhancements
-│   ├── ui/                 # Reusable UI: LogoMark (the "PG" monogram, same as app/icon.svg), cards, MediaGallery, ContactForm, etc.
-│   ├── admin/              # Admin-specific: dashboard, forms
+│   ├── ui/                 # Reusable UI: PageHeader, StatusScreen, ErrorScreen, ContactPanel, LogoMark (the "PG" monogram, same as app/icon.svg), cards, MediaGallery, ContactForm, etc.
+│   ├── admin/              # Admin-specific: dashboard, forms built from FormParts (FormModal, Field, SwitchField, RemoveButton)
 │   ├── FirebaseAnalytics.tsx
 │   └── MsClarity.tsx
 ├── data/                   # Static JSON data files
@@ -101,7 +101,8 @@ A personal portfolio/developer website built with **Next.js 16.5** (App Router),
 │   └── index.ts            # All TypeScript interfaces & type aliases
 ├── utils/
 │   ├── envConfig.ts        # Centralized environment variable access
-│   └── formatters.ts       # URL cleaning utilities
+│   ├── formatters.ts       # URL cleaning + formatDate (date-only strings format in UTC, so they don't slip a day)
+│   └── projects.ts         # CATEGORY_LABELS / PROJECT_KINDS: the one source for project category wording
 ├── public/                 # Static assets (SVGs, custom cursors, service worker)
 ├── tests/                  # All tests — see tests/README.md
 │   ├── setup/              # Global + DOM setup files (run before every test file)
@@ -168,6 +169,8 @@ A personal portfolio/developer website built with **Next.js 16.5** (App Router),
 - **Reduced motion in markup**: branch rendered markup on `usePrefersReducedMotion()` (`lib/hooks/`), not Framer's `useReducedMotion()`, which reads the media query during hydration and breaks it. `useReducedMotion` is fine for transition values only.
 - **Open-source stats**: `GET /api/open-source` holds the rules (merged PRs in repositories the owner doesn't own, ranked repos, newest merges) and calls GitHub through `lib/github.ts`, cached for a day. `components/landing/OpenSource.tsx` reads that route from the browser and shows a skeleton, the numbers, or a "GitHub didn't answer" state. Nothing about the stats is hard-coded in `data/`.
 - **Landing intro**: `lib/intro.ts` holds the boot script (inlined in the root layout `<head>`, runs before paint on a hard load of `/`, once per session) and the hero/loader signals. E2E specs skip it via the `skipIntro` fixture; opt in with `test.use({ playIntro: true })`.
+- **Returning to the hero**: the buildings rise only while the intro loader covers them (`isIntroPlaying()`); otherwise `scene.reveal(true)` stands them on the first frame. Once the live scene has drawn, `markWorldGpu(true)` stores a session flag that the boot script turns into `<html data-world-gpu>`, and the hero then holds its plain background for the canvas instead of flashing the SVG still first. Every path where the scene can't run calls `markWorldGpu(false)`, so the still comes back.
+- **Inner pages** share the landing's language. Open every page with `PageHeader` (`display` for index pages, `display-md` for detail pages); error boundaries render `ErrorScreen` (retry + way out, logs and reports once, never shows the message); 404s render `StatusScreen`; the contact block is `ContactPanel` (landing and `/resume`). Admin forms compose `components/admin/FormParts.tsx`. Project category labels come from `utils/projects.ts`.
 - Lucide React for icons — do NOT add other icon libraries.
 - PDF rendering on `/resume` uses `@embedpdf` engine integration.
 - Use `next/image` for all images (with `remotePatterns` configured in `next.config.ts` for `cdn.jsdelivr.net`, `cdn.statically.io`, `images.unsplash.com`).
@@ -223,8 +226,8 @@ A personal portfolio/developer website built with **Next.js 16.5** (App Router),
 
 ### 11. Error Handling
 
-- `app/error.tsx` provides a global error boundary — maintain this pattern.
-- `app/not-found.tsx` provides a custom 404 page.
+- `app/error.tsx` provides a global error boundary — maintain this pattern; every boundary renders `ErrorScreen`.
+- `app/not-found.tsx` provides a custom 404 page, built on `StatusScreen`.
 - Individual route segments (e.g., `blogs/`, `projects/`) have their own `error.tsx` and `loading.tsx`.
 - Always provide `loading.tsx` skeletons for new route segments that fetch data.
 
@@ -364,7 +367,7 @@ All env vars are accessed via `utils/envConfig.ts`. See `.env.example` for the f
 
 ## Adding New Features Checklist
 
-1. **New Page**: Create under `app/`, export `metadata`, add `loading.tsx` + `error.tsx`, update `sitemap.ts`.
+1. **New Page**: Create under `app/`, open it with `PageHeader`, export `metadata`, add `loading.tsx` + `error.tsx` (rendering `ErrorScreen`), update `sitemap.ts`.
 2. **New Component**: Place in `components/ui/` (reusable) or `components/layout/` (structural). Prefer Server Components.
 3. **New Data Model**: Add schema to `db/schema.ts`, create types in `types/index.ts`, add queries to `lib/data.ts`, run `npm run db:push`.
 4. **New Server Action**: Create in `actions/`, add Zod schema, call `revalidatePath()`, return structured result.
