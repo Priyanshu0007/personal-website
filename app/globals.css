@@ -2515,12 +2515,15 @@ html[data-intro="play"] [data-enter] > * {
     pointer-events: none;
   }
 
-  /* Footer wordmark */
+  /* Footer wordmark. The tight line box keeps it close to the bar above;
+     the bottom padding makes room for the descenders (p, y) and the
+     baseline, which the footer's overflow-hidden would otherwise clip. */
   .wordmark {
     font-size: min(17.5vw, 15.25rem);
     line-height: 0.78;
     letter-spacing: -0.07em;
     font-weight: 700;
+    padding-bottom: 0.26em;
   }
   .wordmark-letter {
     display: inline-block;
