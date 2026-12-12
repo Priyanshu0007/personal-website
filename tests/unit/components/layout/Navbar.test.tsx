@@ -59,9 +59,10 @@ describe("<Navbar />", () => {
       );
       expect(logo).toHaveAttribute("href", "/");
       expect(within(logo).getByText(personal.name)).toBeInTheDocument();
-      expect(logo.querySelector(".sr-only")).toHaveTextContent(
-        personal.shortName
-      );
+      // Every bit of visible text is in the accessible name (WCAG 2.5.3):
+      // the monogram is drawn by CSS, not text.
+      expect(within(logo).getByTestId("logo-mark")).toBeEmptyDOMElement();
+      expect(logo.querySelector(".sr-only")).toBeNull();
     });
 
     it("tracks a logo click as Home", async () => {

@@ -50,7 +50,10 @@ const reducedMotion = () =>
   );
 
 const withGpu = () =>
-  Object.defineProperty(navigator, "gpu", { value: {}, configurable: true });
+  Object.defineProperty(navigator, "gpu", {
+    value: { requestAdapter: vi.fn(async () => ({})) },
+    configurable: true,
+  });
 
 const settle = () =>
   act(async () => {

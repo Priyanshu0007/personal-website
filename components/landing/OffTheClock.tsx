@@ -18,6 +18,7 @@ import {
 import { Bike, Dumbbell, Gamepad2, Waves } from "lucide-react";
 import { getLenis } from "@/components/layout/SmoothScroll";
 import { readPalette } from "@/lib/gpu/palette";
+import { hasWebGPU } from "@/lib/gpu/support";
 import { usePrefersReducedMotion } from "@/lib/hooks/usePrefersReducedMotion";
 import type { HobbyScene } from "@/lib/gpu/hobbyScene";
 import type { HobbyIcon, OffTheClockData } from "@/types";
@@ -211,6 +212,8 @@ export default function OffTheClock({ data }: { data: OffTheClockData }) {
     const boot = async () => {
       started = true;
       try {
+        // No usable adapter: the CSS art stays, and TypeGPU isn't fetched.
+        if (!(await hasWebGPU()) || disposed) return;
         const { createHobbyScene } = await import("@/lib/gpu/hobbyScene");
         const created = await createHobbyScene(canvases, {
           palette: readPalette(),

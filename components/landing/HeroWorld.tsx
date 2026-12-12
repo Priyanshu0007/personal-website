@@ -36,6 +36,7 @@ import {
 } from "@/lib/gpu/worldLayout";
 import type { WorldScene } from "@/lib/gpu/worldScene";
 import { readPalette } from "@/lib/gpu/palette";
+import { hasWebGPU } from "@/lib/gpu/support";
 import type { HeroData, LoopStage } from "@/types";
 
 /**
@@ -91,10 +92,48 @@ function prefersReducedMotion() {
 /** Two-digit stage number: 01, 02… */
 const stageNumber = (i: number) => String(i + 1).padStart(2, "0");
 
+const escapeText = (text: string) =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/**
+ * The still's shapes as one markup string. Hundreds of polygons as React
+ * elements meant hundreds of fibers to create and hydrate on every load;
+ * as inner HTML they are parsed once, by the browser. Deterministic, so the
+ * server and client strings match.
+ */
+export function stillMarkup(
+  still: Still,
+  id: string,
+  titles: readonly string[]
+): string {
+  const shadows = still.shadows
+    .map((points) => `<polygon points="${points}"/>`)
+    .join("");
+  const faces = still.faces
+    .map(
+      (face) =>
+        `<polygon points="${face.points}" class="world-${face.kind}-${face.shade}"/>`
+    )
+    .join("");
+  const labels = still.labels
+    .map(
+      ([x, y], i) =>
+        `<text x="${x}" y="${y}" class="world-still-label">${stageNumber(i)} ${escapeText(titles[i] ?? "")}</text>`
+    )
+    .join("");
+  return (
+    `<defs><filter id="${id}-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7"/></filter></defs>` +
+    `<g class="world-still-shadow" filter="url(#${id}-blur)">${shadows}</g>` +
+    faces +
+    labels
+  );
+}
+
 /**
  * The overview as SVG: server-rendered, and the no-WebGPU picture.
- * Memoised: it is hundreds of polygons, and the hero re-renders whenever
- * the current stage changes, mid-flight.
+ * Memoised: the hero re-renders whenever the current stage changes,
+ * mid-flight. The animated way back sits in its own small SVG layered on
+ * top, so its marching dots repaint only themselves, not the whole picture.
  */
 const WorldStill = memo(function WorldStill({
   still,
@@ -105,46 +144,33 @@ const WorldStill = memo(function WorldStill({
   className: string;
   titles: string[];
 }) {
+  const viewBox = `0 0 ${still.width} ${still.height}`;
+  const markup = useMemo(
+    () => stillMarkup(still, className, titles),
+    [still, className, titles]
+  );
   return (
-    <svg
-      className={`world-still ${className}`}
-      viewBox={`0 0 ${still.width} ${still.height}`}
-      preserveAspectRatio="xMidYMid slice"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <defs>
-        <filter
-          id={`${className}-blur`}
-          x="-20%"
-          y="-20%"
-          width="140%"
-          height="140%"
-        >
-          <feGaussianBlur stdDeviation="7" />
-        </filter>
-      </defs>
-      <g className="world-still-shadow" filter={`url(#${className}-blur)`}>
-        {still.shadows.map((points, i) => (
-          <polygon key={i} points={points} />
+    <>
+      <svg
+        className={`world-still ${className}`}
+        viewBox={viewBox}
+        preserveAspectRatio="xMidYMid slice"
+        aria-hidden="true"
+        focusable="false"
+        dangerouslySetInnerHTML={{ __html: markup }}
+      />
+      <svg
+        className={`world-still world-still-arcs ${className}`}
+        viewBox={viewBox}
+        preserveAspectRatio="xMidYMid slice"
+        aria-hidden="true"
+        focusable="false"
+      >
+        {still.arcs.map((points, i) => (
+          <polyline key={i} points={points} className="world-arc" />
         ))}
-      </g>
-      {still.faces.map((face, i) => (
-        <polygon
-          key={i}
-          points={face.points}
-          className={`world-${face.kind}-${face.shade}`}
-        />
-      ))}
-      {still.arcs.map((points, i) => (
-        <polyline key={i} points={points} className="world-arc" />
-      ))}
-      {still.labels.map(([x, y], i) => (
-        <text key={i} x={x} y={y} className="world-still-label">
-          {stageNumber(i)} {titles[i]}
-        </text>
-      ))}
-    </svg>
+      </svg>
+    </>
   );
 });
 
@@ -249,14 +275,32 @@ export default function HeroWorld({
     const canvas = canvasRef.current;
     if (!stage || !canvas) return;
 
-    if (prefersReducedMotion() || !("gpu" in navigator)) {
+    let scene: WorldScene | null = null;
+    let visible = true;
+    const sync = () => {
+      if (!scene) return;
+      if (visible && document.visibilityState === "visible") scene.start();
+      else scene.stop();
+    };
+    // Off screen, the still's CSS animation pauses too (`data-idle`).
+    const intersectionObserver = new IntersectionObserver(([entry]) => {
+      visible = entry?.isIntersecting ?? true;
+      stage.toggleAttribute("data-idle", !visible);
+      sync();
+    });
+    intersectionObserver.observe(stage);
+
+    const keepStill = () => {
       markWorldGpu(false);
       if (document.fonts) {
         document.fonts.ready.then(markHeroReady, markHeroReady);
       } else {
         markHeroReady();
       }
-      return;
+    };
+    if (prefersReducedMotion() || !("gpu" in navigator)) {
+      keepStill();
+      return () => intersectionObserver.disconnect();
     }
 
     // The buildings rise out of the ground as the intro loader lifts. With
@@ -264,7 +308,6 @@ export default function HeroWorld({
     // session) they must already stand on the first frame: rising in plain
     // view read as the scene breaking apart and rebuilding.
     const playIntro = isIntroPlaying();
-    let scene: WorldScene | null = null;
     let disposed = false;
     const size = { width: 0, height: 0 };
     {
@@ -272,14 +315,9 @@ export default function HeroWorld({
       size.width = rect.width;
       size.height = rect.height;
     }
-    let visible = true;
-    const cleanups: Array<() => void> = [];
-
-    const sync = () => {
-      if (!scene) return;
-      if (visible && document.visibilityState === "visible") scene.start();
-      else scene.stop();
-    };
+    const cleanups: Array<() => void> = [
+      () => intersectionObserver.disconnect(),
+    ];
 
     const toNdc = (clientX: number, clientY: number) => {
       const rect = stage.getBoundingClientRect();
@@ -296,6 +334,12 @@ export default function HeroWorld({
 
     (async () => {
       try {
+        // No usable adapter: keep the still, and skip downloading TypeGPU.
+        if (!(await hasWebGPU())) {
+          if (!disposed) keepStill();
+          return;
+        }
+        if (disposed) return;
         const { createWorldScene } = await import("@/lib/gpu/worldScene");
         const rect = stage.getBoundingClientRect();
         const memory =
@@ -354,13 +398,6 @@ export default function HeroWorld({
     });
     resizeObserver.observe(stage);
     cleanups.push(() => resizeObserver.disconnect());
-
-    const intersectionObserver = new IntersectionObserver(([entry]) => {
-      visible = entry?.isIntersecting ?? true;
-      sync();
-    });
-    intersectionObserver.observe(stage);
-    cleanups.push(() => intersectionObserver.disconnect());
 
     document.addEventListener("visibilitychange", sync);
     cleanups.push(() => document.removeEventListener("visibilitychange", sync));
