@@ -207,6 +207,18 @@ describe("blog actions", () => {
     await expect(allBlogs()).resolves.toHaveLength(1);
   });
 
+  it("stores a cover image, and clears it when emptied", async () => {
+    await createBlog(
+      blogInput({ id: "covered", thumbnail: "https://miro.medium.com/c.png" })
+    );
+    expect((await allBlogs())[0]).toMatchObject({
+      thumbnail: "https://miro.medium.com/c.png",
+    });
+
+    await updateBlog("covered", blogInput({ id: "covered", thumbnail: "" }));
+    expect((await allBlogs())[0]).toMatchObject({ thumbnail: null });
+  });
+
   it("createBlog stores nothing for invalid input", async () => {
     const result = await createBlog(blogInput({ url: "nope" }));
     expect(result).toHaveProperty("error.url");

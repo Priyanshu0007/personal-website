@@ -167,4 +167,25 @@ describe("<ProjectCard />", () => {
       expect(within(article).getByText("+3")).toBeInTheDocument();
     });
   });
+
+  describe("live screenshot", () => {
+    it("carries no canvas outside the /projects scene", () => {
+      renderCard();
+      expect(document.querySelector("canvas")).toBeNull();
+    });
+
+    it("adds a decorative canvas for its scene layer", () => {
+      renderWithUser(<ProjectCard project={project} layer={3} />);
+      const canvas = document.querySelector("canvas.shot-canvas");
+      expect(canvas).toHaveAttribute("data-layer", "3");
+      expect(canvas).toHaveAttribute("aria-hidden", "true");
+      expect(canvas?.closest(".shot-img")).not.toBeNull();
+    });
+
+    it("lifts on hover rather than tilting", () => {
+      renderCard();
+      expect(screen.getByRole("link")).toHaveClass("card-lift");
+      expect(document.querySelector(".shot-tilt")).toBeNull();
+    });
+  });
 });

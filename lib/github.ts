@@ -9,6 +9,7 @@ import { envConfig } from "@/utils/envConfig";
  */
 export const EXCLUDED_REPOS: readonly string[] = [
   "ashivliving/react-threesixty",
+  "piyushgarg-dev/review-app",
 ];
 
 /** True when `repo` ("owner/name") is on the exclude list. */
@@ -28,6 +29,7 @@ const searchSchema = z.object({
       html_url: z.string(),
       repository_url: z.string(),
       closed_at: z.string().nullable(),
+      created_at: z.string().nullable().optional(),
     })
   ),
 });

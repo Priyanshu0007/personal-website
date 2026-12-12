@@ -18,7 +18,10 @@ const pr = (n: number, repo: string, closedAt: string | null) => ({
   closed_at: closedAt,
 });
 
-function stubGitHub(merged: ReturnType<typeof pr>[], openedTotal: number) {
+function stubGitHub(
+  merged: Array<ReturnType<typeof pr> & { created_at?: string }>,
+  openedTotal: number
+) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
     const url = decodeURIComponent(String(input));
     const body = url.includes("is:merged")
@@ -91,6 +94,31 @@ describe("GET /api/open-source", () => {
       mergedAt: "2026-04-01T00:00:00Z",
     });
     expect(Number.isNaN(Date.parse(body.asOf))).toBe(false);
+  });
+
+  it("sends every merge, oldest first, with its opened date for the graph", async () => {
+    stubGitHub(
+      [
+        {
+          ...pr(1, "b/lib", "2026-02-01T00:00:00Z"),
+          created_at: "2026-01-20T00:00:00Z",
+        },
+        pr(2, "a/kit", "2026-01-01T00:00:00Z"),
+        pr(3, "a/kit", null),
+      ],
+      3
+    );
+
+    const body = await readJson<OpenSourceStats>(await GET());
+
+    expect(body.timeline).toEqual([
+      { repo: "a/kit", openedAt: null, mergedAt: "2026-01-01T00:00:00Z" },
+      {
+        repo: "b/lib",
+        openedAt: "2026-01-20T00:00:00Z",
+        mergedAt: "2026-02-01T00:00:00Z",
+      },
+    ]);
   });
 
   it("leaves excluded repositories out even if search returns them", async () => {

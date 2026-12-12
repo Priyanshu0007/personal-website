@@ -1,0 +1,125 @@
+{
+  "title": "What I Use",
+  "lede": "The tools, apps, and gear that power my daily workflow — from code to cardio.",
+  "sections": [
+    {
+      "id": "development",
+      "title": "Development",
+      "icon": "code",
+      "items": [
+        {
+          "name": "React Native & Expo",
+          "description": "My primary stack for building robust cross-platform mobile applications with native performance."
+        },
+        {
+          "name": "React & Next.js",
+          "description": "My go-to frameworks for web development. Server components, routing, and incredible DX."
+        },
+        {
+          "name": "TypeScript & JavaScript",
+          "description": "The core languages I use daily. Type safety with TypeScript is non-negotiable for large projects."
+        },
+        {
+          "name": "Sentry",
+          "description": "Essential for error tracking and performance monitoring. Instrumental in reducing production app crashes."
+        },
+        {
+          "name": "GrowthBook",
+          "description": "For feature flagging and A/B testing, enabling safe and controlled feature rollouts."
+        },
+        {
+          "name": "Tailwind CSS",
+          "description": "Utility-first CSS that makes styling fast and consistent across web projects."
+        },
+        {
+          "name": "Redux & Context API",
+          "description": "For managing complex global state across large-scale frontend applications."
+        }
+      ]
+    },
+    {
+      "id": "ai",
+      "title": "AI Tools",
+      "icon": "sparkles",
+      "items": [
+        {
+          "name": "Claude Code",
+          "description": "My favorite AI coding assistant. Incredible for reasoning through complex coding tasks directly in the terminal."
+        },
+        {
+          "name": "Cursor",
+          "description": "AI-first code editor. Tab completion and chat make coding feel like pair programming."
+        },
+        {
+          "name": "Antigravity",
+          "description": "Next-level agentic coding assistant that helps automate and accelerate feature delivery."
+        }
+      ]
+    },
+    {
+      "id": "design",
+      "title": "Design",
+      "icon": "pen",
+      "items": [
+        {
+          "name": "Figma",
+          "description": "For UI/UX design, prototyping, and design system management."
+        },
+        {
+          "name": "Adobe Suite",
+          "description": "For advanced graphic design, photo manipulation, and creating high-quality visual assets."
+        },
+        {
+          "name": "Claude Design",
+          "description": "Leveraging Claude Artifacts for rapid UI prototyping, component brainstorming, and AI-driven design iterations."
+        },
+        {
+          "name": "Google Stitch",
+          "description": "AI-powered generative UI design tool for turning prompts and sketches into interactive high-fidelity prototypes."
+        }
+      ]
+    },
+    {
+      "id": "gaming",
+      "title": "Gaming",
+      "icon": "gamepad",
+      "items": [
+        {
+          "name": "BGMI",
+          "description": "Battle Royale on mobile. Nothing like a chicken dinner after a coding session."
+        },
+        {
+          "name": "Genshin Impact",
+          "description": "Open world exploration and beautiful anime aesthetics. My comfort game."
+        },
+        {
+          "name": "Brawl Stars",
+          "description": "Quick 3v3 matches when I need a short break between deployments."
+        },
+        {
+          "name": "Clash of Clans",
+          "description": "Strategic base building. Been playing since forever."
+        }
+      ]
+    },
+    {
+      "id": "fitness",
+      "title": "Fitness",
+      "icon": "dumbbell",
+      "items": [
+        {
+          "name": "HIIT",
+          "description": "HIIT classes that push limits. Workout and Strength are my favorites."
+        },
+        {
+          "name": "Swimming",
+          "description": "The ultimate full-body workout. Also my go-to for stress relief."
+        },
+        {
+          "name": "Cycling",
+          "description": "Urban exploration on two wheels. Great for cardio and clearing the mind."
+        }
+      ]
+    }
+  ]
+}

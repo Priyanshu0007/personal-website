@@ -123,6 +123,16 @@ export interface OpenSourcePr {
   mergedAt: string;
 }
 
+/** One merged pull request on the timeline the merge graph draws. */
+export interface OpenSourceMerge {
+  /** owner/name */
+  repo: string;
+  /** ISO date the PR was opened, when GitHub says. */
+  openedAt: string | null;
+  /** ISO date the PR was merged (closed). */
+  mergedAt: string;
+}
+
 export interface OpenSourceRepo {
   /** owner/name */
   repo: string;
@@ -139,6 +149,8 @@ export interface OpenSourceStats {
   repos: OpenSourceRepo[];
   /** Latest merged PRs, newest first. */
   recent: OpenSourcePr[];
+  /** Every merged PR GitHub returned, oldest first: the merge graph. */
+  timeline: OpenSourceMerge[];
   /** ISO date the numbers were read. */
   asOf: string;
 }
@@ -148,6 +160,8 @@ export type OpenSourceResponse = OpenSourceStats | { error: string };
 /** Copy for the open-source section; the numbers come from the API. */
 export interface OpenSourceData extends SectionIntro {
   subheading: string;
+  /** One line under the merge graph that says how to read it. */
+  graphHint: string;
 }
 
 export type HobbyIcon = "waves" | "bike" | "gamepad" | "dumbbell";
@@ -181,6 +195,28 @@ export interface LandingData {
   offTheClock: OffTheClockData;
   writing: WritingSectionData;
   contact: ContactData;
+}
+
+/** /uses: one shelf of picks. `icon` is a key the page maps to a Lucide icon
+ * (see `components/uses/`). */
+export type UsesIcon = "code" | "sparkles" | "pen" | "gamepad" | "dumbbell";
+
+export interface UsesItem {
+  name: string;
+  description: string;
+}
+
+export interface UsesSection {
+  id: string;
+  title: string;
+  icon: UsesIcon;
+  items: UsesItem[];
+}
+
+export interface UsesData {
+  title: string;
+  lede: string;
+  sections: UsesSection[];
 }
 
 export type ProjectCategory = "all" | "react-js" | "react-native" | "next-js";

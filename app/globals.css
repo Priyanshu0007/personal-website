@@ -1552,26 +1552,280 @@ html[data-intro="play"] [data-enter] > * {
     font-variant-numeric: tabular-nums;
     color: var(--color-text);
   }
-  .repo-row a {
-    display: block;
-    padding-block: 4px;
+  .os-totals {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem 1.5rem;
   }
-  .repo-bar {
+  @media (min-width: 1024px) {
+    .os-totals {
+      grid-template-columns: repeat(3, auto);
+      column-gap: 3rem;
+      padding-bottom: 0.5rem;
+    }
+  }
+
+  /* The merge graph (MergeGraph, lib/gpu/mergeLayout + mergeScene): an ink
+     panel in both themes, so the lines can glow. The WebGPU canvas paints
+     the same ink, and fades in over the SVG still once it has drawn. */
+  .merge-panel {
+    --merge-text: #eef1ff;
+    --merge-muted: rgba(238, 241, 255, 0.6);
+    --merge-faint: rgba(238, 241, 255, 0.28);
+    --merge-glow: color-mix(in srgb, var(--color-primary) 66%, #ffffff);
+    --merge-labels: 16rem;
     position: relative;
-    display: block;
-    height: 6px;
-    margin-top: 8px;
-    border-radius: 999px;
-    background-color: var(--color-primary-soft);
+    isolation: isolate;
     overflow: hidden;
+    margin-top: 3rem;
+    padding: 20px 16px 18px;
+    border-radius: 28px;
+    color: var(--merge-text);
+    background-color: var(--color-ink-panel);
   }
-  .repo-bar::after {
-    content: "";
+  @media (min-width: 768px) {
+    .merge-panel {
+      margin-top: 4rem;
+      padding: 28px 32px 26px;
+    }
+  }
+  .merge-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+  }
+  .merge-head .eyebrow {
+    color: var(--merge-muted);
+  }
+  .merge-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--merge-muted);
+  }
+  .merge-live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background-color: var(--color-signal);
+    animation: merge-pulse 2.4s ease-out infinite;
+  }
+  @keyframes merge-pulse {
+    0% {
+      box-shadow: 0 0 0 0
+        color-mix(in srgb, var(--color-signal) 60%, transparent);
+    }
+    70%,
+    100% {
+      box-shadow: 0 0 0 9px transparent;
+    }
+  }
+  .merge-board {
+    position: relative;
+    margin-top: 28px;
+  }
+  .merge-plot {
+    position: relative;
+    height: 340px;
+  }
+  .merge-canvas,
+  .merge-still {
     position: absolute;
-    inset: 0 auto 0 0;
-    width: var(--share, 0%);
-    border-radius: inherit;
-    background-color: var(--color-primary);
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .merge-canvas {
+    opacity: 0;
+    transition: opacity 700ms ease;
+  }
+  .merge-still,
+  .merge-node {
+    transition: opacity 700ms ease;
+  }
+  .merge-plot[data-live] .merge-canvas {
+    opacity: 1;
+  }
+  .merge-plot[data-live] .merge-still,
+  .merge-plot[data-live] .merge-node {
+    opacity: 0;
+  }
+  .merge-still {
+    overflow: visible;
+  }
+  .merge-trunk {
+    stroke: var(--merge-faint);
+    stroke-width: 1.4;
+  }
+  .merge-you-line {
+    stroke: var(--merge-glow);
+    stroke-width: 2.2;
+  }
+  .merge-branch {
+    fill: none;
+    stroke: var(--merge-glow);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  .merge-node {
+    position: absolute;
+    width: 11px;
+    height: 11px;
+    margin: -5.5px 0 0 -5.5px;
+    border: 1.8px solid var(--merge-glow);
+    border-radius: 999px;
+    background-color: var(--color-ink-panel);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--merge-glow) 55%, transparent);
+  }
+  .merge-board [data-lane] {
+    transition: opacity 220ms ease;
+  }
+  .merge-board[data-focus] [data-lane]:not([data-lit]) {
+    opacity: 0.3;
+  }
+  .merge-you {
+    position: absolute;
+    left: 0;
+    translate: 0 10px;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.06em;
+    color: var(--merge-glow);
+    pointer-events: none;
+  }
+  /* Repository labels: above each trunk on phones, in a column at the
+     trunks' ends from md up. */
+  .merge-lanes {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .merge-lanes li {
+    position: absolute;
+    left: 0;
+    right: 0;
+    translate: 0 calc(-100% - 6px);
+  }
+  .merge-lane {
+    display: inline-flex;
+    max-width: 100%;
+    align-items: baseline;
+    gap: 10px;
+    padding: 3px 10px 3px 0;
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    color: var(--merge-text);
+    background-color: var(--color-ink-panel);
+    pointer-events: auto;
+    transition:
+      background-color 220ms ease,
+      border-color 220ms ease;
+  }
+  .merge-lane-owner {
+    color: var(--merge-muted);
+  }
+  .merge-lane-name {
+    font-weight: 600;
+  }
+  .merge-lane-count {
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--merge-glow);
+  }
+  .merge-lane-count [data-count] {
+    display: inline-block;
+    font-variant-numeric: tabular-nums;
+  }
+  .merge-axis {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 12px;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--merge-muted);
+  }
+  .merge-hint {
+    max-width: 62ch;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(238, 241, 255, 0.1);
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: var(--merge-muted);
+  }
+  @media (min-width: 768px) {
+    .merge-plot {
+      height: 400px;
+      margin-right: var(--merge-labels);
+    }
+    .merge-axis {
+      margin-right: var(--merge-labels);
+    }
+    .merge-lanes li {
+      left: calc(100% - var(--merge-labels) + 14px);
+      translate: 0 -50%;
+    }
+    .merge-lanes li::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      right: 100%;
+      width: 14px;
+      height: 1.4px;
+      background-color: var(--merge-faint);
+    }
+    .merge-lane {
+      display: flex;
+      width: 100%;
+      justify-content: space-between;
+      padding: 7px 14px;
+      border: 1px solid rgba(238, 241, 255, 0.1);
+      font-size: 0.9375rem;
+    }
+    .merge-lane:hover,
+    .merge-lanes li[data-lit] .merge-lane {
+      border-color: color-mix(in srgb, var(--merge-glow) 55%, transparent);
+      background-color: color-mix(
+        in srgb,
+        var(--merge-glow) 14%,
+        var(--color-ink-panel)
+      );
+    }
+  }
+  .merge-skeleton .skeleton-block {
+    background-color: rgba(238, 241, 255, 0.12);
+  }
+  .merge-skeleton-lines {
+    display: grid;
+    gap: 64px;
+    padding: 48px 0 64px;
+  }
+  .merge-skeleton-lines span {
+    height: 1.4px;
+    background-color: rgba(238, 241, 255, 0.14);
+  }
+  .pr-grid {
+    display: grid;
+    border-top: 1px solid var(--color-line);
+  }
+  .pr-grid > li {
+    border-bottom: 1px solid var(--color-line);
+  }
+  @media (min-width: 768px) {
+    .pr-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 2rem;
+    }
   }
   .skeleton-block {
     display: block;
@@ -2086,6 +2340,178 @@ html[data-intro="play"] [data-enter] > * {
     color: var(--color-on-primary);
   }
 
+  /* ========================================
+     COVER CARDS (/blogs)
+     One card per article. Its cover is a liquid gradient in the card's
+     tone drawn by TypeGPU (lib/gpu/coverScene.ts), or the article's cover
+     image. The CSS gradient below is the cover without WebGPU and until
+     the canvas has drawn.
+     ======================================== */
+  .cover-grid {
+    display: grid;
+    gap: clamp(1.25rem, 3vw, 2.25rem);
+  }
+  @media (min-width: 768px) {
+    .cover-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .cover-card {
+    display: flex;
+  }
+  .cover-card-link {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 10px;
+    border: 1px solid var(--color-line);
+    border-radius: 30px;
+    background-color: var(--color-surface);
+    box-shadow: 0 1px 0 var(--color-line);
+    transition:
+      border-color 300ms ease,
+      box-shadow 500ms var(--ease-out-strong);
+    will-change: transform;
+  }
+  .cover-card-link:hover,
+  .cover-card-link:focus-visible {
+    border-color: color-mix(in srgb, var(--tone-a) 45%, transparent);
+    box-shadow: 0 34px 70px -38px
+      color-mix(in srgb, var(--tone-a) 75%, transparent);
+  }
+
+  .cover-art {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    overflow: hidden;
+    isolation: isolate;
+    aspect-ratio: 16 / 10;
+    container-type: inline-size;
+    border-radius: 22px;
+    background-color: var(--tone-a);
+    background-image:
+      radial-gradient(80% 90% at 18% 22%, var(--tone-c), transparent 62%),
+      radial-gradient(90% 100% at 85% 80%, var(--tone-b), transparent 65%),
+      conic-gradient(
+        from var(--cover-angle, 200deg) at 60% 40%,
+        var(--tone-a),
+        var(--tone-b),
+        var(--tone-c),
+        var(--tone-a)
+      );
+  }
+  .cover-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 600ms ease;
+    touch-action: pan-y;
+  }
+  .cover-grid[data-live] .cover-canvas {
+    opacity: 1;
+  }
+  .cover-photo {
+    position: absolute;
+    inset: 0;
+    transition: transform 700ms var(--ease-out-strong);
+  }
+  .cover-card-link:hover .cover-photo,
+  .cover-card-link:focus-visible .cover-photo {
+    transform: scale(1.04);
+  }
+
+  /* The title sits on the cover over a dark fade from the bottom, so it
+     reads on any tone (yellow and cyan included) or photo. */
+  .cover-scrim {
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(
+      to top,
+      color-mix(in srgb, var(--color-ink-panel) 78%, transparent),
+      color-mix(in srgb, var(--color-ink-panel) 30%, transparent) 45%,
+      transparent 75%
+    );
+    pointer-events: none;
+  }
+  .cover-title {
+    position: relative;
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    max-width: 22ch;
+    /* Room under the last line for the hover underline. */
+    padding-bottom: 0.1em;
+    margin: 0 clamp(1.125rem, 5cqi, 2rem) clamp(1rem, 4.5cqi, 1.75rem);
+    color: #eef1ff;
+    font-size: clamp(1.5rem, 6.4cqi, 2.75rem);
+    font-weight: 650;
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+    text-shadow: 0 1px 18px
+      color-mix(in srgb, var(--color-ink-panel) 45%, transparent);
+    pointer-events: none;
+  }
+
+  /* The number: a small solid tag, so it reads on any colour. */
+  .cover-tag {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    padding: 0.4rem 0.65rem;
+    border-radius: 999px;
+    background-color: color-mix(
+      in srgb,
+      var(--color-ink-panel) 74%,
+      transparent
+    );
+    color: #eef1ff;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    letter-spacing: 0.12em;
+    pointer-events: none;
+  }
+
+  .cover-body {
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.125rem 0.75rem 0.75rem 0.875rem;
+  }
+  .cover-desc {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    margin-top: 0.5rem;
+    color: var(--color-text-secondary);
+  }
+  .cover-card-link:hover .row-title-text,
+  .cover-card-link:focus-visible .row-title-text {
+    background-size: 100% 2px;
+  }
+  .cover-card-link:hover .row-meta,
+  .cover-card-link:focus-visible .row-meta {
+    color: var(--color-text-secondary);
+  }
+  .cover-card-link:hover .row-arrow,
+  .cover-card-link:focus-visible .row-arrow {
+    transform: rotate(45deg);
+    border-color: transparent;
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+
   /* Contact */
   .contact-panel {
     background-color: var(--color-world);
@@ -2179,6 +2605,194 @@ html[data-intro="play"] [data-enter] > * {
       rotate: 0deg;
     }
   }
+  /* /projects: a live canvas over each card's screenshot (ProjectShowcase),
+     shown once the WebGPU scene is ready. */
+  .shot-canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 400ms var(--ease-out-strong);
+  }
+  [data-live] .shot-canvas {
+    opacity: 1;
+  }
+
+  /* /projects: the screen wall, full bleed under the header. The canvas
+     takes over from the CSS marquee once the scene is ready. */
+  .wall {
+    position: relative;
+    margin-top: clamp(2rem, 5vw, 4rem);
+  }
+  .wall-stage {
+    position: relative;
+    height: clamp(300px, 36vw, 540px);
+    overflow: hidden;
+  }
+  .wall-canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    pointer-events: none;
+    cursor: grab;
+    touch-action: pan-y;
+    transition: opacity 800ms var(--ease-out-strong);
+  }
+  .wall-canvas[data-over-tile] {
+    cursor: pointer;
+  }
+  .wall-canvas[data-grabbing] {
+    cursor: grabbing;
+  }
+  [data-live] .wall-canvas {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .wall-still {
+    --wall-gap: clamp(12px, 1.8vw, 22px);
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--wall-gap);
+    perspective: 900px;
+    mask-image: linear-gradient(
+      90deg,
+      transparent,
+      #000 12%,
+      #000 88%,
+      transparent
+    );
+    transition:
+      opacity 500ms ease,
+      visibility 0s 500ms;
+  }
+  [data-live] .wall-still {
+    visibility: hidden;
+    opacity: 0;
+  }
+  .wall-row {
+    display: flex;
+    gap: var(--wall-gap);
+    width: max-content;
+    padding-right: var(--wall-gap);
+    rotate: x 10deg;
+    animation: wall-slide 70s linear infinite;
+  }
+  .wall-row[data-reverse] {
+    animation-direction: reverse;
+  }
+  .wall-still[data-still] .wall-row,
+  [data-live] .wall-row {
+    animation: none;
+  }
+  @keyframes wall-slide {
+    to {
+      translate: -50% 0;
+    }
+  }
+  .wall-tile {
+    position: relative;
+    flex: none;
+    width: clamp(180px, 21vw, 300px);
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    border: 5px solid #fff;
+    border-radius: 14px;
+    background-color: var(--color-world);
+    box-shadow: 0 24px 50px -28px rgba(10, 11, 31, 0.5);
+  }
+  .wall-tile-name {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: end start;
+    padding: 14px;
+    color: #fff;
+    font-weight: 700;
+    background: linear-gradient(
+      135deg,
+      var(--color-primary),
+      var(--color-world-shade)
+    );
+  }
+  .wall[data-paused] .wall-row {
+    animation-play-state: paused;
+  }
+  .wall-art {
+    position: absolute;
+    inset: 0;
+  }
+  /* The wall moves for good, so it carries a pause: a solid disc (no
+     backdrop-filter over the live canvas), 44px to tap. */
+  .wall-controls {
+    position: absolute;
+    right: 0;
+    bottom: 12px;
+    left: 0;
+    display: flex;
+    justify-content: flex-end;
+    pointer-events: none;
+  }
+  .wall-pause {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    color: var(--color-text);
+    background-color: var(--color-surface);
+    box-shadow: 0 10px 24px -14px rgba(10, 11, 31, 0.45);
+    pointer-events: auto;
+    transition:
+      translate 200ms var(--ease-out-strong),
+      scale 120ms ease;
+  }
+  .wall-pause:hover {
+    translate: 0 -1px;
+  }
+  .wall-pause:active {
+    scale: 0.94;
+  }
+
+  /* While the page scrolls, cards sliding under a resting pointer must not
+     lift and drop one after another (it reads as shaking). */
+  [data-scrolling] .card-lift {
+    pointer-events: none;
+  }
+
+  /* /projects cards: lift 2px, the screenshot zooms a touch in its frame. */
+  .card-lift {
+    transition: translate 300ms var(--ease-out-strong);
+  }
+  .card-lift .shot-img > img,
+  .card-lift .shot-canvas {
+    transition:
+      scale 600ms var(--ease-out-strong),
+      opacity 400ms var(--ease-out-strong);
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .card-lift:hover,
+    .card-lift:focus-visible {
+      translate: 0 -2px;
+    }
+    .card-lift:hover .shot-img > img {
+      scale: 1.025;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wall-row {
+      animation: none;
+    }
+  }
+
   .group:hover .link-draw,
   .group:focus-visible .link-draw {
     background-size: 100% 1px;
@@ -2515,12 +3129,15 @@ html[data-intro="play"] [data-enter] > * {
     pointer-events: none;
   }
 
-  /* Footer wordmark */
+  /* Footer wordmark. The tight line box keeps it close to the bar above;
+     the bottom padding makes room for the descenders (p, y) and the
+     baseline, which the footer's overflow-hidden would otherwise clip. */
   .wordmark {
     font-size: min(17.5vw, 15.25rem);
     line-height: 0.78;
     letter-spacing: -0.07em;
     font-weight: 700;
+    padding-bottom: 0.26em;
   }
   .wordmark-letter {
     display: inline-block;
@@ -2539,6 +3156,362 @@ html[data-intro="play"] [data-enter] > * {
   }
   .wordmark-letter:nth-child(3n):hover {
     color: var(--color-signal);
+  }
+
+  /* ========================================
+     USES (/uses)
+     A sticky stage beside the shelves: a pegboard in the Glacier world
+     (lib/gpu/usesScene.ts). Clay pegs rise on the world colour to draw the
+     wordmark, then the icon of the shelf being read; `.uses-still` is the
+     same set of shapes without WebGPU and until the canvas has drawn. One
+     accent: indigo marks the current shelf; coral only the live dot.
+     Overlays above the live canvas use solid surfaces.
+     ======================================== */
+  .uses-layout {
+    display: grid;
+    gap: clamp(2.5rem, 6vw, 4rem);
+    margin-top: clamp(2.5rem, 6vw, 4.5rem);
+  }
+  @media (min-width: 768px) {
+    .uses-layout {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+      align-items: start;
+      gap: clamp(2rem, 4.5vw, 4.5rem);
+    }
+  }
+
+  /* Phones: a short strip pinned under the nav (title and dial on the
+     left, the board's shape on the right) that follows the shelves. From
+     md up: a tall stage pinned beside them. */
+  .uses-stage-wrap {
+    position: sticky;
+    top: 5rem;
+    z-index: 5;
+    height: 9.5rem;
+  }
+  @media (min-width: 768px) {
+    .uses-stage-wrap {
+      top: 6.5rem;
+      z-index: auto;
+      height: calc(100svh - 8.5rem);
+      max-height: 760px;
+      min-height: 420px;
+    }
+    /* The stage stays pinned only while its column runs on below it: the
+       last shelf is at least a stage tall, so jumping to it keeps the
+       stage in place. */
+    .uses-shelf:last-child {
+      min-height: clamp(420px, calc(100svh - 8.5rem), 760px);
+    }
+  }
+
+  .uses-stage {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+    isolation: isolate;
+    border: 1px solid var(--color-border);
+    border-radius: 28px;
+    background-color: var(--color-world);
+    background-image: radial-gradient(
+      color-mix(in srgb, var(--color-world-shade) 45%, transparent) 1.2px,
+      transparent 1.6px
+    );
+    background-size: 16px 16px;
+    background-position: center;
+  }
+
+  .uses-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 500ms ease;
+    touch-action: pan-y;
+  }
+  .uses-stage[data-live] .uses-canvas {
+    opacity: 1;
+  }
+
+  .uses-still {
+    position: absolute;
+    inset: 4rem 0 11rem;
+    display: grid;
+    place-items: center;
+    transition: opacity 400ms ease;
+  }
+  .uses-stage[data-live] .uses-still {
+    opacity: 0;
+  }
+  .uses-still-shape {
+    grid-area: 1 / 1;
+    width: min(58%, 240px);
+    aspect-ratio: 1;
+    color: var(--color-primary);
+    opacity: 0;
+    transform: translateY(6px);
+    filter: drop-shadow(
+      0 3px 0 color-mix(in srgb, var(--color-primary) 58%, #000)
+    );
+    transition:
+      opacity 400ms ease,
+      transform 500ms var(--ease-out-strong);
+  }
+  .uses-still-shape svg {
+    width: 100%;
+    height: 100%;
+  }
+  .uses-still-shape[data-on] {
+    opacity: 1;
+    transform: none;
+  }
+
+  .uses-hud {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: clamp(1rem, 2.4vw, 1.5rem);
+    pointer-events: none;
+  }
+  .uses-hud-foot {
+    width: 100%;
+  }
+  .uses-hud-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background-color: var(--color-clay);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+  }
+  .uses-live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background-color: var(--color-signal);
+  }
+  .uses-hud-title {
+    font-size: clamp(1.625rem, 3vw, 2.5rem);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    color: var(--color-text);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .uses-hud-title {
+      animation: uses-title-in 450ms var(--ease-out-strong) both;
+    }
+  }
+  @keyframes uses-title-in {
+    from {
+      opacity: 0;
+      translate: 0 6px;
+    }
+  }
+  .uses-hud-hint {
+    margin-top: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+
+  .uses-dial {
+    display: flex;
+    gap: 0.375rem;
+    margin-top: 1rem;
+    pointer-events: auto;
+  }
+  .uses-dial-step {
+    flex: 1;
+    min-height: 2.5rem;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background-color: var(--color-clay);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    transition:
+      background-color 250ms ease,
+      border-color 250ms ease,
+      color 250ms ease,
+      transform 150ms ease;
+  }
+  .uses-dial-step:hover,
+  .uses-dial-step:focus-visible {
+    border-color: var(--color-border-strong);
+    color: var(--color-text);
+  }
+  .uses-dial-step:active {
+    transform: scale(0.97);
+  }
+  .uses-dial-step[aria-current] {
+    border-color: var(--color-primary);
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+  @media (pointer: coarse) {
+    .uses-dial-step {
+      min-height: 2.75rem;
+    }
+  }
+
+  .uses-shelves {
+    display: grid;
+    gap: clamp(3.5rem, 8vw, 6rem);
+  }
+  .uses-shelf {
+    scroll-margin-top: 7rem;
+  }
+  .uses-shelf-head {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .uses-shelf-head::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    width: 100%;
+    height: 1px;
+    background-color: var(--color-primary);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 700ms var(--ease-out-strong);
+  }
+  .uses-shelf[data-focus] .uses-shelf-head::after {
+    transform: none;
+  }
+  .uses-chip {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 1rem;
+    background-color: var(--color-primary-soft);
+    color: var(--color-primary);
+    transition:
+      background-color 300ms ease,
+      color 300ms ease;
+  }
+  .uses-shelf[data-focus] .uses-chip {
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+  .uses-shelf-title {
+    font-size: clamp(1.75rem, 3vw, 2.5rem);
+    line-height: 1.05;
+    letter-spacing: -0.035em;
+  }
+  .uses-shelf-meta {
+    margin-top: 0.4rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+
+  .uses-items {
+    margin-top: 0.25rem;
+  }
+  .uses-item {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+    gap: 0.5rem;
+    padding: 1.25rem 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .uses-item-index {
+    padding-top: 0.3rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+    transition: color 250ms ease;
+  }
+  .uses-item-name {
+    font-size: 1.1875rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .uses-item-text {
+    margin-top: 0.35rem;
+    line-height: 1.55;
+    color: var(--color-text-secondary);
+  }
+  @media (hover: hover) {
+    .uses-item:hover .uses-item-index {
+      color: var(--color-primary);
+    }
+  }
+  @media (max-width: 767px) {
+    .uses-layout {
+      gap: 1.75rem;
+    }
+    /* Covers the gap under the floating nav, so shelves don't peek
+       between the nav and the strip. */
+    .uses-stage-wrap {
+      box-shadow: 0 -0.875rem 0 var(--color-bg);
+    }
+    .uses-stage {
+      border-radius: 22px;
+    }
+    .uses-still {
+      inset: 0.75rem 0.75rem 0.75rem auto;
+      width: 34%;
+    }
+    .uses-still-shape {
+      width: 100%;
+    }
+    .uses-hud {
+      right: auto;
+      width: 62%;
+      padding: 0.75rem 0 0.75rem 0.875rem;
+    }
+    .uses-hud-tag {
+      padding: 0.25rem 0.55rem;
+      font-size: 0.625rem;
+    }
+    .uses-hud-title {
+      font-size: 1.375rem;
+    }
+    .uses-hud-hint {
+      display: none;
+    }
+    .uses-dial {
+      gap: 0.3rem;
+      margin-top: 0.625rem;
+    }
+    .uses-shelf {
+      /* Clear of the nav and the strip. */
+      scroll-margin-top: 16rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .uses-still-shape,
+    .uses-shelf-head::after {
+      transition: none;
+    }
   }
 }
 

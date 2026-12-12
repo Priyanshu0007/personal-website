@@ -106,6 +106,16 @@ test("open source reads its numbers from the API route", async ({ page }) => {
   await expect(
     section.getByText(String(SEED_GITHUB.openedPrs), { exact: true })
   ).toBeVisible();
+
+  // The merge graph labels each repository's trunk with a link.
+  const graph = section.getByRole("figure", { name: "Merged into" });
+  for (const repo of new Set(SEED_GITHUB.merged.map((pr) => pr.repo))) {
+    await expect(
+      graph.getByRole("link", {
+        name: new RegExp(`^${repo}\\s*\\d+\\s*merged$`),
+      })
+    ).toHaveAttribute("href", `https://github.com/${repo}`);
+  }
 });
 
 test("the questions panel asks every question", async ({ page }) => {

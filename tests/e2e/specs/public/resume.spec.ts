@@ -34,6 +34,26 @@ test("the PDF engine loads and renders the resume", async ({ page }) => {
     .toBeGreaterThan(0);
 });
 
+test("the wheel over the resume scrolls the page", async ({ page }) => {
+  const viewer = page.locator("#resume .resume-sheet");
+  await expect(viewer.locator("img").first()).toBeVisible({ timeout: 30_000 });
+  await viewer.scrollIntoViewIfNeeded();
+
+  // Nothing on the sheet may trap the wheel (`data-lenis-prevent` gives it
+  // `overscroll-behavior: contain`, and the page stopped under the pointer).
+  await expect(viewer.locator("[data-lenis-prevent]")).toHaveCount(0);
+
+  const box = await viewer.boundingBox();
+  if (!box) throw new Error("the resume sheet has no box");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const before = await page.evaluate(() => window.scrollY);
+  // Enough to run through the viewer's own scroll, then the page's.
+  for (let i = 0; i < 8; i += 1) await page.mouse.wheel(0, 400);
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeGreaterThan(before + 200);
+});
+
 test("Download Resume saves the PDF file", async ({ page }) => {
   const downloadPromise = page.waitForEvent("download");
   await page

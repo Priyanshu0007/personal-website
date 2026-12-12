@@ -46,3 +46,22 @@ export default function Image({
     />
   );
 }
+
+/** Mirrors the real helper's optimizer URL for a fixed-width image (2x). */
+export function getImageProps({
+  src,
+  alt,
+  width = 0,
+}: {
+  src: string | StaticImport;
+  alt: string;
+  width?: number;
+}) {
+  const url = typeof src === "string" ? src : src.src;
+  return {
+    props: {
+      alt,
+      src: `/_next/image?url=${encodeURIComponent(url)}&w=${width * 2}&q=75`,
+    },
+  };
+}

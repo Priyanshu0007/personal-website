@@ -141,6 +141,7 @@ export async function createBlog(formData: unknown) {
     platform: data.platform,
     date: data.date,
     description: data.description,
+    thumbnail: data.thumbnail ? cleanUrl(data.thumbnail) : null,
     hide: data.hide,
   });
 
@@ -169,6 +170,7 @@ export async function updateBlog(originalId: string, formData: unknown) {
       platform: data.platform,
       date: data.date,
       description: data.description,
+      thumbnail: data.thumbnail ? cleanUrl(data.thumbnail) : null,
       hide: data.hide,
     })
     .where(eq(blogs.id, originalId));

@@ -40,6 +40,7 @@ interface BlogRow {
   platform: string;
   date: string;
   description: string;
+  thumbnail?: string | null;
   hide: boolean;
 }
 
@@ -261,7 +262,11 @@ export default function AdminDashboardClient({ projects, blogs }: Props) {
 
       {showBlogForm && (
         <BlogForm
-          initialData={editingBlog ?? undefined}
+          initialData={
+            editingBlog
+              ? { ...editingBlog, thumbnail: editingBlog.thumbnail ?? "" }
+              : undefined
+          }
           isEditing={!!editingBlog}
           onClose={handleCloseModal}
         />

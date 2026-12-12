@@ -135,7 +135,7 @@ export default function Footer({
 
       <div
         aria-hidden="true"
-        className="wordmark text-text container -mb-[0.1em] whitespace-nowrap select-none"
+        className="wordmark text-text container whitespace-nowrap select-none"
       >
         {Array.from(firstName.toLowerCase()).map((letter, i) => (
           <span key={i} className="wordmark-letter">

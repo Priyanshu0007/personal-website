@@ -119,6 +119,7 @@ describe("searchIssues", () => {
 describe("isExcludedRepo", () => {
   it("matches the exclude list case-insensitively", () => {
     expect(EXCLUDED_REPOS).toContain("ashivliving/react-threesixty");
+    expect(EXCLUDED_REPOS).toContain("piyushgarg-dev/review-app");
     expect(isExcludedRepo("AshivLiving/React-ThreeSixty")).toBe(true);
     expect(isExcludedRepo("software-mansion/TypeGPU")).toBe(false);
   });

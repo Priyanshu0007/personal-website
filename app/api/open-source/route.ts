@@ -20,8 +20,10 @@ const PAGE_SIZE = 100;
  * What counts: pull requests the owner (the GitHub profile in
  * data/personal.json) opened in repositories they don't own. Merged ones
  * are counted per repository and the newest are listed; the opened total
- * includes the ones still open or closed without merging. Repositories on
- * EXCLUDED_REPOS (lib/github.ts) are left out of every number and list.
+ * includes the ones still open or closed without merging. `timeline` holds
+ * every merged PR (opened and merged dates) for the landing's merge graph.
+ * Repositories on EXCLUDED_REPOS (lib/github.ts) are left out of every
+ * number and list.
  *
  * GitHub answers are cached for a day (see GITHUB_REVALIDATE); when GitHub
  * can't be reached the route answers 502 and the section says so.
@@ -77,6 +79,19 @@ export async function GET() {
         )
         .sort((a, b) => b.mergedAt.localeCompare(a.mergedAt))
         .slice(0, RECENT_LIMIT),
+      timeline: items
+        .flatMap((item) =>
+          item.closed_at
+            ? [
+                {
+                  repo: repoOf(item.repository_url),
+                  openedAt: item.created_at ?? null,
+                  mergedAt: item.closed_at,
+                },
+              ]
+            : []
+        )
+        .sort((a, b) => a.mergedAt.localeCompare(b.mergedAt)),
       asOf: new Date().toISOString(),
     };
 

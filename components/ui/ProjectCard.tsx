@@ -12,6 +12,11 @@ interface ProjectCardProps {
   project: Project;
   index?: number;
   as?: "h2" | "h3";
+  /**
+   * The screenshot's layer in the /projects WebGPU scene: the card then
+   * carries a canvas over its image, drawn by `ProjectShowcase`.
+   */
+  layer?: number;
 }
 
 /** The same tinted stages the landing's work cards sit on, in turn. */
@@ -24,13 +29,15 @@ const TONES = [
 
 /**
  * A project in the index: its screenshot framed on a tinted stage, then the
- * facts and the pitch. The frame settles flat and the title underlines on
- * hover; the whole card is one link.
+ * facts and the pitch. On hover the card lifts 2px, the screenshot zooms a
+ * touch inside its frame and the title underlines; the whole card is one
+ * link.
  */
 export default function ProjectCard({
   project,
   index = 0,
   as: Tag = "h3",
+  layer,
 }: ProjectCardProps) {
   const tone = TONES[index % TONES.length];
   const date = new Date(project.createdAt).toLocaleDateString("en-US", {
@@ -50,7 +57,7 @@ export default function ProjectCard({
           project_name: project.title,
         })
       }
-      className="group block h-full rounded-[24px]"
+      className="card-lift group block h-full rounded-[24px]"
       id={`project-card-${project.slug}`}
       aria-label={`View project: ${project.title}`}
     >
@@ -65,7 +72,7 @@ export default function ProjectCard({
               <Star aria-hidden="true" className="h-4 w-4 fill-current" />
             </span>
           )}
-          <div className="shot-frame shot-tilt">
+          <div className="shot-frame">
             <div className="shot-img aspect-[16/10]">
               {project.thumbnail ? (
                 <Image
@@ -79,6 +86,13 @@ export default function ProjectCard({
                   blurDataURL={IMAGE_BLUR_DATA_URL}
                 />
               ) : null}
+              {layer !== undefined && (
+                <canvas
+                  className="shot-canvas"
+                  data-layer={layer}
+                  aria-hidden="true"
+                />
+              )}
             </div>
           </div>
         </div>

@@ -29,6 +29,7 @@ export default async function AdminDashboard() {
   const allBlogs = rawBlogs.map((b) => ({
     ...b,
     url: cleanUrl(b.url),
+    thumbnail: cleanUrl(b.thumbnail),
   }));
 
   return (

@@ -45,6 +45,10 @@ const field = {
   url: () => screen.getByPlaceholderText("https://medium.com/@you/article"),
   description: () =>
     screen.getByPlaceholderText("A short description of the blog post…"),
+  cover: () =>
+    screen.getByPlaceholderText(
+      "https://miro.medium.com/v2/resize:fit:1200/cover.png"
+    ),
   platform: () => screen.getByRole("combobox"),
   date: () => document.querySelector<HTMLInputElement>('input[type="date"]'),
 };
@@ -112,10 +116,37 @@ describe("<BlogForm />", () => {
         platform: "Hashnode",
         date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
         description: "Fresh content.",
+        thumbnail: "",
         hide: true,
       });
       expect(actions.updateBlog).not.toHaveBeenCalled();
       expect(mockRouter.refresh).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("cover image", () => {
+    it("previews the cover and sends it with the blog", async () => {
+      const { user } = renderWithUser(
+        <BlogForm initialData={existing} isEditing onClose={vi.fn()} />
+      );
+      expect(field.cover()).toHaveValue("");
+      expect(screen.queryByAltText("Cover preview")).not.toBeInTheDocument();
+
+      await user.type(field.cover(), "https://miro.medium.com/cover.png");
+      expect(screen.getByAltText("Cover preview")).toHaveAttribute(
+        "src",
+        "https://miro.medium.com/cover.png"
+      );
+
+      await user.click(screen.getByRole("button", { name: "Update Blog" }));
+      await waitFor(() =>
+        expect(actions.updateBlog).toHaveBeenCalledWith(
+          "existing-post",
+          expect.objectContaining({
+            thumbnail: "https://miro.medium.com/cover.png",
+          })
+        )
+      );
     });
   });
 
