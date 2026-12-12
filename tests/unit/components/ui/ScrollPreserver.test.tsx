@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, act } from "@testing-library/react";
 import { StrictMode } from "react";
-import ScrollPreserver from "@/components/ui/ScrollPreserver";
+import ScrollPreserver, {
+  SAVE_DELAY_MS,
+} from "@/components/ui/ScrollPreserver";
 import { setPathname } from "@/tests/mocks/next-navigation";
 
 function setScrollY(value: number) {
@@ -64,13 +66,33 @@ describe("<ScrollPreserver />", () => {
       expect(scrollTo).toHaveBeenCalledWith({ top: 720, behavior: "instant" });
     });
 
-    it("saves the position on scroll", () => {
-      render(<ScrollPreserver />);
-      setScrollY(640);
+    it("saves the position once scrolling settles", () => {
+      vi.useFakeTimers();
+      try {
+        render(<ScrollPreserver />);
+        setScrollY(640);
+        act(() => {
+          window.dispatchEvent(new Event("scroll"));
+        });
+        // Not on every scroll event: storage writes are synchronous.
+        expect(sessionStorage.getItem(`scroll-${path}`)).toBeNull();
+        act(() => {
+          vi.advanceTimersByTime(SAVE_DELAY_MS);
+        });
+        expect(sessionStorage.getItem(`scroll-${path}`)).toBe("640");
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("saves a pending position when the page changes", () => {
+      const { unmount } = render(<ScrollPreserver />);
+      setScrollY(410);
       act(() => {
         window.dispatchEvent(new Event("scroll"));
       });
-      expect(sessionStorage.getItem(`scroll-${path}`)).toBe("640");
+      unmount();
+      expect(sessionStorage.getItem(`scroll-${path}`)).toBe("410");
     });
 
     it("stops saving after unmount", () => {

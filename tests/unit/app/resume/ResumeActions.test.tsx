@@ -27,17 +27,17 @@ describe("<ResumeActions />", () => {
   it("renders a download link to the resume and a copy button", () => {
     renderWithUser(<ResumeActions resumeUrl={RESUME} />);
     expect(
-      screen.getByRole("link", { name: /Download Resume/ })
+      screen.getByRole("link", { name: /Download resume/ })
     ).toHaveAttribute("href", RESUME);
     expect(
-      screen.getByRole("button", { name: /Copy Link/ })
+      screen.getByRole("button", { name: /Copy link/ })
     ).toBeInTheDocument();
   });
 
   describe("copy link", () => {
     it("copies the resume URL to the clipboard", async () => {
       const { user } = renderWithUser(<ResumeActions resumeUrl={RESUME} />);
-      await user.click(screen.getByRole("button", { name: /Copy Link/ }));
+      await user.click(screen.getByRole("button", { name: /Copy link/ }));
       await expect(navigator.clipboard.readText()).resolves.toBe(RESUME);
     });
 
@@ -45,17 +45,17 @@ describe("<ResumeActions />", () => {
       vi.useFakeTimers({ shouldAdvanceTime: true });
       try {
         const { user } = renderWithUser(<ResumeActions resumeUrl={RESUME} />);
-        await user.click(screen.getByRole("button", { name: /Copy Link/ }));
+        await user.click(screen.getByRole("button", { name: /Copy link/ }));
 
         expect(
-          await screen.findByRole("button", { name: /Copied!/ })
+          await screen.findByRole("button", { name: /Copied/ })
         ).toBeInTheDocument();
 
         act(() => {
           vi.advanceTimersByTime(2000);
         });
         expect(
-          screen.getByRole("button", { name: /Copy Link/ })
+          screen.getByRole("button", { name: /Copy link/ })
         ).toBeInTheDocument();
       } finally {
         vi.useRealTimers();
@@ -68,7 +68,7 @@ describe("<ResumeActions />", () => {
         new Error("denied")
       );
 
-      await user.click(screen.getByRole("button", { name: /Copy Link/ }));
+      await user.click(screen.getByRole("button", { name: /Copy link/ }));
 
       await waitFor(() =>
         expect(console.error).toHaveBeenCalledWith(
@@ -77,7 +77,7 @@ describe("<ResumeActions />", () => {
         )
       );
       expect(
-        screen.getByRole("button", { name: /Copy Link/ })
+        screen.getByRole("button", { name: /Copy link/ })
       ).toBeInTheDocument();
     });
   });
@@ -95,7 +95,7 @@ describe("<ResumeActions />", () => {
         });
 
       const { user } = renderWithUser(<ResumeActions resumeUrl={RESUME} />);
-      await user.click(screen.getByRole("link", { name: /Download Resume/ }));
+      await user.click(screen.getByRole("link", { name: /Download resume/ }));
 
       await waitFor(() => expect(click).toHaveBeenCalledTimes(1));
       expect(fetchMock).toHaveBeenCalledWith(RESUME);
@@ -118,7 +118,7 @@ describe("<ResumeActions />", () => {
       );
       renderWithUser(<ResumeActions resumeUrl={RESUME} />);
 
-      const link = screen.getByRole("link", { name: /Download Resume/ });
+      const link = screen.getByRole("link", { name: /Download resume/ });
       const event = new MouseEvent("click", {
         bubbles: true,
         cancelable: true,
@@ -145,7 +145,7 @@ describe("<ResumeActions />", () => {
       const open = vi.spyOn(window, "open").mockImplementation(() => null);
       const { user } = renderWithUser(<ResumeActions resumeUrl={RESUME} />);
 
-      await user.click(screen.getByRole("link", { name: /Download Resume/ }));
+      await user.click(screen.getByRole("link", { name: /Download resume/ }));
 
       await waitFor(() => expect(open).toHaveBeenCalledWith(RESUME, "_blank"));
       expect(createObjectURL).not.toHaveBeenCalled();

@@ -13,9 +13,11 @@
  *   POST /__e2e/sql          { query, params } – run SQL, returns parsed rows
  *   GET  /fonts/*.woff2      font files for the build's mocked Google Fonts
  *                            (see google-fonts-mock.cjs)
+ *   GET  /github/search/issues  GitHub's issue search, answered from
+ *                            SEED_GITHUB (read by GET /api/open-source)
  *
  * The Next server reaches `/sql` through `neon-fetch-shim.mjs`, and `/resend`
- * through RESEND_BASE_URL.
+ * through RESEND_BASE_URL, and `/github` through GITHUB_API_URL.
  */
 import {
   createServer,
@@ -30,6 +32,7 @@ import { createTestDb } from "@/tests/helpers/test-db";
 import {
   SEED_ADMINS,
   SEED_BLOGS,
+  SEED_GITHUB,
   SEED_PROJECTS,
 } from "@/tests/e2e/support/seed";
 
@@ -136,6 +139,21 @@ export async function startMockServices(port: number) {
     }
 
     switch (route) {
+      case "GET /github/search/issues": {
+        const merged = (url.searchParams.get("q") ?? "").includes("is:merged");
+        return send(res, 200, {
+          total_count: merged
+            ? SEED_GITHUB.merged.length
+            : SEED_GITHUB.openedPrs,
+          items: (merged ? SEED_GITHUB.merged : []).map((pr) => ({
+            title: pr.title,
+            html_url: `https://github.com/${pr.repo}/pull/${pr.number}`,
+            repository_url: `https://api.github.com/repos/${pr.repo}`,
+            closed_at: pr.closedAt,
+          })),
+        });
+      }
+
       case "POST /sql": {
         const body = (await readBody(req)) as
           NeonQuery | { queries: NeonQuery[] };

@@ -9,6 +9,9 @@
  *                        locally, and blocks every other external request
  *   pageErrors   (auto)  fails the test on any uncaught exception in the page.
  *                        Opt out with `test.use({ allowPageErrors: true })`.
+ *   skipIntro    (auto)  marks the session as having seen the landing intro,
+ *                        so specs never wait on the loader. A spec about the
+ *                        intro opts back in with `test.use({ playIntro: true })`.
  *   services             control API of the mock services (emails, SQL)
  *   clarity              reads the Clarity calls the page made
  */
@@ -23,6 +26,7 @@ import {
 import { PIXEL_PNG, RESUME_PDF } from "@/tests/e2e/support/assets";
 import { RESUME_URL } from "@/tests/e2e/support/constants";
 import { ServicesClient } from "@/tests/e2e/support/services-client";
+import { INTRO_SESSION_KEY } from "@/lib/intro";
 
 export type ClarityCall = [string, ...string[]];
 
@@ -112,6 +116,8 @@ async function installNetworkStubs(context: BrowserContext, blocked: string[]) {
 
 interface Fixtures {
   allowPageErrors: boolean;
+  playIntro: boolean;
+  skipIntro: void;
   network: string[];
   pageErrors: Error[];
   services: ServicesClient;
@@ -120,6 +126,21 @@ interface Fixtures {
 
 export const test = base.extend<Fixtures>({
   allowPageErrors: [false, { option: true }],
+  playIntro: [false, { option: true }],
+
+  skipIntro: [
+    async ({ context, playIntro }, provide) => {
+      if (!playIntro) {
+        await context.addInitScript((key) => {
+          try {
+            sessionStorage.setItem(key, "1");
+          } catch {}
+        }, INTRO_SESSION_KEY);
+      }
+      await provide();
+    },
+    { auto: true },
+  ],
 
   network: [
     async ({ context }, provide, testInfo) => {

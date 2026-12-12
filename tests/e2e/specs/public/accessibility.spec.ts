@@ -120,7 +120,7 @@ test("keyboard focus is visible on interactive elements", async ({ page }) => {
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   const focused = page.locator(":focus");
-  await expect(focused).toHaveAttribute("id", "nav-logo-desktop");
+  await expect(focused).toHaveAttribute("id", "nav-logo");
   const outline = await focused.evaluate((el) => {
     const s = getComputedStyle(el);
     return { outline: s.outlineStyle, shadow: s.boxShadow };

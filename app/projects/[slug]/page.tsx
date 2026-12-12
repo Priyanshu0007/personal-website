@@ -9,16 +9,18 @@ import {
   getPersonalData,
 } from "@/lib/data";
 import BackButton from "@/components/ui/BackButton";
-import { ExternalLink, Code2, ArrowUpRight } from "lucide-react";
+import PageHeader from "@/components/ui/PageHeader";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Code2, Star } from "lucide-react";
 import dynamic from "next/dynamic";
 import { IMAGE_BLUR_DATA_URL } from "@/utils/constants";
+import { CATEGORY_LABELS, PROJECT_KINDS } from "@/utils/projects";
 
 // Revalidate every hour (3600 seconds) - ISR for incremental updates
 export const revalidate = 3600;
 
 const MediaGallery = dynamic(() => import("@/components/ui/MediaGallery"), {
   loading: () => (
-    <div className="bg-surface/30 aspect-video w-full animate-pulse rounded-2xl border border-white/10 backdrop-blur-md" />
+    <div className="skeleton-block aspect-video w-full rounded-[20px]" />
   ),
   ssr: true,
 });
@@ -64,35 +66,6 @@ export async function generateMetadata({
   };
 }
 
-const categoryColors: Record<string, string> = {
-  "react-js": "var(--color-tertiary)",
-  "react-native": "var(--color-accent-purple)",
-  "next-js": "var(--color-secondary)",
-  other: "var(--color-accent-orange)",
-};
-
-const categoryLabels: Record<string, string> = {
-  "react-js": "React JS",
-  "react-native": "React Native",
-  "next-js": "Next.js",
-  other: "Other",
-};
-
-const categoryEmojis: Record<string, string> = {
-  "react-js": "⚛️",
-  "react-native": "📱",
-  "next-js": "▲",
-  other: "🔧",
-};
-
-// Raw accent color values for inline styles where CSS vars won't work
-const categoryRawColors: Record<string, string> = {
-  "react-js": "#F59E0B",
-  "react-native": "#8B5CF6",
-  "next-js": "#F43F5E",
-  other: "#F97316",
-};
-
 export default async function ProjectDetailPage({
   params,
 }: {
@@ -107,7 +80,8 @@ export default async function ProjectDetailPage({
   }
 
   const { prev, next } = await getAdjacentProjects(slug);
-  const rawColor = categoryRawColors[project.category] || "#3B82F6";
+  const isMobile = project.category === "react-native";
+  const date = new Date(project.createdAt);
 
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
@@ -181,8 +155,21 @@ export default async function ProjectDetailPage({
     featureList: project.highlights.join(", "),
   };
 
+  const facts = [
+    { label: "Type", value: CATEGORY_LABELS[project.category] },
+    {
+      label: "Date",
+      value: date.toLocaleDateString("en-US", {
+        month: "short",
+        year: "numeric",
+      }),
+    },
+    { label: "Technologies", value: String(project.techStack.length) },
+    { label: "Screenshots", value: String(project.images.length) },
+  ];
+
   return (
-    <article className="section pt-24 md:pt-32" id="project-detail">
+    <article id="project-detail" className="pb-[var(--section-padding)]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
@@ -191,468 +178,44 @@ export default async function ProjectDetailPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(projectJsonLd) }}
       />
-      <div className="container">
-        {/* Back link */}
-        <BackButton />
 
-        {/* ============================================
-            HERO BANNER
-            ============================================ */}
-        <div
-          className="relative mb-8 aspect-[16/9] w-full overflow-hidden rounded-[2rem] border border-white/20"
-          style={{
-            backgroundColor: `${categoryColors[project.category]}15`,
-            boxShadow: `0 25px 50px -12px rgba(0,0,0,0.25), 0 0 40px ${categoryColors[project.category]}30`,
-            backdropFilter: "blur(20px)",
-            WebkitBackdropFilter: "blur(20px)",
-          }}
-        >
-          {project.category === "react-native" && project.thumbnail ? (
-            <Image
-              src={project.thumbnail}
-              alt=""
-              fill
-              sizes="100vw"
-              className="scale-110 object-cover opacity-40 blur-2xl"
-              aria-hidden="true"
-              placeholder="blur"
-              blurDataURL={IMAGE_BLUR_DATA_URL}
-            />
-          ) : null}
-          {project.thumbnail ? (
-            <Image
-              src={project.thumbnail}
-              alt={`Main screenshot for ${project.title}`}
-              fill
-              className={`${
-                project.category === "react-native"
-                  ? "object-contain"
-                  : "object-cover"
-              } z-10`}
-              priority
-              sizes="(max-width: 1200px) 100vw, 1200px"
-              placeholder="blur"
-              blurDataURL={IMAGE_BLUR_DATA_URL}
-            />
-          ) : null}
-
-          {/* Gradient overlay for readability */}
-          <div
-            className="absolute inset-0 z-20"
-            style={{
-              background:
-                "linear-gradient(to top, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.2) 40%, rgba(0,0,0,0) 100%)",
-            }}
-            aria-hidden="true"
-          />
-
-          {/* Category badge on hero */}
-          <div className="absolute bottom-4 left-4 z-20 flex items-center gap-2">
-            <span
-              className="glass-badge text-xs"
-              style={{
-                backgroundColor: rawColor,
-                color: "#000000",
-              }}
-            >
-              <span role="img" aria-label="Project category" className="mr-1">
-                {categoryEmojis[project.category]}
-              </span>{" "}
-              {categoryLabels[project.category]}
-            </span>
-            {project.isFavorite && (
-              <span className="glass-badge glass-badge-secondary text-xs">
-                <span role="img" aria-label="Favorite" className="mr-1">
-                  ★
-                </span>{" "}
-                Favorite
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* ============================================
-            PROJECT HEADER
-            ============================================ */}
-        <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-          <div>
-            <span className="text-text-muted mb-2 block text-sm font-bold">
-              {new Date(project.createdAt).toLocaleDateString("en-US", {
+      <PageHeader
+        size="display-md"
+        back={<BackButton />}
+        meta={
+          <>
+            <span>{PROJECT_KINDS[project.category]}</span>
+            <span aria-hidden="true" className="meta-sep" />
+            <span>
+              {date.toLocaleDateString("en-US", {
                 month: "long",
                 year: "numeric",
               })}
             </span>
-            <h1
-              className="text-4xl md:text-5xl"
-              style={{
-                fontFamily: "var(--font-heading), system-ui, sans-serif",
-              }}
-            >
-              {project.title}
-            </h1>
-          </div>
-
-          {/* Action buttons */}
-          <div className="mt-2 flex w-full shrink-0 items-center gap-3 sm:flex-row md:mt-0 md:w-auto">
-            {project.liveUrl && (
-              <a
-                href={project.liveUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                id="project-live-link"
-                aria-label={`View live demo of ${project.title}`}
-                className="group relative flex items-center gap-2.5 overflow-hidden rounded-xl px-5 py-2.5 text-sm font-bold text-white transition-all duration-300 hover:scale-[1.03] active:scale-[0.97]"
-                style={{
-                  background: `linear-gradient(135deg, ${rawColor}cc, ${rawColor}88)`,
-                  boxShadow: `0 0 0 1px ${rawColor}50, 0 8px 24px ${rawColor}40, inset 0 1px 0 rgba(255,255,255,0.2)`,
-                  backdropFilter: "blur(12px)",
-                }}
-              >
-                <ExternalLink className="h-4 w-4 shrink-0" />
-                <span>Live Demo</span>
-                <ArrowUpRight className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                {/* Shimmer overlay */}
-                <span
-                  className="absolute inset-0 -translate-x-full skew-x-[-20deg] bg-white/10 transition-transform duration-500 group-hover:translate-x-full"
-                  aria-hidden="true"
-                />
-              </a>
+            {project.isFavorite && (
+              <span className="tag tracking-normal normal-case">
+                <Star aria-hidden="true" className="h-3 w-3 fill-current" />
+                Favorite
+              </span>
             )}
-            {project.githubUrl && (
-              <a
-                href={project.githubUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                id="project-github-link"
-                aria-label={`View source code of ${project.title} on GitHub`}
-                className="group relative flex items-center gap-2.5 overflow-hidden rounded-xl border px-5 py-2.5 text-sm font-bold transition-all duration-300 hover:scale-[1.03] active:scale-[0.97]"
-                style={{
-                  borderColor: "rgba(255,255,255,0.12)",
-                  background: "rgba(255,255,255,0.06)",
-                  backdropFilter: "blur(12px)",
-                  boxShadow:
-                    "0 4px 16px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.08)",
-                  color: "var(--color-text)",
-                }}
-              >
-                <Code2 className="h-4 w-4 shrink-0" />
-                <span>Source Code</span>
-                <ArrowUpRight className="h-3.5 w-3.5 shrink-0 opacity-50 transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" />
-                {/* Shimmer overlay */}
-                <span
-                  className="absolute inset-0 -translate-x-full skew-x-[-20deg] bg-white/5 transition-transform duration-500 group-hover:translate-x-full"
-                  aria-hidden="true"
-                />
-              </a>
-            )}
-          </div>
-        </div>
-
-        {/* Short description tagline */}
-        <p
-          className="mb-6 max-w-3xl text-lg leading-relaxed md:text-xl"
-          style={{ color: "var(--color-text-secondary)" }}
-        >
-          {project.description}
-        </p>
-
-        <div className="glass-divider" />
-
-        {/* ============================================
-            MAIN CONTENT: TWO COLUMN LAYOUT
-            ============================================ */}
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-3 lg:gap-12">
-          {/* Left column: Main content */}
-          <div className="space-y-10 lg:col-span-2">
-            {/* About section */}
-            <section>
-              <h2
-                className="mb-4 flex items-center gap-2 text-xl font-extrabold"
-                style={{
-                  fontFamily: "var(--font-heading), system-ui, sans-serif",
-                }}
-              >
-                <span
-                  className="inline-block h-1 w-8"
-                  style={{ backgroundColor: rawColor }}
-                  aria-hidden="true"
-                />
-                About This Project
-              </h2>
-              {project.longDescription.split("\n\n").map((paragraph, i) => (
-                <p
-                  key={i}
-                  className="text-text-secondary mb-4 text-lg leading-relaxed"
-                >
-                  {paragraph}
-                </p>
-              ))}
-            </section>
-
-            {/* Key Highlights - redesigned as feature cards */}
-            {project.highlights.length > 0 && (
-              <section>
-                <h2
-                  className="mb-5 flex items-center gap-2 text-xl font-extrabold"
-                  style={{
-                    fontFamily: "var(--font-heading), system-ui, sans-serif",
-                  }}
-                >
-                  <span
-                    className="inline-block h-1 w-8"
-                    style={{ backgroundColor: rawColor }}
-                    aria-hidden="true"
-                  />
-                  Key Features
-                </h2>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                  {project.highlights.map((highlight, i) => (
-                    <div
-                      key={highlight}
-                      className="glass-card glass-border-glow group relative overflow-hidden p-5 transition-all"
-                      style={
-                        {
-                          "--glow-color": rawColor,
-                        } as React.CSSProperties
-                      }
-                    >
-                      {/* Feature number */}
-                      <div className="mb-3 flex items-center">
-                        <span
-                          className="text-2xl font-black tracking-tighter opacity-80 transition-opacity duration-300 group-hover:opacity-100"
-                          style={{ color: rawColor }}
-                          aria-hidden="true"
-                        >
-                          {String(i + 1).padStart(2, "0")}
-                        </span>
-                        <div
-                          className="ml-3 h-[2px] w-6 rounded-full opacity-40 transition-all duration-300 group-hover:w-10 group-hover:opacity-80"
-                          style={{ backgroundColor: rawColor }}
-                          aria-hidden="true"
-                        />
-                      </div>
-                      <span className="text-text relative z-10 text-sm leading-tight font-bold">
-                        {highlight}
-                      </span>
-                      {/* Corner accent */}
-                      <div
-                        className="absolute right-0 bottom-0 h-12 w-12 rounded-tl-3xl opacity-20 transition-opacity duration-300 group-hover:opacity-50"
-                        style={{
-                          background: `linear-gradient(135deg, transparent 50%, ${rawColor} 100%)`,
-                        }}
-                        aria-hidden="true"
-                      />
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {/* ============================================
-                SCREENSHOT CAROUSEL
-                ============================================ */}
-            {project.images.length > 0 && (
-              <section>
-                <h2
-                  className="mb-5 flex items-center gap-2 text-xl font-extrabold"
-                  style={{
-                    fontFamily: "var(--font-heading), system-ui, sans-serif",
-                  }}
-                >
-                  <span
-                    className="inline-block h-1 w-8"
-                    style={{ backgroundColor: rawColor }}
-                    aria-hidden="true"
-                  />
-                  Screenshots
-                </h2>
-                <MediaGallery
-                  images={project.images}
-                  title={project.title}
-                  accentColor={rawColor}
-                  isMobile={project.category === "react-native"}
-                />
-              </section>
-            )}
-          </div>
-
-          {/* ============================================
-              RIGHT SIDEBAR
-              ============================================ */}
-          <div className="space-y-6">
-            {/* Tech Stack */}
-            <div className="glass-card">
-              <h3 className="text-text-muted mb-4 flex items-center gap-2 text-sm font-extrabold tracking-wider uppercase">
-                <span className="text-base" role="img" aria-label="Tools">
-                  🛠
-                </span>
-                Tech Stack
-              </h3>
-              <div className="flex flex-wrap gap-2">
-                {project.techStack.map((tech) => (
-                  <span
-                    key={tech}
-                    className="glass-badge glass-badge-outline text-xs"
-                  >
-                    {tech}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            {/* Project Info Card */}
-            <div
-              className="glass-card space-y-4 p-5"
-              style={{
-                boxShadow: "var(--shadow-md)",
-              }}
-            >
-              <h3 className="text-text-muted flex items-center gap-2 text-sm font-extrabold tracking-wider uppercase">
-                <span className="text-base" role="img" aria-label="Clipboard">
-                  📋
-                </span>
-                Project Info
-              </h3>
-
-              <div className="space-y-3">
-                {/* Category */}
-                <div className="flex items-center justify-between">
-                  <span className="text-text-muted text-xs font-bold tracking-wider uppercase">
-                    Type
-                  </span>
-                  <span
-                    className="glass-badge text-xs"
-                    style={{
-                      backgroundColor: rawColor,
-                      color: "#fff",
-                    }}
-                  >
-                    {categoryLabels[project.category]}
-                  </span>
-                </div>
-
-                <div
-                  className="h-[2px] w-full"
-                  style={{
-                    backgroundColor: "var(--color-border)",
-                    opacity: 0.2,
-                  }}
-                />
-
-                {/* Date */}
-                <div className="flex items-center justify-between">
-                  <span className="text-text-muted text-xs font-bold tracking-wider uppercase">
-                    Date
-                  </span>
-                  <span className="text-sm font-extrabold">
-                    {new Date(project.createdAt).toLocaleDateString("en-US", {
-                      month: "short",
-                      year: "numeric",
-                    })}
-                  </span>
-                </div>
-
-                <div
-                  className="h-[2px] w-full"
-                  style={{
-                    backgroundColor: "var(--color-border)",
-                    opacity: 0.2,
-                  }}
-                />
-
-                {/* Stack count */}
-                <div className="flex items-center justify-between">
-                  <span className="text-text-muted text-xs font-bold tracking-wider uppercase">
-                    Technologies
-                  </span>
-                  <span className="text-sm font-extrabold">
-                    {project.techStack.length}
-                  </span>
-                </div>
-
-                <div
-                  className="h-[2px] w-full"
-                  style={{
-                    backgroundColor: "var(--color-border)",
-                    opacity: 0.2,
-                  }}
-                />
-
-                {/* Screenshots */}
-                <div className="flex items-center justify-between">
-                  <span className="text-text-muted text-xs font-bold tracking-wider uppercase">
-                    Screenshots
-                  </span>
-                  <span className="text-sm font-extrabold">
-                    {project.images.length}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Quick stats decorative card */}
-            <div
-              className="glass-card relative overflow-hidden border border-white/30 p-6"
-              style={{
-                backgroundColor: `${rawColor}80`,
-                boxShadow: `0 10px 30px -10px ${rawColor}60`,
-              }}
-            >
-              {/* Background pattern */}
-              <div
-                className="absolute inset-0 opacity-10"
-                style={{
-                  backgroundImage: `repeating-linear-gradient(
-                    45deg,
-                    transparent,
-                    transparent 10px,
-                    rgba(255,255,255,0.3) 10px,
-                    rgba(255,255,255,0.3) 20px
-                  )`,
-                }}
-              />
-              <div className="relative z-10">
-                <span
-                  className="block text-5xl leading-none font-extrabold text-white"
-                  role="img"
-                  aria-label="Category icon"
-                >
-                  {categoryEmojis[project.category]}
-                </span>
-                <span className="mt-2 block text-sm font-bold text-white opacity-90">
-                  {categoryLabels[project.category]} Project
-                </span>
-                <span className="mt-1 block text-xs text-white/80">
-                  Built with {project.techStack[0]}
-                  {project.techStack.length > 1
-                    ? ` + ${project.techStack.length - 1} more`
-                    : ""}
-                </span>
-              </div>
-            </div>
-
-            {/* CTA actions - compact sidebar */}
-            <div className="space-y-2">
+          </>
+        }
+        title={project.title}
+        lede={project.description}
+        actions={
+          (project.liveUrl || project.githubUrl) && (
+            <>
               {project.liveUrl && (
                 <a
                   href={project.liveUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  id="project-live-link"
                   aria-label={`View live demo of ${project.title}`}
-                  className="group relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl px-4 py-3 text-sm font-bold text-white transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]"
-                  style={{
-                    background: `linear-gradient(135deg, ${rawColor}cc, ${rawColor}88)`,
-                    boxShadow: `0 0 0 1px ${rawColor}50, 0 8px 24px ${rawColor}40, inset 0 1px 0 rgba(255,255,255,0.2)`,
-                    backdropFilter: "blur(12px)",
-                  }}
+                  className="btn btn-primary"
                 >
-                  <ExternalLink className="h-4 w-4 shrink-0" />
-                  <span>View Live Demo</span>
-                  <ArrowUpRight className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                  <span
-                    className="absolute inset-0 -translate-x-full skew-x-[-20deg] bg-white/10 transition-transform duration-500 group-hover:translate-x-full"
-                    aria-hidden="true"
-                  />
+                  Live site
+                  <ArrowUpRight aria-hidden="true" className="btn-icon" />
                 </a>
               )}
               {project.githubUrl && (
@@ -660,77 +223,186 @@ export default async function ProjectDetailPage({
                   href={project.githubUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  id="project-github-link"
                   aria-label={`View source code of ${project.title} on GitHub`}
-                  className="group relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl border px-4 py-3 text-sm font-bold transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]"
-                  style={{
-                    borderColor: "rgba(255,255,255,0.12)",
-                    background: "rgba(255,255,255,0.06)",
-                    backdropFilter: "blur(12px)",
-                    boxShadow:
-                      "0 4px 16px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.08)",
-                    color: "var(--color-text)",
-                  }}
+                  className="btn btn-ghost"
                 >
-                  <Code2 className="h-4 w-4 shrink-0" />
-                  <span>Source Code</span>
-                  <ArrowUpRight className="h-3.5 w-3.5 shrink-0 opacity-50 transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" />
-                  <span
-                    className="absolute inset-0 -translate-x-full skew-x-[-20deg] bg-white/5 transition-transform duration-500 group-hover:translate-x-full"
-                    aria-hidden="true"
-                  />
+                  <Code2 aria-hidden="true" className="h-4 w-4" />
+                  Source code
                 </a>
               )}
+            </>
+          )
+        }
+      />
+
+      {/* The product, framed on the world */}
+      <div className="mt-14 px-3 md:mt-20 md:px-5" data-reveal="">
+        <div className="shot-stage bg-world mx-auto max-w-[1240px] rounded-[32px] py-10 md:py-16">
+          <div
+            className={`shot-frame ${isMobile ? "max-w-[300px]" : "max-w-[1040px]"}`}
+          >
+            <div
+              className={`shot-img ${isMobile ? "aspect-[9/16]" : "aspect-[16/10]"}`}
+            >
+              {project.thumbnail ? (
+                <Image
+                  src={project.thumbnail}
+                  alt={`Main screenshot for ${project.title}`}
+                  fill
+                  className="object-cover object-top"
+                  priority
+                  sizes={
+                    isMobile ? "300px" : "(max-width: 1200px) 100vw, 1040px"
+                  }
+                  placeholder="blur"
+                  blurDataURL={IMAGE_BLUR_DATA_URL}
+                />
+              ) : null}
             </div>
           </div>
         </div>
+      </div>
 
-        <div className="glass-divider" />
-
-        {/* ============================================
-            PREV / NEXT NAVIGATION
-            ============================================ */}
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {prev ? (
-            <Link
-              href={`/projects/${prev.slug}`}
-              transitionTypes={["nav-back"]}
-              scroll={false}
-              prefetch={true}
-              className="glass-card glass-card-interactive group flex flex-col"
-              id="project-prev"
+      <div className="container mt-16 grid grid-cols-1 gap-14 md:mt-24 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-20">
+        <div className="min-w-0 space-y-20">
+          <section aria-labelledby="project-about">
+            <h2
+              id="project-about"
+              className="text-[clamp(1.5rem,2.6vw,2.125rem)]"
             >
-              <span className="text-text-muted mb-1 text-xs font-bold tracking-wider uppercase">
-                ← Previous Project
-              </span>
-              <span className="group-hover:text-secondary font-extrabold transition-colors">
-                {prev.title}
-              </span>
-            </Link>
-          ) : (
-            <div />
+              About this project
+            </h2>
+            <div className="prose-lite mt-6">
+              {project.longDescription.split("\n\n").map((paragraph, i) => (
+                <p key={i}>{paragraph}</p>
+              ))}
+            </div>
+          </section>
+
+          {project.highlights.length > 0 && (
+            <section aria-labelledby="project-features">
+              <h2
+                id="project-features"
+                className="text-[clamp(1.5rem,2.6vw,2.125rem)]"
+              >
+                Key features
+              </h2>
+              <ul className="square-list border-line mt-6 max-w-[65ch] border-t">
+                {project.highlights.map((highlight) => (
+                  <li key={highlight} className="text-text text-lg">
+                    {highlight}
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
-          {next ? (
-            <Link
-              href={`/projects/${next.slug}`}
-              transitionTypes={["nav-forward"]}
-              scroll={false}
-              prefetch={true}
-              className="glass-card glass-card-interactive group flex flex-col text-right"
-              id="project-next"
-            >
-              <span className="text-text-muted mb-1 text-xs font-bold tracking-wider uppercase">
-                Next Project →
-              </span>
-              <span className="group-hover:text-secondary font-extrabold transition-colors">
-                {next.title}
-              </span>
-            </Link>
-          ) : (
-            <div />
+
+          {project.images.length > 0 && (
+            <section aria-labelledby="project-screens">
+              <h2
+                id="project-screens"
+                className="text-[clamp(1.5rem,2.6vw,2.125rem)]"
+              >
+                Screenshots
+              </h2>
+              <div className="mt-6">
+                <MediaGallery
+                  images={project.images}
+                  title={project.title}
+                  isMobile={isMobile}
+                />
+              </div>
+            </section>
           )}
         </div>
+
+        <aside className="self-start lg:sticky lg:top-28">
+          <div className="panel p-6">
+            <h2 className="text-lg font-semibold tracking-[-0.02em]">
+              Project info
+            </h2>
+            <dl className="border-line mt-4 border-t">
+              {facts.map((fact) => (
+                <div
+                  key={fact.label}
+                  className="border-line flex items-baseline justify-between gap-4 border-b py-3"
+                >
+                  <dt className="text-text-muted font-mono text-xs tracking-[0.08em] uppercase">
+                    {fact.label}
+                  </dt>
+                  <dd className="text-text font-semibold tabular-nums">
+                    {fact.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <h3 className="text-text-muted mt-6 font-mono text-xs font-medium tracking-[0.08em] uppercase">
+              Tech stack
+            </h3>
+            <ul className="mt-3 flex flex-wrap gap-1.5">
+              {project.techStack.map((tech) => (
+                <li key={tech} className="tag">
+                  {tech}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </aside>
       </div>
+
+      {(prev || next) && (
+        <nav aria-label="More projects" className="container mt-24 md:mt-32">
+          <div className="border-line grid grid-cols-1 border-t sm:grid-cols-2">
+            {prev ? (
+              <Link
+                href={`/projects/${prev.slug}`}
+                transitionTypes={["nav-back"]}
+                scroll={false}
+                prefetch={true}
+                className="pager-link group border-line border-b sm:border-r"
+                id="project-prev"
+              >
+                <span className="meta">
+                  <ArrowLeft
+                    aria-hidden="true"
+                    className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-x-0.5"
+                  />
+                  Previous project
+                </span>
+                <span className="text-[clamp(1.375rem,2.6vw,2rem)] leading-tight font-semibold tracking-[-0.03em]">
+                  <span className="link-draw">{prev.title}</span>
+                </span>
+              </Link>
+            ) : (
+              <span className="border-line hidden border-r sm:block" />
+            )}
+            {next ? (
+              <Link
+                href={`/projects/${next.slug}`}
+                transitionTypes={["nav-forward"]}
+                scroll={false}
+                prefetch={true}
+                className="pager-link group border-line items-end border-b text-right"
+                id="project-next"
+              >
+                <span className="meta">
+                  Next project
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5"
+                  />
+                </span>
+                <span className="text-[clamp(1.375rem,2.6vw,2rem)] leading-tight font-semibold tracking-[-0.03em]">
+                  <span className="link-draw">{next.title}</span>
+                </span>
+              </Link>
+            ) : (
+              <span />
+            )}
+          </div>
+        </nav>
+      )}
     </article>
   );
 }

@@ -9,6 +9,7 @@ import { buildProject } from "@/tests/fixtures/projects";
 import { buildBlog } from "@/tests/fixtures/blogs";
 import personalJson from "@/data/personal.json";
 import landingJson from "@/data/landing.json";
+import usesJson from "@/data/uses.json";
 import { projects, blogs } from "@/db/schema";
 
 vi.mock("@/db", () =>
@@ -67,8 +68,35 @@ describe("lib/data", () => {
 
     it("has the sections the home page renders", () => {
       expect(Object.keys(data.getLandingData()).sort()).toEqual(
-        ["about", "beyondCode", "contact", "hero", "techStack"].sort()
+        [
+          "contact",
+          "hero",
+          "loop",
+          "offTheClock",
+          "openSource",
+          "questions",
+          "statement",
+          "work",
+          "writing",
+        ].sort()
       );
+    });
+  });
+
+  describe("getUsesData", () => {
+    it("returns the contents of data/uses.json", () => {
+      expect(data.getUsesData()).toEqual(usesJson);
+    });
+
+    it("gives every shelf a unique id, a known icon, and picks", () => {
+      const { sections } = data.getUsesData();
+      expect(new Set(sections.map((s) => s.id)).size).toBe(sections.length);
+      for (const section of sections) {
+        expect(["code", "sparkles", "pen", "gamepad", "dumbbell"]).toContain(
+          section.icon
+        );
+        expect(section.items.length).toBeGreaterThan(0);
+      }
     });
   });
 
@@ -252,6 +280,23 @@ describe("lib/data", () => {
         column: blogs.hide,
         value: false,
       });
+    });
+  });
+
+  describe("blog covers", () => {
+    it("cleans a stored cover and leaves it off when unset", async () => {
+      dbMock.queueResult("select", [
+        {
+          ...buildBlog({ id: "c" }),
+          thumbnail: " 'https://miro.medium.com/c.png' ",
+        },
+        { ...buildBlog({ id: "n" }), thumbnail: null },
+      ]);
+
+      const [covered, plain] = await data.getAllBlogs();
+
+      expect(covered?.thumbnail).toBe("https://miro.medium.com/c.png");
+      expect(plain).not.toHaveProperty("thumbnail");
     });
   });
 

@@ -33,7 +33,11 @@ test.describe("a fully populated project", () => {
     await expect(
       page.getByAltText(`Main screenshot for ${orbit.title}`)
     ).toBeVisible();
-    await expect(page.getByRole("img", { name: "Favorite" })).toBeVisible();
+    await expect(
+      page.locator("#project-detail header").getByText("Favorite", {
+        exact: true,
+      })
+    ).toBeVisible();
   });
 
   test("live demo and source links open in a new tab", async ({ page }) => {

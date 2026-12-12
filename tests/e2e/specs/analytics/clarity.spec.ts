@@ -1,21 +1,29 @@
 /**
- * Analytics in the real browser: the Clarity snippet loads with the
- * configured project id, and user actions are recorded as Clarity events
+ * Analytics in the real browser: the Clarity tag loads with the configured
+ * project id once the visitor interacts, and user actions are recorded as Clarity events
  * with their tags. The Clarity script is stubbed, so the snippet's queue
  * (`window.clarity.q`) holds every call.
  */
 import { test, expect } from "@/tests/e2e/fixtures/test";
 import { CLARITY_PROJECT_ID } from "@/tests/e2e/support/constants";
 
-test("loads the Clarity tag for the configured project", async ({ page }) => {
-  const tag = page.waitForRequest(
-    `https://www.clarity.ms/tag/${CLARITY_PROJECT_ID}`
-  );
+test("loads the Clarity tag on the first interaction", async ({ page }) => {
+  const url = `https://www.clarity.ms/tag/${CLARITY_PROJECT_ID}`;
+  let requested = false;
+  page.on("request", (request) => {
+    if (request.url() === url) requested = true;
+  });
   await page.goto("/");
-  await tag;
+  // Events can be queued straight away…
   await expect
     .poll(() => page.evaluate(() => typeof window.clarity))
     .toBe("function");
+  // …but the tag (and its third-party cookies) waits for the visitor.
+  expect(requested).toBe(false);
+
+  const tag = page.waitForRequest(url);
+  await page.mouse.move(40, 40);
+  await tag;
 });
 
 test("navbar clicks are tracked with the link and destination", async ({

@@ -189,3 +189,32 @@ export function seedProject(slug: string) {
   if (!project) throw new Error(`No seed project "${slug}"`);
   return project;
 }
+
+/**
+ * GitHub's issue search, as the mock services answer it for
+ * GET /api/open-source: merged pull requests in other people's repositories,
+ * and how many were opened in all.
+ */
+export const SEED_GITHUB = {
+  openedPrs: 7,
+  merged: [
+    {
+      title: "fix: keep the ripple inside rounded buttons",
+      repo: "acme/ui-kit",
+      number: 41,
+      closedAt: "2026-11-20T10:00:00Z",
+    },
+    {
+      title: "docs: explain the theme provider",
+      repo: "acme/ui-kit",
+      number: 38,
+      closedAt: "2026-10-02T10:00:00Z",
+    },
+    {
+      title: "feat: typed uniform buffers",
+      repo: "shaders/gpu-kit",
+      number: 112,
+      closedAt: "2026-11-28T10:00:00Z",
+    },
+  ],
+} as const;

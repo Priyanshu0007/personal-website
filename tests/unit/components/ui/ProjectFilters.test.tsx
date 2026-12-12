@@ -64,17 +64,17 @@ describe("<ProjectFilters />", () => {
       );
     });
 
-    it("shows 'Newest First' by default and offers to sort by oldest", () => {
+    it("shows 'Newest first' by default and offers to sort by oldest", () => {
       renderWithUser(<ProjectFilters />);
       const sort = screen.getByRole("button", { name: "Sort by oldest first" });
-      expect(sort).toHaveTextContent("Newest First");
+      expect(sort).toHaveTextContent("Newest first");
     });
 
-    it("shows 'Oldest First' when sort=oldest and offers to sort by newest", () => {
+    it("shows 'Oldest first' when sort=oldest and offers to sort by newest", () => {
       setSearchParams({ sort: "oldest" });
       renderWithUser(<ProjectFilters />);
       const sort = screen.getByRole("button", { name: "Sort by newest first" });
-      expect(sort).toHaveTextContent("Oldest First");
+      expect(sort).toHaveTextContent("Oldest first");
     });
   });
 

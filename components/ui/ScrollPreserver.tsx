@@ -3,6 +3,9 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 
+/** How long scrolling must pause before the position is saved. */
+export const SAVE_DELAY_MS = 150;
+
 export default function ScrollPreserver() {
   const pathname = usePathname();
 
@@ -20,14 +23,30 @@ export default function ScrollPreserver() {
 
     if (!isScrollPreservedPage) return;
 
+    // sessionStorage writes are synchronous: save once scrolling settles
+    // (and when the page is left), not on every scroll event.
+    const key = `scroll-${pathname}`;
+    let pending: number | null = null;
+    let timer = 0;
+    const save = () => {
+      window.clearTimeout(timer);
+      if (pending === null) return;
+      sessionStorage.setItem(key, pending.toString());
+      pending = null;
+    };
     const handleScroll = () => {
-      sessionStorage.setItem(`scroll-${pathname}`, window.scrollY.toString());
+      pending = window.scrollY;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(save, SAVE_DELAY_MS);
     };
 
     window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("pagehide", save);
 
     return () => {
       window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("pagehide", save);
+      save();
     };
   }, [pathname, isScrollPreservedPage]);
 

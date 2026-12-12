@@ -27,6 +27,11 @@ const envSchema = z.object({
   // NextAuth
   NEXTAUTH_SECRET: z.string().default(""),
 
+  // GitHub (open-source stats on the landing page; the token is optional
+  // and only raises the API rate limit)
+  GITHUB_API_URL: z.string().default("https://api.github.com"),
+  GITHUB_TOKEN: z.string().default(""),
+
   // Firebase Configuration
   NEXT_PUBLIC_FIREBASE_API_KEY: z.string().default(""),
   NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: z.string().default(""),
@@ -47,6 +52,8 @@ const rawEnv = {
   NEXT_PUBLIC_PROFILE_PIC_URL: process.env.NEXT_PUBLIC_PROFILE_PIC_URL,
   NEXT_PUBLIC_CLARITY_PROJECT_ID: process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID,
   NEXTAUTH_SECRET: process.env.NEXTAUTH_SECRET,
+  GITHUB_API_URL: process.env.GITHUB_API_URL || undefined,
+  GITHUB_TOKEN: process.env.GITHUB_TOKEN,
   NEXT_PUBLIC_FIREBASE_API_KEY: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
   NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN:
     process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
@@ -92,6 +99,10 @@ export const envConfig = {
 
   // NextAuth
   nextAuthSecret: env.NEXTAUTH_SECRET,
+
+  // GitHub
+  githubApiUrl: env.GITHUB_API_URL,
+  githubToken: env.GITHUB_TOKEN,
 
   // Firebase
   firebase: {

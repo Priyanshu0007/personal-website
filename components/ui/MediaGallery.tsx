@@ -15,14 +15,12 @@ import { IMAGE_BLUR_DATA_URL } from "@/utils/constants";
 interface MediaGalleryProps {
   images: string[];
   title: string;
-  accentColor: string;
   isMobile?: boolean;
 }
 
 export default function MediaGallery({
   images,
   title,
-  accentColor,
   isMobile = false,
 }: MediaGalleryProps) {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
@@ -95,23 +93,20 @@ export default function MediaGallery({
     <>
       {/* Gallery Grid */}
       <div
-        className={`grid grid-cols-2 gap-4 ${total === 1 ? "md:grid-cols-1" : "md:grid-cols-3"}`}
+        className={`grid grid-cols-2 gap-3 md:gap-4 ${total === 1 ? "md:grid-cols-1" : "md:grid-cols-3"}`}
       >
         {images.map((img, i) => (
-          <motion.div
+          <motion.button
+            type="button"
             key={i}
-            whileHover={{ y: -4, scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
-            className={`glass-card group relative cursor-pointer overflow-hidden rounded-2xl p-1 ${
+            className={`gallery-tile group bg-world relative block cursor-zoom-in overflow-hidden rounded-[18px] p-1.5 text-left ${
               i === 0 && !isMobile && total > 2 ? "col-span-2 row-span-2" : ""
             }`}
             onClick={() => setSelectedIndex(i)}
-            style={{
-              borderColor: "var(--color-border)",
-            }}
           >
             <div
-              className={`relative h-full w-full ${i === 0 && !isMobile && total > 2 ? "aspect-video" : aspectRatioClass} overflow-hidden rounded-xl`}
+              className={`relative h-full w-full ${i === 0 && !isMobile && total > 2 ? "aspect-video" : aspectRatioClass} overflow-hidden rounded-[13px] bg-white`}
             >
               {img ? (
                 <Image
@@ -124,16 +119,16 @@ export default function MediaGallery({
                   blurDataURL={IMAGE_BLUR_DATA_URL}
                 />
               ) : null}
-              <div className="absolute inset-0 bg-black/0 transition-colors duration-300 group-hover:bg-black/20" />
+              <div className="absolute inset-0 bg-[#0a0b1f]/0 transition-colors duration-300 group-hover:bg-[#0a0b1f]/25" />
 
               {/* Hover icon */}
-              <div className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-                <div className="glass-btn glass-btn-sm rounded-full border-white/40 bg-white/20 p-3 text-white backdrop-blur-md">
-                  <Maximize2 className="h-5 w-5" />
-                </div>
+              <div className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
+                <span className="bg-surface text-text grid h-11 w-11 place-items-center rounded-full shadow-[0_10px_24px_-10px_rgba(10,11,31,0.6)]">
+                  <Maximize2 aria-hidden="true" className="h-4 w-4" />
+                </span>
               </div>
             </div>
-          </motion.div>
+          </motion.button>
         ))}
       </div>
 
@@ -145,7 +140,8 @@ export default function MediaGallery({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-xl"
+            className="fixed inset-0 z-[100] bg-[#05071a]/92"
+            data-lenis-prevent=""
             onClick={closeLightbox}
           >
             <div
@@ -166,41 +162,41 @@ export default function MediaGallery({
                 <div className="pointer-events-none absolute inset-0 z-50 p-4 md:p-8">
                   {/* Close Button */}
                   <button
-                    className="pointer-events-auto absolute top-4 right-4 rounded-full border border-white/20 bg-white/10 p-3 text-white backdrop-blur-md transition-colors hover:bg-white/20 md:top-8 md:right-8"
+                    className="pointer-events-auto absolute top-4 right-4 grid h-12 w-12 place-items-center rounded-full border border-white/15 bg-white/10 text-white transition-colors hover:bg-white/20 md:top-8 md:right-8"
                     onClick={(e) => {
                       e.stopPropagation();
                       closeLightbox();
                     }}
                     aria-label="Close lightbox"
                   >
-                    <X className="h-6 w-6" />
+                    <X aria-hidden="true" className="h-5 w-5" />
                   </button>
 
                   {/* Rotate Button */}
                   <button
-                    className="pointer-events-auto absolute top-4 right-20 rounded-full border border-white/20 bg-white/10 p-3 text-white backdrop-blur-md transition-colors hover:bg-white/20 md:hidden"
+                    className="pointer-events-auto absolute top-4 right-20 grid h-12 w-12 place-items-center rounded-full border border-white/15 bg-white/10 text-white transition-colors hover:bg-white/20 md:hidden"
                     onClick={toggleRotation}
                     aria-label="Rotate image"
                   >
-                    <RotateCw className="h-6 w-6" />
+                    <RotateCw aria-hidden="true" className="h-5 w-5" />
                   </button>
 
                   {/* Navigation Controls */}
                   {total > 1 && (
                     <>
                       <button
-                        className="pointer-events-auto absolute top-1/2 left-4 -translate-y-1/2 rounded-full border border-white/20 bg-white/10 p-3 text-white backdrop-blur-md transition-colors hover:bg-white/20 md:left-8"
+                        className="pointer-events-auto absolute top-1/2 left-4 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-white/10 text-white transition-colors hover:bg-white/20 md:left-8"
                         onClick={goPrev}
                         aria-label="Previous screenshot"
                       >
-                        <ChevronLeft className="h-6 w-6" />
+                        <ChevronLeft aria-hidden="true" className="h-5 w-5" />
                       </button>
                       <button
-                        className="pointer-events-auto absolute top-1/2 right-4 -translate-y-1/2 rounded-full border border-white/20 bg-white/10 p-3 text-white backdrop-blur-md transition-colors hover:bg-white/20 md:right-8"
+                        className="pointer-events-auto absolute top-1/2 right-4 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-white/10 text-white transition-colors hover:bg-white/20 md:right-8"
                         onClick={goNext}
                         aria-label="Next screenshot"
                       >
-                        <ChevronRight className="h-6 w-6" />
+                        <ChevronRight aria-hidden="true" className="h-5 w-5" />
                       </button>
                     </>
                   )}
@@ -212,11 +208,8 @@ export default function MediaGallery({
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.95, y: 20 }}
                   transition={{ type: "spring", damping: 25, stiffness: 300 }}
-                  className={`relative max-h-full w-full max-w-6xl ${isMobile ? "aspect-[9/16] max-w-md" : "aspect-[16/9]"} overflow-hidden rounded-2xl border border-white/20 shadow-2xl`}
+                  className={`relative max-h-full w-full max-w-6xl ${isMobile ? "aspect-[9/16] max-w-md" : "aspect-[16/9]"} overflow-hidden rounded-[20px] bg-white shadow-[0_40px_80px_-30px_rgba(0,0,0,0.8)]`}
                   onClick={(e) => e.stopPropagation()}
-                  style={{
-                    boxShadow: `0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 40px ${accentColor}40`,
-                  }}
                 >
                   <AnimatePresence initial={false} custom={direction}>
                     <motion.div
@@ -250,7 +243,7 @@ export default function MediaGallery({
                           src={images[selectedIndex]}
                           alt={`${title} screenshot ${selectedIndex + 1}`}
                           fill
-                          className={`${isMobile ? "object-contain" : "object-cover"} bg-black/40`}
+                          className={`${isMobile ? "object-contain" : "object-cover"} bg-[#0b0e2a]`}
                           priority
                           sizes="(max-width: 1200px) 100vw, 1200px"
                           placeholder="blur"
@@ -261,10 +254,7 @@ export default function MediaGallery({
                   </AnimatePresence>
 
                   {/* Slide Counter */}
-                  <div
-                    className="glass-badge absolute top-4 left-4 z-10 shadow-lg"
-                    style={{ backgroundColor: accentColor, color: "#fff" }}
-                  >
+                  <div className="absolute top-4 left-4 z-10 rounded-full bg-[#0a0b1f]/80 px-3 py-1.5 font-mono text-xs tracking-[0.08em] text-white tabular-nums">
                     {String(selectedIndex + 1).padStart(2, "0")} /{" "}
                     {String(total).padStart(2, "0")}
                   </div>

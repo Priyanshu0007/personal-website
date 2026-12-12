@@ -1,8 +1,7 @@
 /**
- * Page objects for the admin area.
- *
- * Note: the admin form labels are not linked to their inputs, so fields are
- * located by placeholder text.
+ * Page objects for the admin area. Text fields are located by placeholder
+ * (stable, and unique per form); the flags are real checkboxes, located by
+ * their labels.
  */
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { ServicesClient } from "@/tests/e2e/support/services-client";
@@ -19,7 +18,7 @@ export class AdminLoginPage {
     this.otp = page.getByPlaceholder("Enter 6-digit code");
     this.requestOtp = page.getByRole("button", { name: "Request OTP" });
     this.verify = page.getByRole("button", { name: "Verify & Login" });
-    this.changeEmail = page.getByRole("button", { name: "← Change Email" });
+    this.changeEmail = page.getByRole("button", { name: "Change email" });
   }
 
   async goto() {
@@ -104,9 +103,9 @@ export class AdminDashboardPage {
     return this.section(name).getByRole("heading", { level: 2 });
   }
 
-  /** The dashboard card whose title is exactly `title`. */
+  /** The dashboard row whose title is exactly `title`. */
   card(title: string): Locator {
-    return this.page.locator(".glass-card").filter({
+    return this.page.locator(".admin-row").filter({
       has: this.page.getByRole("heading", {
         level: 3,
         name: title,
@@ -125,7 +124,8 @@ export class AdminDashboardPage {
   }
 
   async openNew(kind: "Projects" | "Blogs") {
-    await this.section(kind).getByRole("button", { name: "+ Add" }).click();
+    const label = kind === "Projects" ? "Add project" : "Add blog";
+    await this.section(kind).getByRole("button", { name: label }).click();
     await expect(this.modal).toBeVisible();
   }
 
@@ -134,8 +134,11 @@ export class AdminDashboardPage {
     await expect(this.modal).toBeVisible();
   }
 
+  /** Hides a live row or shows a hidden one. */
   async toggle(title: string) {
-    await this.card(title).getByRole("button", { name: "Toggle" }).click();
+    await this.card(title)
+      .getByRole("button", { name: /^(Hide|Show)$/ })
+      .click();
   }
 
   /** Deletes a card, accepting (or dismissing) the browser confirm dialog. */
@@ -146,20 +149,11 @@ export class AdminDashboardPage {
     await this.card(title).getByRole("button", { name: "Delete" }).click();
   }
 
-  /**
-   * The form's toggles are clickable <div>s (no checkbox input or role), and
-   * a checked toggle shows a check-mark <svg>.
-   */
   private async setCheckbox(label: string, value: boolean | undefined) {
     if (value === undefined) return;
-    const toggle = this.modal
-      .locator("label")
-      .filter({ hasText: new RegExp(`^${label}$`) })
-      .locator("div")
-      .first();
-    const isOn = async () => (await toggle.locator("svg").count()) > 0;
-    if ((await isOn()) !== value) await toggle.click();
-    await expect(toggle.locator("svg")).toHaveCount(value ? 1 : 0);
+    await this.modal
+      .getByRole("checkbox", { name: label, exact: true })
+      .setChecked(value);
   }
 
   private async replace(placeholder: string, value: string | undefined) {
@@ -218,14 +212,8 @@ export class AdminDashboardPage {
     return this.page.getByRole("button", { name: "Logout" });
   }
 
-  /**
-   * Logs out. KNOWN BUG: on desktop the site's fixed navbar covers the Logout
-   * button at the top of the admin page, so a mouse click can't reach it.
-   * The keyboard can, and that is what this uses.
-   */
   async logout() {
-    await this.logoutButton.focus();
-    await this.page.keyboard.press("Enter");
+    await this.logoutButton.click();
     await expect(this.page).toHaveURL(/\/admin\/login/);
   }
 

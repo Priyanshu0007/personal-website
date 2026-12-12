@@ -51,7 +51,7 @@ describe("<LoginForm />", () => {
         screen.getByRole("heading", { name: "Sign In" })
       ).toBeInTheDocument();
       expect(
-        screen.getByText("Enter your email to receive an OTP")
+        screen.getByText("Enter your email to receive a one-time code.")
       ).toBeInTheDocument();
       expect(emailInput()).toHaveAttribute("type", "email");
       expect(emailInput()).toBeRequired();
@@ -73,7 +73,7 @@ describe("<LoginForm />", () => {
       await goToOtpStep(user);
 
       expect(
-        screen.getByText("Enter the code sent to your email")
+        screen.getByText(/^Enter the 6-digit code sent to /)
       ).toBeInTheDocument();
       expect(otpInput()).toHaveAttribute("maxlength", "6");
       expect(otpInput()).toHaveAttribute("inputmode", "numeric");
@@ -205,7 +205,7 @@ describe("<LoginForm />", () => {
       await user.click(screen.getByRole("button", { name: "Verify & Login" }));
       await screen.findByText(/Invalid OTP/);
 
-      await user.click(screen.getByRole("button", { name: "← Change Email" }));
+      await user.click(screen.getByRole("button", { name: "Change email" }));
 
       expect(
         screen.getByRole("heading", { name: "Sign In" })

@@ -3,9 +3,12 @@ import { notFound } from "next/navigation";
 import Image from "next/image";
 import { getBlogById, getAllBlogs, getPersonalData } from "@/lib/data";
 import BackButton from "@/components/ui/BackButton";
+import type { CSSProperties } from "react";
 import BlogCard from "@/components/ui/BlogCard";
-import { ExternalLink } from "lucide-react";
+import PageHeader from "@/components/ui/PageHeader";
+import { ArrowUpRight } from "lucide-react";
 import { IMAGE_BLUR_DATA_URL } from "@/utils/constants";
+import { formatDate } from "@/utils/formatters";
 
 // Revalidate every hour (3600 seconds) - ISR for incremental updates
 export const revalidate = 3600;
@@ -121,8 +124,15 @@ export default async function BlogDetailPage({
     url: blog.url,
   };
 
+  const dateLabel =
+    formatDate(blog.date, {
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+    }) || blog.date;
+
   return (
-    <article className="min-h-screen pt-24 pb-16 md:pt-32" id="blog-detail">
+    <article id="blog-detail" className="pb-[var(--section-padding)]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
@@ -132,98 +142,87 @@ export default async function BlogDetailPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
       />
 
-      <div className="container">
-        <BackButton />
+      <PageHeader
+        size="display-md"
+        back={<BackButton />}
+        meta={
+          <>
+            <span>{blog.platform}</span>
+            <span aria-hidden="true" className="meta-sep" />
+            <time dateTime={blog.date}>{dateLabel}</time>
+          </>
+        }
+        title={blog.title}
+        lede={blog.description}
+      />
 
-        <div className="mx-auto max-w-4xl">
-          {/* Header */}
-          <header className="mb-10">
-            <div className="mb-4 flex flex-wrap items-center gap-3">
-              <span className="glass-badge bg-primary/20 text-primary px-3 py-1 text-xs font-semibold">
-                {blog.platform}
-              </span>
-              <time className="text-text-muted text-sm font-medium">
-                {blog.date}
-              </time>
+      <div className="container mt-14 md:mt-20">
+        {blog.thumbnail && (
+          <div
+            className="shot-stage bg-world mb-6 rounded-[32px]"
+            data-reveal=""
+          >
+            <div className="shot-frame max-w-[960px]">
+              <div className="shot-img aspect-video">
+                <Image
+                  src={blog.thumbnail}
+                  alt={`Hero image for article: ${blog.title}`}
+                  fill
+                  className="object-cover"
+                  sizes="(max-width: 1200px) 100vw, 960px"
+                  priority
+                  placeholder="blur"
+                  blurDataURL={IMAGE_BLUR_DATA_URL}
+                />
+              </div>
             </div>
+          </div>
+        )}
 
-            <h1
-              className="mb-6 text-3xl leading-tight font-black tracking-tight md:text-5xl lg:text-6xl"
-              style={{
-                fontFamily: "var(--font-heading), system-ui, sans-serif",
-              }}
-            >
-              {blog.title}
-            </h1>
-
-            <p className="text-text-secondary border-secondary border-l-4 pl-4 text-lg leading-relaxed md:text-xl">
-              {blog.description}
-            </p>
-          </header>
-
-          {/* Thumbnail Preview Banner */}
-          {blog.thumbnail && (
-            <div className="glass-card relative mb-10 aspect-video w-full overflow-hidden rounded-2xl border border-white/10 p-0 shadow-2xl">
-              <Image
-                src={blog.thumbnail}
-                alt={`Hero image for article: ${blog.title}`}
-                fill
-                className="object-cover"
-                sizes="(max-width: 1200px) 100vw, 1000px"
-                priority
-                placeholder="blur"
-                blurDataURL={IMAGE_BLUR_DATA_URL}
-              />
-            </div>
-          )}
-
-          {/* Action CTA Box */}
-          <div className="glass-card bg-surface/60 mb-16 rounded-2xl border border-white/10 p-8 text-center">
-            <h2
-              className="mb-3 text-2xl font-bold"
-              style={{
-                fontFamily: "var(--font-heading), system-ui, sans-serif",
-              }}
-            >
+        <div
+          className="contact-panel grid items-end gap-8 rounded-[32px] p-7 md:grid-cols-[1fr_auto] md:p-12"
+          data-reveal=""
+        >
+          <div>
+            <h2 className="text-[clamp(1.625rem,3vw,2.5rem)]">
               Read Full Article on {blog.platform}
             </h2>
-            <p className="text-text-secondary mx-auto mb-6 max-w-lg text-sm md:text-base">
-              This article was published on {blog.platform}. Click below to view
-              the full interactive publication, comment, and engage.
+            <p className="text-text-secondary mt-4 max-w-[48ch] text-lg">
+              This article was published on {blog.platform}. The full piece, its
+              comments and the discussion live there.
             </p>
-
-            <a
-              href={blog.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="glass-btn-primary inline-flex items-center gap-2 px-6 py-3 text-base font-semibold"
-              id="read-external-blog-btn"
-            >
-              <span>Read on {blog.platform}</span>
-              <ExternalLink className="h-4 w-4" />
-            </a>
           </div>
-
-          {/* Related Articles Section */}
-          {relatedBlogs.length > 0 && (
-            <section className="border-t border-white/10 pt-12">
-              <h2
-                className="mb-8 text-2xl font-bold"
-                style={{
-                  fontFamily: "var(--font-heading), system-ui, sans-serif",
-                }}
-              >
-                More <span className="text-secondary">Articles</span>
-              </h2>
-
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-                {relatedBlogs.map((b, idx) => (
-                  <BlogCard key={b.id} blog={b} index={idx} />
-                ))}
-              </div>
-            </section>
-          )}
+          <a
+            href={blog.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn-primary self-start md:self-end"
+            id="read-external-blog-btn"
+          >
+            <span>Read on {blog.platform}</span>
+            <ArrowUpRight aria-hidden="true" className="btn-icon" />
+          </a>
         </div>
+
+        {relatedBlogs.length > 0 && (
+          <section aria-labelledby="more-articles" className="mt-20 md:mt-28">
+            <h2 id="more-articles" className="display-md" data-reveal="">
+              More Articles
+            </h2>
+            <ul className="border-line mt-10 border-t">
+              {relatedBlogs.map((b, idx) => (
+                <li
+                  key={b.id}
+                  className="border-line border-b"
+                  data-reveal=""
+                  style={{ "--reveal-i": idx } as CSSProperties}
+                >
+                  <BlogCard blog={b} index={idx} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
     </article>
   );

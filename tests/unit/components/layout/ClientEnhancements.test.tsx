@@ -7,11 +7,14 @@ vi.mock("@/components/ui/ScrollPreserver", () => ({
 }));
 
 const register = vi.fn();
+const unregister = vi.fn();
+const getRegistrations = vi.fn();
 
 beforeEach(() => {
   register.mockResolvedValue({ scope: "http://localhost/" });
+  getRegistrations.mockResolvedValue([{ unregister }]);
   Object.defineProperty(navigator, "serviceWorker", {
-    value: { register },
+    value: { register, getRegistrations },
     configurable: true,
   });
   vi.spyOn(console, "log").mockImplementation(() => {});
@@ -33,6 +36,11 @@ describe("<ClientEnhancements />", () => {
     expect(register).not.toHaveBeenCalled();
   });
 
+  it("unregisters a leftover production worker in development", async () => {
+    render(<ClientEnhancements />);
+    await waitFor(() => expect(unregister).toHaveBeenCalled());
+  });
+
   describe("in production", () => {
     beforeEach(() => {
       vi.stubEnv("NODE_ENV", "production");
@@ -41,6 +49,7 @@ describe("<ClientEnhancements />", () => {
     it("registers /sw.js", async () => {
       render(<ClientEnhancements />);
       expect(register).toHaveBeenCalledWith("/sw.js");
+      expect(getRegistrations).not.toHaveBeenCalled();
       await waitFor(() =>
         expect(console.log).toHaveBeenCalledWith(
           "Service Worker registered:",

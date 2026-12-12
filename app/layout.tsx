@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Outfit, DM_Sans } from "next/font/google";
+import { Inter_Tight, JetBrains_Mono } from "next/font/google";
 import { getPersonalData } from "@/lib/data";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
@@ -7,29 +7,28 @@ import ClientEnhancements from "@/components/layout/ClientEnhancements";
 import { ThemeProvider } from "@/components/ui/ThemeProvider";
 import FirebaseAnalytics from "@/components/FirebaseAnalytics";
 import MsClarity from "@/components/MsClarity";
-import BackgroundOrbs from "@/components/ui/BackgroundOrbs";
+import SmoothScroll from "@/components/layout/SmoothScroll";
+import { INTRO_BOOT_SCRIPT } from "@/lib/intro";
 import "./globals.css";
 
-const outfit = Outfit({
+const interTight = Inter_Tight({
   subsets: ["latin"],
-  variable: "--font-heading",
+  variable: "--font-inter-tight",
   display: "swap",
-  weight: ["500", "700", "800"],
 });
 
-const dmSans = DM_Sans({
+const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
-  variable: "--font-body",
+  variable: "--font-jetbrains-mono",
   display: "swap",
-  weight: ["400", "500", "700"],
 });
 
 const personal = getPersonalData();
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f5f5f7" },
-    { media: "(prefers-color-scheme: dark)", color: "#000000" },
+    { media: "(prefers-color-scheme: light)", color: "#f5f8fa" },
+    { media: "(prefers-color-scheme: dark)", color: "#070a12" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -96,7 +95,6 @@ export const metadata: Metadata = {
       "max-snippet": -1,
     },
   },
-  manifest: "/manifest.json",
   verification: {
     // Add your Google Search Console verification code here after registering
     // google: "your-google-verification-code",
@@ -154,16 +152,12 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${outfit.variable} ${dmSans.variable} h-full`}
+      className={`${interTight.variable} ${jetbrainsMono.variable} h-full`}
       suppressHydrationWarning
     >
       <head>
-        <link rel="preconnect" href="https://cdn.statically.io" />
-        <link rel="dns-prefetch" href="https://cdn.statically.io" />
-        <link rel="preconnect" href="https://images.unsplash.com" />
-        <link rel="dns-prefetch" href="https://images.unsplash.com" />
-        <link rel="preconnect" href="https://cdn.jsdelivr.net" />
-        <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
+        {/* Before paint: decides whether this landing visit plays the intro. */}
+        <script dangerouslySetInnerHTML={{ __html: INTRO_BOOT_SCRIPT }} />
         <link
           rel="alternate"
           type="application/rss+xml"
@@ -183,13 +177,10 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body
-        className="flex min-h-full flex-col antialiased"
-        style={{ fontFamily: "var(--font-body), system-ui, sans-serif" }}
-      >
+      <body className="page-rails flex min-h-full flex-col antialiased">
         <a
           href="#main-content"
-          className="focus:border-border/30 focus:bg-primary sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-lg focus:border focus:px-4 focus:py-2 focus:font-bold focus:text-white focus:shadow-lg"
+          className="focus:bg-primary focus:text-on-primary sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[110] focus:rounded-lg focus:px-4 focus:py-3 focus:font-semibold"
         >
           Skip to main content
         </a>
@@ -199,17 +190,22 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <BackgroundOrbs />
+          <SmoothScroll />
           <Navbar
             name={personal.name}
             shortName={personal.shortName}
             navigation={personal.navigation}
             socials={personal.socials}
           />
-          <main className="flex-1 pb-[5.5rem] md:pb-0" id="main-content">
+          <main className="flex-1" id="main-content">
             {children}
           </main>
-          <Footer name={personal.name} socials={personal.socials} />
+          <Footer
+            name={personal.name}
+            socials={personal.socials}
+            navigation={personal.navigation}
+            location={personal.location}
+          />
           <ClientEnhancements />
           <FirebaseAnalytics />
           <MsClarity />

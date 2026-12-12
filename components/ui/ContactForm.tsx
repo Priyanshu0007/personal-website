@@ -14,30 +14,13 @@ function SubmitButton() {
       type="submit"
       disabled={pending}
       id="contact-submit"
-      className={`group relative flex w-full items-center justify-center gap-2.5 overflow-hidden rounded-xl px-6 py-3.5 text-base font-bold text-white transition-all duration-300 ${pending ? "cursor-not-allowed opacity-70" : "hover:scale-[1.02] active:scale-[0.98]"}`}
-      style={{
-        background: "linear-gradient(135deg, #0071e3cc, #0071e388)",
-        boxShadow:
-          "0 0 0 1px rgba(0,113,227,0.4), 0 8px 24px rgba(0,113,227,0.4), inset 0 1px 0 rgba(255,255,255,0.2)",
-        backdropFilter: "blur(12px)",
-      }}
+      className="btn btn-primary w-full disabled:cursor-not-allowed disabled:opacity-70"
     >
+      {pending ? "Sending..." : "Send Message"}
       {pending ? (
-        <>
-          <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
-          <span>Sending...</span>
-        </>
+        <Loader2 aria-hidden="true" className="btn-icon animate-spin" />
       ) : (
-        <>
-          <span>Send Message</span>
-          <SendHorizontal className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1" />
-        </>
-      )}
-      {!pending && (
-        <span
-          className="absolute inset-0 -translate-x-full skew-x-[-20deg] bg-white/10 transition-transform duration-500 group-hover:translate-x-full"
-          aria-hidden="true"
-        />
+        <SendHorizontal aria-hidden="true" className="btn-icon" />
       )}
     </button>
   );
@@ -60,10 +43,10 @@ export default function ContactForm() {
   }, [state]);
 
   return (
-    <form action={formAction} className="mx-auto max-w-xl space-y-4 text-left">
+    <form action={formAction} className="space-y-4 text-left">
       {state?.success && (
         <div
-          className="mb-4 border border-[#166534] bg-[#dcfce7] p-4 text-sm text-[#166534] shadow-md"
+          className="border-accent-green text-text mb-4 rounded-[12px] border p-4 text-sm"
           role="alert"
         >
           <span className="font-extrabold">Success!</span> Your message has been
@@ -72,7 +55,7 @@ export default function ContactForm() {
       )}
       {state?.error && (
         <div
-          className="mb-4 border border-[#991b1b] bg-[#fee2e2] p-4 text-sm text-[#991b1b] shadow-md"
+          className="text-text mb-4 rounded-[12px] border border-[#c53030] p-4 text-sm"
           role="alert"
         >
           <span className="font-extrabold">Error!</span> {state.error}

@@ -8,26 +8,36 @@ import personal from "@/data/personal.json";
 const header = (page: import("@playwright/test").Page) =>
   page.locator("header").first();
 
-test("every navbar link opens its page and is marked as current", async ({
+// Home is the block mark and Resume is the call to action; the rest are
+// inline links.
+const inline = personal.navigation.filter(
+  (item) => item.href !== "/" && item.label !== "Resume"
+);
+
+test("every inline navbar link opens its page and is marked as current", async ({
   page,
 }) => {
   await page.goto("/");
 
-  for (const item of personal.navigation) {
+  for (const item of inline) {
     const link = page.locator(`#nav-${item.label.toLowerCase()}-desktop`);
     await link.click();
-    await expect(page).toHaveURL(
-      new RegExp(`${item.href === "/" ? "/" : item.href}$`)
-    );
+    await expect(page).toHaveURL(new RegExp(`${item.href}$`));
     await expect(link).toHaveAttribute("aria-current", "page");
     // Exactly one item is current.
     await expect(header(page).locator('[aria-current="page"]')).toHaveCount(1);
   }
 });
 
+test("the Resume call to action opens the resume", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#nav-resume-desktop").click();
+  await expect(page).toHaveURL(/\/resume$/);
+});
+
 test("the logo returns to the home page", async ({ page }) => {
   await page.goto("/uses");
-  await page.locator("#nav-logo-desktop").click();
+  await page.locator("#nav-logo").click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.locator("#hero")).toBeVisible();
 });
@@ -54,11 +64,12 @@ test("client-side navigation works with browser back and forward", async ({
 
 test("social links open in a new tab safely", async ({ page }) => {
   await page.goto("/");
+  const footer = page.locator("footer");
   for (const [label, href] of [
     ["Visit GitHub Profile", personal.socials.github],
     ["Visit LinkedIn Profile", personal.socials.linkedin],
   ] as const) {
-    const link = header(page).getByRole("link", { name: label });
+    const link = footer.getByRole("link", { name: label });
     await expect(link).toHaveAttribute("href", href);
     await expect(link).toHaveAttribute("target", "_blank");
     await expect(link).toHaveAttribute("rel", /noopener/);
@@ -103,18 +114,20 @@ test("the skip link is the first focusable element and jumps to the content", as
   await expect(page).toHaveURL(/#main-content$/);
 });
 
-test("the navbar shrinks after scrolling down and grows back at the top", async ({
+test("the navbar tucks into a narrower pill after scrolling and widens at the top", async ({
   page,
 }) => {
   await page.goto("/");
-  const nav = header(page);
-  await expect(nav).toHaveClass(/top-6/);
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await expect(nav).toHaveClass(/max-w-full/);
 
   await page.mouse.wheel(0, 1200);
-  await expect(nav).toHaveClass(/top-3/);
+  await expect(nav).toHaveClass(/max-w-\[820px\]/);
 
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await expect(nav).toHaveClass(/top-6/);
+  // Scroll back the way a visitor would: Lenis eases wheel scrolling, so a
+  // programmatic scrollTo mid-ease would be overridden by the running ease.
+  await page.mouse.wheel(0, -5000);
+  await expect(nav).toHaveClass(/max-w-full/);
 });
 
 test("scrolling while the page is still hydrating is not undone", async ({

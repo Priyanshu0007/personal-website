@@ -11,9 +11,11 @@ import { test, expect } from "@/tests/e2e/fixtures/test";
 import {
   hiddenBlog,
   hiddenProject,
+  SEED_GITHUB,
   visibleBlogs,
   visibleProjects,
 } from "@/tests/e2e/support/seed";
+import type { OpenSourceStats } from "@/types";
 
 interface ApiProject {
   slug: string;
@@ -144,4 +146,25 @@ test.describe("mutations are not exposed as API routes", () => {
       expect(res.status()).toBe(405);
     });
   }
+});
+
+test("GET /api/open-source summarises the owner's merged pull requests", async ({
+  request,
+}) => {
+  const res = await request.get("/api/open-source");
+  expect(res.status()).toBe(200);
+  const body = (await res.json()) as OpenSourceStats;
+
+  expect(body.mergedPrs).toBe(SEED_GITHUB.merged.length);
+  expect(body.openedPrs).toBe(SEED_GITHUB.openedPrs);
+  expect(body.repos).toEqual([
+    { repo: "acme/ui-kit", merged: 2 },
+    { repo: "shaders/gpu-kit", merged: 1 },
+  ]);
+  expect(body.recent.map((pr) => pr.mergedAt)).toEqual(
+    [...SEED_GITHUB.merged]
+      .map((pr) => pr.closedAt)
+      .sort()
+      .reverse()
+  );
 });

@@ -7,9 +7,13 @@ import { trackUserAction, AnalyticsEvents } from "@/lib/analytics";
 
 interface ThemeToggleProps {
   className?: string;
+  id?: string;
 }
 
-export default function ThemeToggle({ className }: ThemeToggleProps) {
+export default function ThemeToggle({
+  className,
+  id = "theme-toggle",
+}: ThemeToggleProps) {
   const [mounted, setMounted] = useState(false);
   const { theme, setTheme } = useTheme();
 
@@ -19,7 +23,7 @@ export default function ThemeToggle({ className }: ThemeToggleProps) {
   }, []);
 
   const defaultClassName =
-    "flex h-9 w-9 items-center justify-center rounded-full border border-border/20 bg-surface/50 transition-colors hover:bg-text hover:text-surface";
+    "flex h-11 w-11 items-center justify-center rounded-[10px] border border-border bg-surface text-text transition-colors hover:border-border-strong";
   const btnClassName = className || defaultClassName;
 
   if (!mounted) {
@@ -39,7 +43,7 @@ export default function ThemeToggle({ className }: ThemeToggleProps) {
       }}
       className={btnClassName}
       aria-label="Toggle Theme"
-      id="theme-toggle"
+      id={id}
     >
       {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
     </button>

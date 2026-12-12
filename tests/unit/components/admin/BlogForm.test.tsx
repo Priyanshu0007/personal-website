@@ -45,12 +45,16 @@ const field = {
   url: () => screen.getByPlaceholderText("https://medium.com/@you/article"),
   description: () =>
     screen.getByPlaceholderText("A short description of the blog post…"),
+  cover: () =>
+    screen.getByPlaceholderText(
+      "https://miro.medium.com/v2/resize:fit:1200/cover.png"
+    ),
   platform: () => screen.getByRole("combobox"),
   date: () => document.querySelector<HTMLInputElement>('input[type="date"]'),
 };
 
 const hiddenCheckbox = () =>
-  screen.getByText("Hidden").previousElementSibling as HTMLElement;
+  screen.getByRole("checkbox", { name: "Hidden" }) as HTMLInputElement;
 
 describe("<BlogForm />", () => {
   describe("create mode", () => {
@@ -69,7 +73,7 @@ describe("<BlogForm />", () => {
       expect(field.platform()).toHaveValue("Medium");
       expect(field.title()).toHaveValue("");
       expect(field.date()?.value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      expect(hiddenCheckbox().querySelector("svg")).toBeNull();
+      expect(hiddenCheckbox()).not.toBeChecked();
     });
 
     it("offers every supported platform", () => {
@@ -112,10 +116,37 @@ describe("<BlogForm />", () => {
         platform: "Hashnode",
         date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
         description: "Fresh content.",
+        thumbnail: "",
         hide: true,
       });
       expect(actions.updateBlog).not.toHaveBeenCalled();
       expect(mockRouter.refresh).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("cover image", () => {
+    it("previews the cover and sends it with the blog", async () => {
+      const { user } = renderWithUser(
+        <BlogForm initialData={existing} isEditing onClose={vi.fn()} />
+      );
+      expect(field.cover()).toHaveValue("");
+      expect(screen.queryByAltText("Cover preview")).not.toBeInTheDocument();
+
+      await user.type(field.cover(), "https://miro.medium.com/cover.png");
+      expect(screen.getByAltText("Cover preview")).toHaveAttribute(
+        "src",
+        "https://miro.medium.com/cover.png"
+      );
+
+      await user.click(screen.getByRole("button", { name: "Update Blog" }));
+      await waitFor(() =>
+        expect(actions.updateBlog).toHaveBeenCalledWith(
+          "existing-post",
+          expect.objectContaining({
+            thumbnail: "https://miro.medium.com/cover.png",
+          })
+        )
+      );
     });
   });
 
@@ -136,7 +167,7 @@ describe("<BlogForm />", () => {
       expect(field.platform()).toHaveValue("Dev.to");
       expect(field.date()?.value).toBe("2025-03-01");
       expect(field.description()).toHaveValue("Already published.");
-      expect(hiddenCheckbox().querySelector("svg")).not.toBeNull();
+      expect(hiddenCheckbox()).toBeChecked();
     });
 
     it("calls updateBlog with the original id", async () => {
@@ -212,7 +243,7 @@ describe("<BlogForm />", () => {
   });
 
   describe("closing", () => {
-    it.each(["Cancel", "✕"])(
+    it.each(["Cancel", "Close"])(
       "calls onClose from the %s button without saving",
       async (label) => {
         const onClose = vi.fn();
@@ -229,15 +260,15 @@ describe("<BlogForm />", () => {
       const { unmount } = renderWithUser(<BlogForm onClose={vi.fn()} />);
       expect(document.body.style.overflow).toBe("hidden");
       unmount();
-      expect(document.body.style.overflow).toBe("auto");
+      expect(document.body.style.overflow).toBe("");
     });
   });
 
   it("toggles the hidden flag on and off", async () => {
     const { user } = renderWithUser(<BlogForm onClose={vi.fn()} />);
     await user.click(hiddenCheckbox());
-    expect(hiddenCheckbox().querySelector("svg")).not.toBeNull();
+    expect(hiddenCheckbox()).toBeChecked();
     await user.click(hiddenCheckbox());
-    expect(hiddenCheckbox().querySelector("svg")).toBeNull();
+    expect(hiddenCheckbox()).not.toBeChecked();
   });
 });

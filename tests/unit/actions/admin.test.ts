@@ -274,6 +274,7 @@ describe("actions/admin", () => {
         platform: "Medium",
         date: expect.any(String),
         description: expect.any(String),
+        thumbnail: null,
         hide: false,
       });
     });

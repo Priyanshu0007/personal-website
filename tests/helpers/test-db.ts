@@ -94,10 +94,7 @@ export async function seedProjects(db: TestDatabase, items: Project[]) {
 
 export async function seedBlogs(db: TestDatabase, items: Blog[]) {
   if (items.length === 0) return [];
-  return db
-    .insert(schema.blogs)
-    .values(items.map(({ thumbnail: _thumbnail, ...rest }) => rest))
-    .returning();
+  return db.insert(schema.blogs).values(items).returning();
 }
 
 export async function seedAdmin(

@@ -21,6 +21,7 @@ vi.mock("next/navigation", async (importOriginal) => {
     useRouter: mocks.useRouter,
     usePathname: mocks.usePathname,
     useSearchParams: mocks.useSearchParams,
+    useSelectedLayoutSegment: mocks.useSelectedLayoutSegment,
   };
 });
 vi.mock("next/image", () => import("@/tests/mocks/next-image"));

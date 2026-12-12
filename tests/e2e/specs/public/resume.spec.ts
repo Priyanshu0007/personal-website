@@ -19,15 +19,13 @@ test("has a title and heading", async ({ page }) => {
 });
 
 test("the PDF engine loads and renders the resume", async ({ page }) => {
-  const viewer = page.locator("#resume .glass-card").first();
+  const viewer = page.locator("#resume .resume-sheet");
 
   // Loading states go away…
-  await expect(viewer.getByText("Initializing PDF Engine...")).toBeHidden({
+  await expect(viewer.getByText("Starting the PDF engine…")).toBeHidden({
     timeout: 30_000,
   });
-  await expect(
-    viewer.getByText("Loading PDF Engine & Plugins...")
-  ).toBeHidden();
+  await expect(viewer.getByText("Loading the viewer…")).toBeHidden();
   // …and the first page is drawn as an image.
   const pageImage = viewer.locator("img").first();
   await expect(pageImage).toBeVisible({ timeout: 30_000 });
@@ -36,11 +34,31 @@ test("the PDF engine loads and renders the resume", async ({ page }) => {
     .toBeGreaterThan(0);
 });
 
+test("the wheel over the resume scrolls the page", async ({ page }) => {
+  const viewer = page.locator("#resume .resume-sheet");
+  await expect(viewer.locator("img").first()).toBeVisible({ timeout: 30_000 });
+  await viewer.scrollIntoViewIfNeeded();
+
+  // Nothing on the sheet may trap the wheel (`data-lenis-prevent` gives it
+  // `overscroll-behavior: contain`, and the page stopped under the pointer).
+  await expect(viewer.locator("[data-lenis-prevent]")).toHaveCount(0);
+
+  const box = await viewer.boundingBox();
+  if (!box) throw new Error("the resume sheet has no box");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const before = await page.evaluate(() => window.scrollY);
+  // Enough to run through the viewer's own scroll, then the page's.
+  for (let i = 0; i < 8; i += 1) await page.mouse.wheel(0, 400);
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeGreaterThan(before + 200);
+});
+
 test("Download Resume saves the PDF file", async ({ page }) => {
   const downloadPromise = page.waitForEvent("download");
   await page
-    .getByRole("button", { name: /Download Resume/ })
-    .or(page.getByRole("link", { name: /Download Resume/ }))
+    .getByRole("button", { name: /Download resume/ })
+    .or(page.getByRole("link", { name: /Download resume/ }))
     .first()
     .click();
   const download = await downloadPromise;
@@ -62,14 +80,14 @@ test("Copy Link copies the resume URL and confirms it", async ({
   );
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 
-  await page.getByRole("button", { name: /Copy Link/ }).click();
+  await page.getByRole("button", { name: /Copy link/ }).click();
 
-  await expect(page.getByText("Copied!")).toBeVisible();
+  await expect(page.getByText("Copied", { exact: true })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
     RESUME_URL
   );
   // The confirmation resets after two seconds.
-  await expect(page.getByText("Copy Link")).toBeVisible({ timeout: 5_000 });
+  await expect(page.getByText("Copy link")).toBeVisible({ timeout: 5_000 });
 });
 
 test("offers the contact form below the resume", async ({ page }) => {

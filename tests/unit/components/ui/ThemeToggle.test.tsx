@@ -75,7 +75,8 @@ describe("<ThemeToggle />", () => {
   it("uses the default styling when no className is passed", async () => {
     renderWithUser(<ThemeToggle />);
     const button = await screen.findByRole("button", { name: "Toggle Theme" });
-    expect(button).toHaveClass("h-9", "w-9", "rounded-full");
+    expect(button).toHaveClass("h-11", "w-11", "border-border");
+    expect(button).toHaveAttribute("id", "theme-toggle");
   });
 
   it("replaces the default styling with a custom className", async () => {

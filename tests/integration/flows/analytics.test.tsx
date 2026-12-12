@@ -1,7 +1,7 @@
 /**
  * Integration: user interactions reach BOTH analytics providers.
  *
- *   component → trackUserAction (real) → lib/firebase trackEvent (real) → Firebase SDK (mocked)
+ *   component → trackUserAction (real) → lib/firebase trackEvent (real, loaded lazily) → Firebase SDK (mocked)
  *                                      → window.clarity (stubbed)
  *
  * Only the Firebase SDK packages and the Clarity global are faked.
@@ -14,6 +14,7 @@ import Footer from "@/components/layout/Footer";
 import { renderWithUser } from "@/tests/helpers/render";
 import { buildProject } from "@/tests/fixtures/projects";
 import { buildBlog } from "@/tests/fixtures/blogs";
+import { loadFirebase } from "@/lib/analytics";
 
 const sdk = vi.hoisted(() => ({
   logEvent: vi.fn(),
@@ -36,6 +37,10 @@ vi.hoisted(() => {
   vi.stubEnv("NEXT_PUBLIC_FIREBASE_API_KEY", "test-key");
   vi.stubEnv("NEXT_PUBLIC_FIREBASE_PROJECT_ID", "test-project");
 });
+
+// The app loads Firebase lazily, on the first event. Load it now, while the
+// env stubs above are still in place (they are reset before each test).
+await loadFirebase();
 
 let clarity: Mock<(...args: unknown[]) => void>;
 

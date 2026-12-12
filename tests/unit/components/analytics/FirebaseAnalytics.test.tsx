@@ -1,24 +1,25 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, waitFor } from "@testing-library/react";
-import FirebaseAnalytics from "@/components/FirebaseAnalytics";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { act, render } from "@testing-library/react";
+import FirebaseAnalytics, {
+  PAGE_VIEW_DELAY_MS,
+} from "@/components/FirebaseAnalytics";
 import { setPathname, setSearchParams } from "@/tests/mocks/next-navigation";
+import { trackEvent } from "@/tests/mocks/firebase";
 
-const firebase = vi.hoisted(() => ({
-  trackEvent: vi.fn(async () => {}),
-  analytics: null as Promise<unknown> | null,
-}));
+vi.mock("@/lib/firebase", () => import("@/tests/mocks/firebase"));
 
-vi.mock("@/lib/firebase", () => ({
-  get analytics() {
-    return firebase.analytics;
-  },
-  trackEvent: firebase.trackEvent,
-}));
+/** The visitor does something: page views (and Firebase) may load now. */
+const interact = () =>
+  act(async () => {
+    window.dispatchEvent(new Event("pointerdown"));
+  });
 
 beforeEach(() => {
-  firebase.analytics = null;
   document.title = "Test Page";
-  vi.spyOn(console, "log").mockImplementation(() => {});
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("<FirebaseAnalytics />", () => {
@@ -27,58 +28,70 @@ describe("<FirebaseAnalytics />", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("tracks a page_view for the current route", () => {
+  it("waits for the first interaction before tracking anything", async () => {
     setPathname("/projects");
     render(<FirebaseAnalytics />);
+    await act(async () => {});
+    expect(trackEvent).not.toHaveBeenCalled();
 
-    expect(firebase.trackEvent).toHaveBeenCalledWith("page_view", {
-      page_path: "/projects",
-      page_location: window.location.href,
-      page_title: "Test Page",
-    });
-  });
+    await interact();
 
-  it("includes the query string in page_path", () => {
-    setPathname("/projects");
-    setSearchParams({ category: "react-js", sort: "oldest" });
-    render(<FirebaseAnalytics />);
-
-    expect(firebase.trackEvent).toHaveBeenCalledWith(
-      "page_view",
-      expect.objectContaining({
-        page_path: "/projects?category=react-js&sort=oldest",
+    await vi.waitFor(() =>
+      expect(trackEvent).toHaveBeenCalledWith("page_view", {
+        page_path: "/projects",
+        page_location: window.location.href,
+        page_title: "Test Page",
       })
     );
   });
 
-  it("tracks again on client-side navigation, once per route", () => {
+  it("tracks the page view anyway once the visitor has stayed a while", async () => {
+    vi.useFakeTimers();
+    setPathname("/");
+    render(<FirebaseAnalytics />);
+    await act(async () => {
+      vi.advanceTimersByTime(PAGE_VIEW_DELAY_MS);
+    });
+    vi.useRealTimers();
+
+    await vi.waitFor(() =>
+      expect(trackEvent).toHaveBeenCalledWith(
+        "page_view",
+        expect.objectContaining({ page_path: "/" })
+      )
+    );
+  });
+
+  it("includes the query string in page_path", async () => {
+    setPathname("/projects");
+    setSearchParams({ category: "react-js", sort: "oldest" });
+    render(<FirebaseAnalytics />);
+    await interact();
+
+    await vi.waitFor(() =>
+      expect(trackEvent).toHaveBeenCalledWith(
+        "page_view",
+        expect.objectContaining({
+          page_path: "/projects?category=react-js&sort=oldest",
+        })
+      )
+    );
+  });
+
+  it("tracks again on client-side navigation, once per route", async () => {
     setPathname("/");
     const { rerender } = render(<FirebaseAnalytics />);
+    await interact();
     rerender(<FirebaseAnalytics />);
-    expect(firebase.trackEvent).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(trackEvent).toHaveBeenCalledTimes(1));
 
     setPathname("/blogs");
     rerender(<FirebaseAnalytics />);
 
-    expect(firebase.trackEvent).toHaveBeenCalledTimes(2);
-    expect(firebase.trackEvent).toHaveBeenLastCalledWith(
+    await vi.waitFor(() => expect(trackEvent).toHaveBeenCalledTimes(2));
+    expect(trackEvent).toHaveBeenLastCalledWith(
       "page_view",
       expect.objectContaining({ page_path: "/blogs" })
     );
-  });
-
-  it("logs once when Analytics initialises", async () => {
-    firebase.analytics = Promise.resolve({ kind: "analytics" });
-    render(<FirebaseAnalytics />);
-    await waitFor(() =>
-      expect(console.log).toHaveBeenCalledWith("Firebase Analytics initialized")
-    );
-  });
-
-  it("stays quiet when Analytics is unsupported", async () => {
-    firebase.analytics = Promise.resolve(null);
-    render(<FirebaseAnalytics />);
-    await Promise.resolve();
-    expect(console.log).not.toHaveBeenCalled();
   });
 });

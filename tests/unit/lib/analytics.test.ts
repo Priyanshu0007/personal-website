@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { AnalyticsEvents, trackUserAction } from "@/lib/analytics";
+import {
+  AnalyticsEvents,
+  trackEvent as trackFirebaseEvent,
+  trackUserAction,
+} from "@/lib/analytics";
 import { trackEvent } from "@/tests/mocks/firebase";
 
 vi.mock("@/lib/firebase", () => import("@/tests/mocks/firebase"));
@@ -27,16 +31,20 @@ describe("lib/analytics", () => {
 
   describe("trackUserAction", () => {
     describe("in Node (no window)", () => {
-      it("forwards the event and params to Firebase", () => {
+      it("forwards the event and params to Firebase", async () => {
         trackUserAction(AnalyticsEvents.PROJECT_VIEW, { project_slug: "abc" });
-        expect(trackEvent).toHaveBeenCalledWith("project_view", {
-          project_slug: "abc",
-        });
+        await vi.waitFor(() =>
+          expect(trackEvent).toHaveBeenCalledWith("project_view", {
+            project_slug: "abc",
+          })
+        );
       });
 
-      it("forwards events without params", () => {
+      it("forwards events without params", async () => {
         trackUserAction(AnalyticsEvents.RESUME_VIEW);
-        expect(trackEvent).toHaveBeenCalledWith("resume_view", undefined);
+        await vi.waitFor(() =>
+          expect(trackEvent).toHaveBeenCalledWith("resume_view", undefined)
+        );
       });
     });
 
@@ -71,20 +79,36 @@ describe("lib/analytics", () => {
         expect(clarity).toHaveBeenCalledTimes(4);
       });
 
-      it("still tracks with Firebase alongside Clarity", () => {
+      it("still tracks with Firebase alongside Clarity", async () => {
         trackUserAction(AnalyticsEvents.BLOG_VIEW, { platform: "Medium" });
-        expect(trackEvent).toHaveBeenCalledWith("blog_view", {
-          platform: "Medium",
-        });
+        await vi.waitFor(() =>
+          expect(trackEvent).toHaveBeenCalledWith("blog_view", {
+            platform: "Medium",
+          })
+        );
       });
 
-      it("skips Clarity when the script has not loaded", () => {
+      it("skips Clarity when the script has not loaded", async () => {
         vi.stubGlobal("window", {});
         expect(() =>
           trackUserAction(AnalyticsEvents.NAV_LINK_CLICK)
         ).not.toThrow();
-        expect(trackEvent).toHaveBeenCalledWith("nav_link_click", undefined);
+        await vi.waitFor(() =>
+          expect(trackEvent).toHaveBeenCalledWith("nav_link_click", undefined)
+        );
       });
+    });
+  });
+
+  describe("trackEvent", () => {
+    it("loads Firebase on demand and logs through it", async () => {
+      await trackFirebaseEvent("page_view", { page_path: "/" });
+      expect(trackEvent).toHaveBeenCalledWith("page_view", { page_path: "/" });
+    });
+
+    it("swallows a Firebase failure: analytics is best-effort", async () => {
+      trackEvent.mockRejectedValueOnce(new Error("blocked"));
+      await expect(trackFirebaseEvent("page_view")).resolves.toBeUndefined();
     });
   });
 });

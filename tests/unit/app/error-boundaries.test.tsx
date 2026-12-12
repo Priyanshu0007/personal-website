@@ -35,7 +35,7 @@ const boundaries: {
     Component: GlobalError,
     pagePath: "global",
     heading: "Something went wrong",
-    escapeLabel: "Go Home",
+    escapeLabel: "Go home",
     escapeHref: "/",
   },
   {
@@ -43,7 +43,7 @@ const boundaries: {
     Component: BlogsError,
     pagePath: "/blogs",
     heading: "Failed to load articles",
-    escapeLabel: "Go Home",
+    escapeLabel: "Go home",
     escapeHref: "/",
   },
   {
@@ -51,7 +51,7 @@ const boundaries: {
     Component: ProjectsError,
     pagePath: "/projects",
     heading: "Failed to load projects",
-    escapeLabel: "Go Home",
+    escapeLabel: "Go home",
     escapeHref: "/",
   },
   {
@@ -59,7 +59,7 @@ const boundaries: {
     Component: ProjectDetailError,
     pagePath: "/projects/[slug]",
     heading: "Something went wrong",
-    escapeLabel: "Back to Projects",
+    escapeLabel: "Back to projects",
     escapeHref: "/projects",
   },
 ];
@@ -129,7 +129,7 @@ describe.each(boundaries)(
       const { user } = renderWithUser(
         <Component error={makeError()} reset={reset} />
       );
-      await user.click(screen.getByRole("button", { name: /Try Again/ }));
+      await user.click(screen.getByRole("button", { name: /Try again/ }));
       expect(reset).toHaveBeenCalledTimes(1);
     });
 

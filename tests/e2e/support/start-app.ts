@@ -65,6 +65,10 @@ const appEnv: NodeJS.ProcessEnv = {
   RESEND_FROM_EMAIL: FROM_EMAIL,
   CONTACT_EMAIL_TO: OWNER_EMAIL,
 
+  // GitHub: GET /api/open-source searches the mock instead.
+  GITHUB_API_URL: `${SERVICES_URL}/github`,
+  GITHUB_TOKEN: "",
+
   // Auth
   NEXTAUTH_URL: APP_URL,
   NEXTAUTH_SECRET: "e2e-nextauth-secret-not-for-production",
@@ -135,6 +139,12 @@ async function main() {
     console.log(`[e2e] reusing existing build in ${E2E_DIST_DIR}`);
   } else {
     console.log(`[e2e] building the app into ${E2E_DIST_DIR}…`);
+    // `next build` keeps an existing fetch cache, so entries written by the
+    // last run's admin tests would land in the new pristine snapshot. Start
+    // the build from empty runtime state.
+    for (const part of RUNTIME_STATE) {
+      rmSync(resolve(dist, part), { recursive: true, force: true });
+    }
     const buildCode = await waitForExit(run(["build"]));
     if (buildCode !== 0) {
       console.error(`[e2e] next build failed with exit code ${buildCode}`);

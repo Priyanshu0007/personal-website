@@ -48,6 +48,10 @@ export default defineConfig({
       NEXT_PUBLIC_CLARITY_PROJECT_ID: "",
       NEXT_PUBLIC_FIREBASE_API_KEY: "",
       NEXT_PUBLIC_FIREBASE_PROJECT_ID: "",
+      // Reserved TLD: nothing can answer. Tests that render the open-source
+      // section stub fetch; anything that forgets falls back to the snapshot.
+      GITHUB_API_URL: "http://github.test",
+      GITHUB_TOKEN: "",
     },
     coverage: {
       provider: "v8",
