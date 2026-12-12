@@ -6,15 +6,18 @@ import {
   INTRO_SESSION_KEY,
   isIntroPlaying,
   markHeroReady,
+  markWorldGpu,
   markIntroDone,
   resetIntroSignals,
   whenHeroReady,
   whenIntroDone,
+  WORLD_GPU_KEY,
 } from "@/lib/intro";
 
 /** Runs the inline boot script against fake browser globals. */
-function boot({ reduced = false, seen = false, path = "/" } = {}) {
+function boot({ reduced = false, seen = false, gpu = false, path = "/" } = {}) {
   const store = new Map<string, string>(seen ? [[INTRO_SESSION_KEY, "1"]] : []);
+  if (gpu) store.set(WORLD_GPU_KEY, "1");
   const html = { dataset: {} as Record<string, string> };
   const run = new Function(
     "document",
@@ -63,6 +66,16 @@ describe("lib/intro", () => {
       expect(boot({ seen: true }).html.dataset.intro).toBeUndefined();
     });
 
+    it("flags a session whose live hero already worked, on any page", () => {
+      expect(boot({ gpu: true, path: "/projects" }).html.dataset.worldGpu).toBe(
+        ""
+      );
+      expect(boot().html.dataset.worldGpu).toBeUndefined();
+      expect(
+        boot({ gpu: true, reduced: true }).html.dataset.worldGpu
+      ).toBeUndefined();
+    });
+
     it("skips under prefers-reduced-motion without marking the session", () => {
       const { html, store } = boot({ reduced: true });
       expect(html.dataset.intro).toBeUndefined();
@@ -91,6 +104,10 @@ describe("lib/intro", () => {
     resetIntroSignals();
     expect(await settled(whenHeroReady())).toBe(false);
     expect(await settled(whenIntroDone())).toBe(false);
+  });
+
+  it("leaves the page alone outside a browser", () => {
+    expect(() => markWorldGpu(true)).not.toThrow();
   });
 
   it("is not playing outside a browser", () => {

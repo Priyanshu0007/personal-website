@@ -11,7 +11,8 @@
  *    from the story each frame, and the users' houses glow once the
  *    release reaches them;
  * 5. the beams: the arc from Measure back to Plan (faint until the block
- *    reaches Measure) and the release beams from Ship, with flowing dashes.
+ *    reaches Measure) and the release beams from Ship, with flowing dashes,
+ *    and the Measure lighthouse's two lights sweeping round its lantern.
  *
  * The camera, district activation and scene come from `worldLayout.ts`,
  * which the SVG still shares, so both show the same city.
@@ -27,6 +28,7 @@ import {
   FIELD_RADIUS,
   LIGHT,
   BELT_SPEED,
+  LIGHT_TRACK,
   RELEASE_TRACK,
   STOPS,
   activation,
@@ -73,8 +75,11 @@ export interface WorldScene {
   setPointer(point: { x: number; y: number } | null): void;
   /** A click in NDC: ripple on the ground, bounce the building under it. */
   poke(point: { x: number; y: number }): void;
-  /** Buildings rise out of the ground. */
-  reveal(): void;
+  /**
+   * Buildings rise out of the ground. With `instant`, they are standing from
+   * the next frame: for when no intro loader is covering the scene.
+   */
+  reveal(instant?: boolean): void;
   setPalette(palette: WorldPalette): void;
   /** Called after each frame's camera is set, e.g. to place labels. */
   setFrameListener(listener: ((viewProj: Float32Array) => void) | null): void;
@@ -103,7 +108,8 @@ const BeamData = d.struct({
   a: d.vec4f,
   /** end, track */
   b: d.vec4f,
-  /** share of the track where the segment starts and ends, 0, 0 */
+  /** share of the track where the segment starts and ends; light only:
+   * lamp box index, starting heading */
   c: d.vec4f,
 });
 
@@ -201,7 +207,10 @@ const PLACE = /* wgsl */ `
     let f = fract(box.e.z + scene.clock.x * box.e.w);
     origin = vec3f(mix(box.a.x, box.e.x, f), box.a.y, mix(box.a.z, box.e.y, f));
     let scaleIn = smoothstep(0.0, 0.12, f) * (1.0 - smoothstep(0.88, 1.0, f));
-    dims = dims * scaleIn;
+    // Products make way for the project block riding the same belt, so it
+    // never drives through one (their tops fought over the same pixels).
+    let clearance = smoothstep(0.9, 1.6, distance(origin.xz, scene.mover.xz));
+    dims = dims * scaleIn * clearance;
   }
   if (mode == 2u) {
     origin.y = origin.y - abs(sin(scene.clock.x * 2.4)) * 0.3;
@@ -246,7 +255,7 @@ export async function createWorldScene(
       return {
         a: d.vec4f(beam.a[0], beam.a[1], beam.a[2], len),
         b: d.vec4f(beam.b[0], beam.b[1], beam.b[2], beam.track),
-        c: d.vec4f(beam.from, beam.to, 0, 0),
+        c: d.vec4f(beam.from, beam.to, beam.lamp ?? 0, beam.heading ?? 0),
       };
     })
   );
@@ -505,6 +514,11 @@ export async function createWorldScene(
   var base = scene.clay.rgb;
   if (kind == 2u) { base = scene.accent.rgb; light = 0.82 + 0.25 * diffuse; }
   if (kind == 3u) { base = scene.signal.rgb; light = 0.82 + 0.25 * diffuse; }
+  // The lighthouse lantern: a warm light, breathing as it turns.
+  if (kind == 5u) {
+    base = mix(scene.signal.rgb, vec3f(1.0, 0.97, 0.9), 0.62);
+    light = 1.08 + 0.08 * sin(scene.clock.x * 2.6);
+  }
   // Belt: a darker rubber top with slats scrolling the way it runs.
   if (kind == 4u && n.y > 0.5) {
     base = mix(scene.clay.rgb, scene.shade.rgb, 0.5);
@@ -541,6 +555,7 @@ export async function createWorldScene(
         side: d.f32,
         along: d.f32,
         track: d.f32,
+        shine: d.f32,
         ndc: d.vec2f,
       },
     })(
@@ -551,9 +566,23 @@ export async function createWorldScene(
   );
   let beam = beams[in.iid];
   let c = corners[in.vid];
-  let dir = beam.b.xyz - beam.a.xyz;
+  var startPos = beam.a.xyz;
+  var dir = beam.b.xyz - beam.a.xyz;
+  var halfWidth = 0.06;
+  var shine = 1.0;
+  if (u32(beam.b.w + 0.5) == ${LIGHT_TRACK}u) {
+    // The lighthouse light: it turns round the lantern, rides the tower
+    // when it lifts, and widens as it reaches out.
+    let lampMotion = anim[u32(beam.c.z + 0.5)];
+    startPos.y = startPos.y * lampMotion.y + lampMotion.x;
+    let heading = beam.c.w + scene.clock.x * 0.8;
+    let flat = length(dir.xz);
+    dir = vec3f(cos(heading) * flat, dir.y, sin(heading) * flat);
+    halfWidth = mix(0.12, 1.25, c.x);
+    shine = lampMotion.y;
+  }
   let side = normalize(cross(dir, vec3f(0.0, 1.0, 0.0)));
-  let p = beam.a.xyz + dir * c.x + side * c.y * 0.06;
+  let p = startPos + dir * c.x + side * c.y * halfWidth;
   let clip = scene.viewProj * vec4f(p, 1.0);
   let span = max(beam.c.y - beam.c.x, 0.0001);
   let u = beam.c.x + c.x * span;
@@ -563,11 +592,12 @@ export async function createWorldScene(
   result.side = c.y;
   result.along = u / span * beam.a.w;
   result.track = beam.b.w;
+  result.shine = shine;
   result.ndc = clip.xy;
   return result;
 }`
     )
-    .$uses({ beams, scene });
+    .$uses({ beams, scene, anim });
 
   const beamFragment = tgpu
     .fragmentFn({
@@ -576,6 +606,7 @@ export async function createWorldScene(
         side: d.f32,
         along: d.f32,
         track: d.f32,
+        shine: d.f32,
         ndc: d.vec2f,
       },
       out: d.vec4f,
@@ -583,6 +614,16 @@ export async function createWorldScene(
       /* wgsl */ `{
   ${FOG}
   let track = u32(in.track + 0.5);
+  if (track == ${LIGHT_TRACK}u) {
+    // A soft cone of warm light, fading as it reaches out; brighter while
+    // Measure is the stop on screen.
+    let cone = 1.0 - smoothstep(0.0, 1.0, abs(in.side));
+    let fade = pow(1.0 - in.u, 1.4);
+    let glare = in.shine * cone * fade * (0.3 + 0.4 * scene.focus.w);
+    let lightAlpha = glare * (1.0 - fog);
+    let warm = mix(scene.signal.rgb, vec3f(1.0, 0.97, 0.9), 0.62);
+    return vec4f(warm * lightAlpha, lightAlpha);
+  }
   let isRelease = track == ${RELEASE_TRACK}u;
   var reach = scene.clock.z;
   if (!isRelease) { reach = scene.reach.x; }
@@ -889,8 +930,8 @@ export async function createWorldScene(
       const group = pick(point);
       if (group >= 0) liftVelocity[group] = liftVelocity[group]! + 5;
     },
-    reveal() {
-      if (revealAt === null) revealAt = performance.now();
+    reveal(instant = false) {
+      if (revealAt === null) revealAt = instant ? -Infinity : performance.now();
     },
     setPalette(next) {
       palette = next;

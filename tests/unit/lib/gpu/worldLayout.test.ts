@@ -10,6 +10,7 @@ import {
   flowScale,
   groundAt,
   hoverable,
+  LIGHT_TRACK,
   project,
   projectAt,
   RELEASE_TRACK,
@@ -71,14 +72,20 @@ describe("buildWorld", () => {
   it("joins the stations with belts carrying products", () => {
     const belts = world.boxes.filter((b) => b.kind === "belt");
     expect(belts).toHaveLength(DISTRICTS.length - 1);
+    // A belt runs just under the platforms it joins: level with them, the
+    // overlapping tops fought over the same pixels and the seam flickered.
+    const beltTop = belts[0]!.y + belts[0]!.h;
     for (const belt of belts) {
-      expect(belt.y + belt.h).toBeCloseTo(DECK);
+      expect(belt.y + belt.h).toBeCloseTo(beltTop);
+      expect(belt.y + belt.h).toBeLessThan(DECK - 0.02);
+      expect(belt.y + belt.h).toBeGreaterThan(DECK - 0.1);
       expect(belt.belt).toBeDefined();
     }
     const products = world.boxes.filter((b) => b.flow);
     expect(products.length).toBeGreaterThan(6);
     for (const { flow, y } of products) {
-      expect(y).toBe(DECK);
+      // Standing on the belt, not floating over it.
+      expect(y).toBeCloseTo(beltTop);
       expect(flow!.phase).toBeGreaterThanOrEqual(0);
       expect(flow!.phase).toBeLessThan(1);
       expect(flow!.rate).toBeGreaterThan(0);
@@ -106,12 +113,56 @@ describe("buildWorld", () => {
     expect(back.at(-1)?.to).toBe(1);
   });
 
+  it("keeps watch from a lighthouse beside Measure, its lights sweeping from the lantern", () => {
+    const measure = world.districts[3]!;
+    const tower = world.boxes.filter((b) => b.beacon);
+    expect(tower.length).toBeGreaterThanOrEqual(6);
+    // One machine: it lifts as one under the pointer.
+    expect(new Set(tower.map((b) => b.group)).size).toBe(1);
+    for (const part of tower) {
+      expect(part.district).toBe(3);
+      // On its own rock, off the platform the project block stops on.
+      expect(
+        Math.max(Math.abs(part.x - measure.x), Math.abs(part.z - measure.z))
+      ).toBeGreaterThan(2.2);
+    }
+    // The tallest thing at Measure: the landmark at the end of the line.
+    const top = Math.max(...tower.map((b) => b.y + b.h));
+    for (const box of world.boxes) {
+      if (box.district === 3 && !box.beacon) {
+        expect(box.y + box.h).toBeLessThan(top);
+      }
+    }
+    // Striped, with a lantern near the top.
+    expect(tower.some((b) => b.kind === "signal")).toBe(true);
+    const lamps = world.boxes.filter((b) => b.kind === "lamp");
+    expect(lamps).toHaveLength(1);
+    expect(lamps[0]!.beacon).toBe(true);
+
+    const lights = world.beams.filter((b) => b.track === LIGHT_TRACK);
+    expect(lights).toHaveLength(2);
+    const lampIndex = world.boxes.indexOf(lamps[0]!);
+    for (const light of lights) {
+      expect(light.lamp).toBe(lampIndex);
+      expect(light.a[1]).toBeGreaterThan(lamps[0]!.y);
+      expect(light.a[1]).toBeLessThan(lamps[0]!.y + lamps[0]!.h);
+      // It reaches out over the station, not down through it.
+      expect(light.b[1]).toBeGreaterThan(3);
+    }
+    expect(lights.map((l) => l.heading)).toEqual([0, Math.PI]);
+  });
+
   it("puts each label above its station", () => {
     for (const district of world.districts) {
       expect(district.label[0]).toBe(district.x);
       expect(district.label[2]).toBe(district.z);
       expect(district.label[1]).toBeGreaterThan(DECK + 1);
     }
+    // Measure's label stays over the station, not up on the lighthouse.
+    const lighthouseTop = Math.max(
+      ...world.boxes.filter((b) => b.beacon).map((b) => b.y + b.h)
+    );
+    expect(world.districts[3]!.label[1]).toBeLessThan(lighthouseTop);
   });
 });
 
@@ -139,6 +190,8 @@ describe("the project block", () => {
   it("rides the belt between stations, along one axis at a time", () => {
     const [plan, build] = world.rests;
     const mid = projectAt(world, 1.5);
+    const belt = world.boxes.find((b) => b.kind === "belt")!;
+    expect(mid.y).toBeCloseTo(belt.y + belt.h);
     expect(mid.z).toBeCloseTo(plan!.z);
     expect(mid.x).toBeGreaterThan(plan!.x);
     expect(mid.x).toBeLessThan(build!.x);
@@ -269,6 +322,7 @@ describe("buildStill", () => {
     );
     expect(still.faces.length).toBe(visible.length * 3);
     expect(still.shadows.length).toBeGreaterThan(0);
+    // Only the way back: the release beams and lighthouse lights are live-only.
     expect(still.arcs).toHaveLength(1);
     expect(still.labels).toHaveLength(DISTRICTS.length);
   });

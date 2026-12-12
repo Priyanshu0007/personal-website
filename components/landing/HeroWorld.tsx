@@ -19,7 +19,12 @@ import {
 import { usePrefersReducedMotion } from "@/lib/hooks/usePrefersReducedMotion";
 import { ArrowUpRight } from "lucide-react";
 import { getLenis } from "@/components/layout/SmoothScroll";
-import { markHeroReady, whenIntroDone } from "@/lib/intro";
+import {
+  isIntroPlaying,
+  markHeroReady,
+  markWorldGpu,
+  whenIntroDone,
+} from "@/lib/intro";
 import {
   STOPS,
   buildStill,
@@ -245,6 +250,7 @@ export default function HeroWorld({
     if (!stage || !canvas) return;
 
     if (prefersReducedMotion() || !("gpu" in navigator)) {
+      markWorldGpu(false);
       if (document.fonts) {
         document.fonts.ready.then(markHeroReady, markHeroReady);
       } else {
@@ -253,6 +259,11 @@ export default function HeroWorld({
       return;
     }
 
+    // The buildings rise out of the ground as the intro loader lifts. With
+    // no loader (a client navigation back here, or a reload later in the
+    // session) they must already stand on the first frame: rising in plain
+    // view read as the scene breaking apart and rebuilding.
+    const playIntro = isIntroPlaying();
     let scene: WorldScene | null = null;
     let disposed = false;
     const size = { width: 0, height: 0 };
@@ -316,10 +327,12 @@ export default function HeroWorld({
           });
         });
         scene.setStory(storyAt(scrollYProgress.get()));
+        if (!playIntro) scene.reveal(true);
         sync();
         await scene.firstFrame;
         if (disposed) return;
         setLive(true);
+        markWorldGpu(true);
         markHeroReady();
         await whenIntroDone();
         scene?.reveal();
@@ -327,6 +340,7 @@ export default function HeroWorld({
         // No adapter, a lost device or a shader the driver refused: the
         // SVG still stays as the picture.
         console.warn("[world] WebGPU scene unavailable:", error);
+        markWorldGpu(false);
         markHeroReady();
       }
     })();

@@ -19,13 +19,14 @@
  * Units are "blocks". The ground is the y = 0 plane, y points up.
  */
 
-export type BoxKind = "clay" | "tower" | "accent" | "signal" | "belt";
+export type BoxKind = "clay" | "tower" | "accent" | "signal" | "belt" | "lamp";
 export const BOX_KINDS: readonly BoxKind[] = [
   "clay",
   "tower",
   "accent",
   "signal",
   "belt",
+  "lamp",
 ];
 
 export type DistrictId = "plan" | "build" | "ship" | "measure";
@@ -76,6 +77,8 @@ export interface Box {
   belt?: [number, number];
   /** The robot arm's tool: it presses up and down. */
   pump?: true;
+  /** Part of the Measure lighthouse. */
+  beacon?: true;
 }
 
 export interface Dot {
@@ -90,15 +93,24 @@ export interface Dot {
 export const RETURN_TRACK = 0;
 /** The release beams from Ship to the users' houses. */
 export const RELEASE_TRACK = 1;
+/** The lighthouse's sweeping lights at Measure. */
+export const LIGHT_TRACK = 2;
 
 export interface Beam {
   a: Vec3;
   b: Vec3;
-  /** RETURN_TRACK or RELEASE_TRACK. */
+  /** RETURN_TRACK, RELEASE_TRACK or LIGHT_TRACK. */
   track: number;
   /** Share of the track's length where this segment starts and ends. */
   from: number;
   to: number;
+  /**
+   * LIGHT_TRACK only: the lamp's index in `boxes` (the light rides it when
+   * the lighthouse lifts) and the heading the light starts at, in radians.
+   * The scene turns it around the lamp; `b` only gives its reach and drop.
+   */
+  lamp?: number;
+  heading?: number;
 }
 
 export interface District {
@@ -180,6 +192,17 @@ export const DECK = 0.5;
 export const BELT_SPEED = 0.9;
 /** Width of a belt. */
 const BELT_WIDTH = 1.4;
+/** Thickness of a belt. */
+const BELT_THICK = 0.22;
+/**
+ * How far a belt's surface sits below the platform tops. The belts run a
+ * little under the platforms they connect; level with them, the two tops
+ * fought over the same pixels at every joint and the seam flickered.
+ */
+const BELT_DROP = 0.04;
+
+/** How far the lighthouse's light reaches. */
+const LIGHT_REACH = 7.5;
 
 /** Height and bow of the arc from Measure back to Plan. */
 const RETURN_HOP = 5;
@@ -193,6 +216,19 @@ const clamp01 = (t: number) => Math.min(Math.max(t, 0), 1);
 export function flowScale(f: number): number {
   const s = (t: number) => t * t * (3 - 2 * t);
   return s(clamp01(f / 0.12)) * s(clamp01((1 - f) / 0.12));
+}
+
+/**
+ * How far below the platform tops something resting at (x, z) sits: 0 on a
+ * platform, BELT_DROP out on a belt, easing down over the lip between them.
+ */
+export function deckDropAt(x: number, z: number): number {
+  let outside = Infinity;
+  for (const [sx, sz] of STATION_SPOTS) {
+    const d = Math.max(Math.abs(x - sx), Math.abs(z - sz)) - PAD;
+    outside = Math.min(outside, d);
+  }
+  return BELT_DROP * clamp01(outside / 0.3);
 }
 
 /** Centre of the block at a pose. */
@@ -238,10 +274,13 @@ export function projectAt(world: World, s: number): Pose {
   if (!from || !to) return rests[0] ?? { x: 0, y: 0, z: 0, w: 1, h: 1, d: 1 };
   const form = i === 0 ? smoother(clamp01((u - 0.72) / 0.28)) : 1;
   const start = i === 0 ? from : to;
+  const x = from.x + (to.x - from.x) * u;
+  const z = from.z + (to.z - from.z) * u;
   return {
-    x: from.x + (to.x - from.x) * u,
-    y: from.y + (to.y - from.y) * u,
-    z: from.z + (to.z - from.z) * u,
+    x,
+    // Down onto the belt between stations, which runs just below the decks.
+    y: from.y + (to.y - from.y) * u - deckDropAt(x, z),
+    z,
     w: start.w + (to.w - start.w) * form,
     h: start.h + (to.h - start.h) * form,
     d: start.d + (to.d - start.d) * form,
@@ -425,11 +464,11 @@ export function buildWorld(seed = 7): World {
     }),
   ]);
   const chartZ = measure.z - PAD - 1.6;
-  add([part(measure.x + 0.4, chartZ, 6.4, 0.1, 1.6, { district: 3 })]);
-  const bars = [1, 1.5, 1.3, 2.1, 2.8, 3.7];
+  add([part(measure.x - 0.12, chartZ, 5.4, 0.1, 1.6, { district: 3 })]);
+  const bars = [0.9, 1.3, 1.1, 1.7, 2.4];
   bars.forEach((h, i) => {
     add([
-      part(measure.x + 0.4 - 2.6 + i * 1.04, chartZ, 0.72, h, 0.72, {
+      part(measure.x - 2.2 + i * 1.04, chartZ, 0.72, h, 0.72, {
         y: 0.1,
         kind: i === bars.length - 1 ? "signal" : "clay",
         district: 3,
@@ -437,6 +476,30 @@ export function buildWorld(seed = 7): World {
       }),
     ]);
   });
+
+  // The lighthouse at the end of the line: Measure keeps watch on what
+  // shipped. A striped tower on its own rock, a lantern whose light sweeps
+  // round (the beams below), and a stepped roof.
+  const lighthouse = { x: measure.x - 3, z: measure.z + PAD + 1.2 };
+  {
+    const beacon = { district: 3, beacon: true } as const;
+    const at = (w: number, h: number, y: number, kind: BoxKind = "clay") =>
+      part(lighthouse.x, lighthouse.z, w, h, w, { ...beacon, y, kind });
+    const parts: Part[] = [at(1.9, 0.3, 0)];
+    let y = 0.3;
+    [1.04, 0.92, 0.82, 0.72, 0.64].forEach((w, i) => {
+      parts.push(at(w, 0.95, y, i % 2 === 1 ? "signal" : "clay"));
+      y += 0.95;
+    });
+    parts.push(
+      at(1.0, 0.1, y),
+      at(0.5, 0.6, y + 0.1, "lamp"),
+      at(0.72, 0.16, y + 0.7),
+      at(0.42, 0.2, y + 0.86),
+      at(0.14, 0.24, y + 1.06, "signal")
+    );
+    add(parts);
+  }
 
   // Belts between the stations, on legs, with products riding them: plans
   // out of Plan, blocks out of Build and Ship.
@@ -461,8 +524,8 @@ export function buildWorld(seed = 7): World {
       dx !== 0 ? [l, w] : [w, l];
     const [bw, bd] = size(run + 0.2, BELT_WIDTH);
     const parts: Part[] = [
-      part(mid[0], mid[1], bw, 0.22, bd, {
-        y: DECK - 0.22,
+      part(mid[0], mid[1], bw, BELT_THICK, bd, {
+        y: DECK - BELT_DROP - BELT_THICK,
         kind: "belt",
         belt: [dx, dz],
       }),
@@ -471,8 +534,20 @@ export function buildWorld(seed = 7): World {
       const [lx, lz] = along(t);
       const off = BELT_WIDTH / 2 - 0.12;
       parts.push(
-        part(lx + dz * off, lz + dx * off, 0.14, DECK - 0.22, 0.14),
-        part(lx - dz * off, lz - dx * off, 0.14, DECK - 0.22, 0.14)
+        part(
+          lx + dz * off,
+          lz + dx * off,
+          0.14,
+          DECK - BELT_DROP - BELT_THICK,
+          0.14
+        ),
+        part(
+          lx - dz * off,
+          lz - dx * off,
+          0.14,
+          DECK - BELT_DROP - BELT_THICK,
+          0.14
+        )
       );
     }
     add(parts);
@@ -492,7 +567,7 @@ export function buildWorld(seed = 7): World {
       add(
         [
           part(ax + (bx - ax) * phase, az + (bz - az) * phase, pw, ph, pd, {
-            y: DECK,
+            y: DECK - BELT_DROP,
             flow: { ax, az, bx, bz, phase, rate: BELT_SPEED / span },
           }),
         ],
@@ -569,6 +644,24 @@ export function buildWorld(seed = 7): World {
       to,
     });
   }
+  // Two lights, opposite each other, sweeping round the lantern and
+  // dipping toward the floor as they reach out.
+  const lamp = boxes.findIndex((box) => box.kind === "lamp");
+  const lampBox = boxes[lamp];
+  if (lampBox) {
+    const a: Vec3 = [lampBox.x, lampBox.y + lampBox.h / 2, lampBox.z];
+    for (const heading of [0, Math.PI]) {
+      beams.push({
+        a,
+        b: [a[0] + LIGHT_REACH, a[1] - LIGHT_REACH * 0.14, a[2]],
+        track: LIGHT_TRACK,
+        from: 0,
+        to: 1,
+        lamp,
+        heading,
+      });
+    }
+  }
   const dispatch = rests[2]!;
   for (const house of houses) {
     beams.push({
@@ -584,7 +677,11 @@ export function buildWorld(seed = 7): World {
   const districts: District[] = spots.map((spot, i) => {
     let top = 1;
     for (const box of boxes) {
-      if (box.district === i && !box.lit) top = Math.max(top, box.y + box.h);
+      // The lighthouse stands beside Measure; the label stays over the
+      // station itself.
+      if (box.district === i && !box.lit && !box.beacon) {
+        top = Math.max(top, box.y + box.h);
+      }
     }
     return { ...spot, label: [spot.x, top + 0.9, spot.z] };
   });

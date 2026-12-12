@@ -12,6 +12,13 @@
  */
 
 export const INTRO_SESSION_KEY = "pg-intro-seen";
+/**
+ * Set once the hero's WebGPU scene has drawn in this session. While
+ * `<html data-world-gpu>` is on, the hero waits on its plain background for
+ * the live scene instead of showing the SVG still first: the still swapping
+ * for the live scene a moment later read as a jolt.
+ */
+export const WORLD_GPU_KEY = "pg-world-gpu";
 
 /**
  * Runs before paint from the root layout's <head>, which never re-renders on
@@ -20,7 +27,7 @@ export const INTRO_SESSION_KEY = "pg-intro-seen";
  * plays on a hard load of the landing page. Must stay tiny and
  * dependency-free.
  */
-export const INTRO_BOOT_SCRIPT = `(function(){try{var d=document.documentElement;if(location.pathname!=="/")return;if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;if(sessionStorage.getItem("${INTRO_SESSION_KEY}"))return;sessionStorage.setItem("${INTRO_SESSION_KEY}","1");d.dataset.intro="play";}catch(e){}})();`;
+export const INTRO_BOOT_SCRIPT = `(function(){try{var d=document.documentElement;var r=matchMedia("(prefers-reduced-motion: reduce)").matches;if(!r&&sessionStorage.getItem("${WORLD_GPU_KEY}"))d.dataset.worldGpu="";if(location.pathname!=="/")return;if(r)return;if(sessionStorage.getItem("${INTRO_SESSION_KEY}"))return;sessionStorage.setItem("${INTRO_SESSION_KEY}","1");d.dataset.intro="play";}catch(e){}})();`;
 
 /** Shortest time the loader stays up, so it never flashes. */
 export const INTRO_MIN_MS = 1100;
@@ -62,6 +69,24 @@ export function isIntroPlaying(): boolean {
     typeof document !== "undefined" &&
     document.documentElement.dataset.intro === "play"
   );
+}
+
+/**
+ * Records whether the hero's live scene works here, for the rest of the
+ * session (see WORLD_GPU_KEY). Pass false when it can't run, so the SVG
+ * still comes back.
+ */
+export function markWorldGpu(works: boolean): void {
+  if (typeof document === "undefined") return;
+  const html = document.documentElement;
+  try {
+    if (works) sessionStorage.setItem(WORLD_GPU_KEY, "1");
+    else sessionStorage.removeItem(WORLD_GPU_KEY);
+  } catch {
+    // Storage blocked: the flag just lasts for this page.
+  }
+  if (works) html.dataset.worldGpu = "";
+  else delete html.dataset.worldGpu;
 }
 
 /** Test helper: start a fresh intro cycle. */

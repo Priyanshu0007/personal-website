@@ -2,7 +2,12 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render, screen, within } from "@testing-library/react";
 import HeroWorld, { stageAt, storyAt } from "@/components/landing/HeroWorld";
 import { STOPS } from "@/lib/gpu/worldLayout";
-import { markIntroDone, resetIntroSignals, whenHeroReady } from "@/lib/intro";
+import {
+  markIntroDone,
+  resetIntroSignals,
+  whenHeroReady,
+  WORLD_GPU_KEY,
+} from "@/lib/intro";
 import { renderWithUser } from "@/tests/helpers/render";
 import landing from "@/data/landing.json";
 import type { LandingData } from "@/types";
@@ -41,6 +46,9 @@ beforeEach(() => {
 
 afterEach(() => {
   Reflect.deleteProperty(navigator, "gpu");
+  delete document.documentElement.dataset.intro;
+  delete document.documentElement.dataset.worldGpu;
+  sessionStorage.clear();
 });
 
 describe("storyAt / stageAt", () => {
@@ -87,6 +95,14 @@ describe("<HeroWorld />", () => {
     expect(view?.querySelector(".world-still-wide")).toBeInTheDocument();
     expect(view?.querySelector(".world-still-narrow")).toBeInTheDocument();
     expect(view?.querySelectorAll(".world-arc").length).toBeGreaterThan(0);
+  });
+
+  it("brings the still back when the live scene can't run here", () => {
+    document.documentElement.dataset.worldGpu = "";
+    sessionStorage.setItem(WORLD_GPU_KEY, "1");
+    renderHero();
+    expect(document.documentElement.dataset.worldGpu).toBeUndefined();
+    expect(sessionStorage.getItem(WORLD_GPU_KEY)).toBeNull();
   });
 
   it("labels every station in the still", () => {
@@ -153,6 +169,7 @@ describe("<HeroWorld />", () => {
       value: {},
       configurable: true,
     });
+    document.documentElement.dataset.intro = "play";
     const { container, unmount } = renderHero();
 
     await act(async () => {
@@ -177,13 +194,36 @@ describe("<HeroWorld />", () => {
     expect(labels).toHaveLength(data.loop.stages.length);
     expect(labels[0]?.style.transform).toMatch(/^translate3d\(/);
 
+    // Behind the loader the buildings wait, then rise as it lifts.
+    expect(scene.reveal).not.toHaveBeenCalled();
     await act(async () => {
       markIntroDone();
     });
-    expect(scene.reveal).toHaveBeenCalled();
+    expect(scene.reveal).toHaveBeenCalledWith();
 
     unmount();
     expect(scene.destroy).toHaveBeenCalled();
+  });
+
+  it("shows the buildings standing when no intro covers the scene", async () => {
+    Object.defineProperty(navigator, "gpu", {
+      value: {},
+      configurable: true,
+    });
+    renderHero();
+    await act(async () => {
+      await whenHeroReady();
+    });
+    // Already built before the first frame, so a client navigation back to
+    // the landing never shows the scene rising in plain view.
+    expect(scene.reveal).toHaveBeenCalledWith(true);
+    // And the session remembers the scene works, so the next visit waits
+    // for it instead of flashing the SVG still.
+    expect(document.documentElement.dataset.worldGpu).toBe("");
+    expect(sessionStorage.getItem(WORLD_GPU_KEY)).toBe("1");
+    expect(scene.reveal.mock.invocationCallOrder[0]).toBeLessThan(
+      scene.start.mock.invocationCallOrder[0] ?? Infinity
+    );
   });
 
   it("pulses on a mouse press, but on touch only on a tap, not a swipe", async () => {
