@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import type { CSSProperties } from "react";
 import { ArrowUpRight, PenLine } from "lucide-react";
 import { getPersonalData, getAllBlogs } from "@/lib/data";
-import BlogCard from "@/components/ui/BlogCard";
+import BlogIndex from "@/components/blogs/BlogIndex";
 import PageHeader from "@/components/ui/PageHeader";
 
 // Revalidate every hour (3600 seconds) - ISR for incremental updates
@@ -42,6 +41,7 @@ export const metadata: Metadata = {
 export default async function BlogsPage() {
   const blogs = await getAllBlogs();
   const personal = getPersonalData();
+  const platforms = Array.from(new Set(blogs.map((b) => b.platform)));
 
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
@@ -75,23 +75,25 @@ export default async function BlogsPage() {
       />
       <PageHeader
         title="My Blogs"
+        meta={
+          blogs.length > 0 ? (
+            <>
+              <span>Writing</span>
+              <span aria-hidden="true" className="meta-sep" />
+              <span>
+                {blogs.length} {blogs.length === 1 ? "article" : "articles"}
+              </span>
+              <span aria-hidden="true" className="meta-sep" />
+              <span>{platforms.join(" · ")}</span>
+            </>
+          ) : undefined
+        }
         lede="A collection of articles, tutorials, and my thoughts on front-end development, animations, and software engineering."
       />
 
       <div className="container mt-14 md:mt-20">
         {blogs.length > 0 ? (
-          <ul className="border-line border-t">
-            {blogs.map((blog, i) => (
-              <li
-                key={blog.id}
-                className="border-line border-b"
-                data-reveal=""
-                style={{ "--reveal-i": i % 4 } as CSSProperties}
-              >
-                <BlogCard blog={blog} index={i} as="h2" />
-              </li>
-            ))}
-          </ul>
+          <BlogIndex blogs={blogs} />
         ) : (
           <div className="contact-panel flex flex-col items-start gap-5 rounded-[28px] p-8 md:p-12">
             <span className="bg-surface text-primary grid h-12 w-12 place-items-center rounded-2xl">
