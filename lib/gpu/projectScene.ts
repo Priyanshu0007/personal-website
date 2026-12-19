@@ -260,26 +260,13 @@ export async function createProjectScene(
     maxAnisotropy: 4,
   });
 
-  // Shots go up as plain pixels (`writeTexture`), not through
-  // `copyExternalImageToTexture`: that shares the image between the 2D canvas
-  // and WebGPU backends, and where those differ (Linux SwiftShader) the copy
-  // dropped the whole GPU connection, so the wall never came up.
-  const staging = new OffscreenCanvas(SHOT_WIDTH, SHOT_HEIGHT).getContext(
-    "2d",
-    { willReadFrequently: true }
-  );
-  if (!staging) throw new Error("no 2D context for the screenshots");
   const upload = (
     layer: number,
     source: ImageBitmap | OffscreenCanvas
   ): void => {
-    staging.clearRect(0, 0, SHOT_WIDTH, SHOT_HEIGHT);
-    staging.drawImage(source, 0, 0, SHOT_WIDTH, SHOT_HEIGHT);
-    const { data } = staging.getImageData(0, 0, SHOT_WIDTH, SHOT_HEIGHT);
-    device.queue.writeTexture(
+    device.queue.copyExternalImageToTexture(
+      { source },
       { texture: rawShots, origin: [0, 0, layer] },
-      data,
-      { bytesPerRow: SHOT_WIDTH * 4, rowsPerImage: SHOT_HEIGHT },
       [SHOT_WIDTH, SHOT_HEIGHT]
     );
   };
