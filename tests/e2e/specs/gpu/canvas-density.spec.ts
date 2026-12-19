@@ -50,13 +50,28 @@ const SCENES = [
   { name: "uses pegboard", path: "/uses", canvas: ".uses-canvas" },
 ];
 
-async function liveCanvas(page: Page, selector: string) {
+async function liveCanvas(page: Page, selector: string, logs: string[]) {
   const canvas = page.locator(selector).first();
   await canvas.scrollIntoViewIfNeeded();
   // `data-live` goes on once the scene has drawn its first frame.
-  await expect(page.locator(`[data-live] ${selector}`).first()).toBeVisible({
-    timeout: 20_000,
-  });
+  try {
+    await expect(page.locator(`[data-live] ${selector}`).first()).toBeVisible({
+      timeout: 20_000,
+    });
+  } catch (error) {
+    // The scenes swallow their own failures (the still stays), so say why.
+    const adapter = await page.evaluate(async () => {
+      const info = (await navigator.gpu?.requestAdapter())?.info;
+      return info
+        ? `${info.vendor} ${info.architecture} ${info.description}`
+        : "none";
+    });
+    throw new Error(
+      `${selector} never went live (adapter: ${adapter}). Console:\n` +
+        (logs.join("\n") || "(nothing)"),
+      { cause: error }
+    );
+  }
   return canvas.evaluate((el: HTMLCanvasElement) => ({
     dpr: window.devicePixelRatio,
     width: el.clientWidth,
@@ -73,6 +88,15 @@ for (const screen of SCREENS) {
       test(`renders the ${scene.name} at the screen's density`, async ({
         page,
       }) => {
+        const logs: string[] = [];
+        page.on("console", (message) => {
+          const text = message.text();
+          // TypeGPU's shader-resolution notes are noise here.
+          if (text.includes("[external-omitted]")) return;
+          if (message.type() === "warning" || message.type() === "error") {
+            logs.push(`${message.type()}: ${text}`);
+          }
+        });
         await page.goto(scene.path);
         const hasAdapter = await page.evaluate(async () =>
           Boolean(await navigator.gpu?.requestAdapter())
@@ -81,7 +105,8 @@ for (const screen of SCREENS) {
 
         const { dpr, width, height, ratio } = await liveCanvas(
           page,
-          scene.canvas
+          scene.canvas,
+          logs
         );
         const promised = canvasRatio({ dpr, width, height, lite: true });
 
