@@ -4,15 +4,7 @@ import type { CSSProperties } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { trackUserAction, AnalyticsEvents } from "@/lib/analytics";
 import type { Blog } from "@/types";
-
-function formatDate(date: string): string {
-  const parsed = new Date(date);
-  if (Number.isNaN(parsed.getTime())) return date;
-  return parsed.toLocaleDateString("en-US", {
-    month: "short",
-    year: "numeric",
-  });
-}
+import { formatMonthYear } from "@/utils/formatters";
 
 /**
  * One article row. On hover the row lights up in place (no slide), the title
@@ -53,7 +45,7 @@ export default function WritingRow({
             <span className="row-title-text">{blog.title}</span>
           </span>
           <span className="row-meta row-title text-text-muted mt-1.5 block text-sm">
-            {blog.platform} · {formatDate(blog.date)}
+            {blog.platform} · {formatMonthYear(blog.date)}
           </span>
         </span>
         <span className="row-arrow" aria-hidden="true">
