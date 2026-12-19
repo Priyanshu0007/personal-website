@@ -1,5 +1,25 @@
-import { describe, it, expect } from "vitest";
-import { cleanUrl, cleanUrls, formatDate } from "@/utils/formatters";
+import { describe, it, expect, vi } from "vitest";
+import {
+  calendarTime,
+  cleanUrl,
+  cleanUrls,
+  formatDate,
+  formatMonthYear,
+  parseCalendarDate,
+} from "@/utils/formatters";
+
+/**
+ * Safari's Date parser: ISO strings only. `new Date("May 2026")` is
+ * Invalid Date there, though Node and Chrome accept it.
+ */
+class SafariDate extends Date {
+  constructor(value?: string | number | Date) {
+    if (value === undefined) super();
+    else if (typeof value === "string" && !/^\d{4}-\d{2}-\d{2}/.test(value))
+      super(Number.NaN);
+    else super(value);
+  }
+}
 
 describe("utils/formatters", () => {
   describe("cleanUrl", () => {
@@ -131,6 +151,65 @@ describe("utils/formatters", () => {
       expect(formatDate(new Date(2025, 0, 15), { weekday: "long" })).toBe(
         "Wednesday"
       );
+    });
+  });
+
+  describe("parseCalendarDate", () => {
+    it.each([
+      ["2026-07-13", Date.UTC(2026, 6, 13)],
+      ["May 2026", Date.UTC(2026, 4, 1)],
+      ["June 2026", Date.UTC(2026, 5, 1)],
+      ["Sept 2023", Date.UTC(2023, 8, 1)],
+      ["oct. 2023", Date.UTC(2023, 9, 1)],
+      ["Mar 3, 2025", Date.UTC(2025, 2, 3)],
+      [" December 25 2024 ", Date.UTC(2024, 11, 25)],
+    ])("reads %j as a UTC calendar date", (input, expected) => {
+      expect(parseCalendarDate(input)?.getTime()).toBe(expected);
+    });
+
+    it("reads the stored formats in Safari too", () => {
+      vi.stubGlobal("Date", SafariDate);
+      expect(new Date("May 2026").getTime()).toBeNaN();
+      expect(parseCalendarDate("May 2026")?.getTime()).toBe(
+        Date.UTC(2026, 4, 1)
+      );
+      expect(formatMonthYear("Oct 2023")).toBe("Oct 2023");
+      expect(formatMonthYear("June 2026", "long")).toBe("June 2026");
+    });
+
+    it("falls back to the engine for full timestamps", () => {
+      expect(parseCalendarDate("2026-07-25T12:00:00Z")?.toISOString()).toBe(
+        "2026-07-25T12:00:00.000Z"
+      );
+    });
+
+    it.each([null, undefined, "", "  ", "soon", "Ma 2026", "Smarch 2026"])(
+      "returns null for %j",
+      (input) => {
+        expect(parseCalendarDate(input)).toBeNull();
+      }
+    );
+  });
+
+  describe("formatMonthYear", () => {
+    it("formats month and year the same on every timezone", () => {
+      expect(formatMonthYear("2026-07-01")).toBe("Jul 2026");
+      expect(formatMonthYear("May 2026")).toBe("May 2026");
+      expect(formatMonthYear("2025-03-03", "long")).toBe("March 2025");
+    });
+
+    it("shows the raw text when it isn't a date, never 'Invalid Date'", () => {
+      expect(formatMonthYear("Coming soon")).toBe("Coming soon");
+      expect(formatMonthYear(undefined)).toBe("");
+    });
+  });
+
+  describe("calendarTime", () => {
+    it("sorts mixed formats chronologically, undated last", () => {
+      const dates = ["Oct 2023", "", "2026-07-13", "May 2026", "Sep 2023"];
+      expect(
+        [...dates].sort((a, b) => calendarTime(b) - calendarTime(a))
+      ).toEqual(["2026-07-13", "May 2026", "Oct 2023", "Sep 2023", ""]);
     });
   });
 });

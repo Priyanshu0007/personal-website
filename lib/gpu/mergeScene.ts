@@ -25,6 +25,7 @@
 import { tgpu, d } from "typegpu";
 
 import type { Rgb, ScenePalette } from "@/lib/gpu/palette";
+import { canvasRatio } from "@/lib/gpu/resolution";
 import {
   MAX_BRANCHES,
   MAX_LANES,
@@ -344,19 +345,19 @@ export async function createMergeScene(
   let dpr = 1;
   const tiers = [
     { quality: 1, fps: 60 },
-    { quality: 0.75, fps: 60 },
-    { quality: 0.6, fps: 30 },
-    { quality: 0.5, fps: 24 },
+    { quality: 1, fps: 30 },
+    { quality: 0.8, fps: 30 },
+    { quality: 0.65, fps: 24 },
   ] as const;
-  const floor = options.lite ? 2 : 0;
+  // Lite devices start at a lower frame rate, never a lower resolution.
+  const floor = options.lite ? 1 : 0;
   let tier = floor;
   let quality: number = tiers[tier]!.quality;
   let interval = 1000 / tiers[tier]!.fps;
   let ratio = 1;
 
   const fit = () => {
-    const cap = options.lite ? 1 : 1.5;
-    ratio = Math.max(0.5, Math.min(dpr, cap) * quality);
+    ratio = canvasRatio({ dpr, width, height, lite: options.lite, quality });
     const w = Math.max(1, Math.round(width * ratio));
     const h = Math.max(1, Math.round(height * ratio));
     if (canvas.width !== w) canvas.width = w;

@@ -29,6 +29,7 @@
 import { tgpu, d } from "typegpu";
 
 import type { Rgb, ScenePalette } from "@/lib/gpu/palette";
+import { canvasRatio, largest } from "@/lib/gpu/resolution";
 
 export type HobbyPalette = ScenePalette;
 
@@ -521,18 +522,24 @@ export async function createHobbyScene(
   // cheaper, and climbs back when frames are on time again.
   const tiers = [
     { quality: 1, fps: 60 },
-    { quality: 0.75, fps: 60 },
-    { quality: 0.6, fps: 30 },
-    { quality: 0.5, fps: 24 },
+    { quality: 1, fps: 30 },
+    { quality: 0.8, fps: 30 },
+    { quality: 0.65, fps: 24 },
   ] as const;
-  let tier = options.lite ? 2 : 0;
+  // Lite devices start at a lower frame rate, never a lower resolution.
+  const floor = options.lite ? 1 : 0;
+  let tier = floor;
   let quality: number = tiers[tier]!.quality;
   let interval = 1000 / tiers[tier]!.fps;
   let ratio = 1;
 
   const fit = () => {
-    const cap = options.lite ? 1 : 1.5;
-    ratio = Math.max(0.5, Math.min(dpr, cap) * quality);
+    ratio = canvasRatio({
+      dpr,
+      ...largest(views),
+      lite: options.lite,
+      quality,
+    });
     for (const view of views) {
       const w = Math.max(1, Math.round(view.width * ratio));
       const h = Math.max(1, Math.round(view.height * ratio));
@@ -622,7 +629,7 @@ export async function createHobbyScene(
   let calmWindows = 0;
 
   const setTier = (next: number) => {
-    tier = Math.min(Math.max(next, options.lite ? 2 : 0), tiers.length - 1);
+    tier = Math.min(Math.max(next, floor), tiers.length - 1);
     quality = tiers[tier]!.quality;
     interval = 1000 / tiers[tier]!.fps;
     fit();
