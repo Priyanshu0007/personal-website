@@ -14,6 +14,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, Code2, Star } from "lucide-react";
 import dynamic from "next/dynamic";
 import { IMAGE_BLUR_DATA_URL } from "@/utils/constants";
 import { CATEGORY_LABELS, PROJECT_KINDS } from "@/utils/projects";
+import { formatMonthYear } from "@/utils/formatters";
 
 // Revalidate every hour (3600 seconds) - ISR for incremental updates
 export const revalidate = 3600;
@@ -81,7 +82,6 @@ export default async function ProjectDetailPage({
 
   const { prev, next } = await getAdjacentProjects(slug);
   const isMobile = project.category === "react-native";
-  const date = new Date(project.createdAt);
 
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
@@ -159,10 +159,7 @@ export default async function ProjectDetailPage({
     { label: "Type", value: CATEGORY_LABELS[project.category] },
     {
       label: "Date",
-      value: date.toLocaleDateString("en-US", {
-        month: "short",
-        year: "numeric",
-      }),
+      value: formatMonthYear(project.createdAt),
     },
     { label: "Technologies", value: String(project.techStack.length) },
     { label: "Screenshots", value: String(project.images.length) },
@@ -186,12 +183,7 @@ export default async function ProjectDetailPage({
           <>
             <span>{PROJECT_KINDS[project.category]}</span>
             <span aria-hidden="true" className="meta-sep" />
-            <span>
-              {date.toLocaleDateString("en-US", {
-                month: "long",
-                year: "numeric",
-              })}
-            </span>
+            <span>{formatMonthYear(project.createdAt, "long")}</span>
             {project.isFavorite && (
               <span className="tag tracking-normal normal-case">
                 <Star aria-hidden="true" className="h-3 w-3 fill-current" />

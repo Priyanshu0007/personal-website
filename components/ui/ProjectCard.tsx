@@ -7,6 +7,7 @@ import { trackUserAction, AnalyticsEvents } from "@/lib/analytics";
 import type { Project } from "@/types";
 import { IMAGE_BLUR_DATA_URL } from "@/utils/constants";
 import { CATEGORY_LABELS } from "@/utils/projects";
+import { formatMonthYear } from "@/utils/formatters";
 
 interface ProjectCardProps {
   project: Project;
@@ -40,10 +41,7 @@ export default function ProjectCard({
   layer,
 }: ProjectCardProps) {
   const tone = TONES[index % TONES.length];
-  const date = new Date(project.createdAt).toLocaleDateString("en-US", {
-    month: "short",
-    year: "numeric",
-  });
+  const date = formatMonthYear(project.createdAt);
 
   return (
     <Link

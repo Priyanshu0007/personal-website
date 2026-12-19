@@ -21,6 +21,7 @@
 import { tgpu, d } from "typegpu";
 
 import type { Rgb, ScenePalette } from "@/lib/gpu/palette";
+import { canvasRatio } from "@/lib/gpu/resolution";
 import {
   BOB,
   BOB_WAVE,
@@ -608,8 +609,13 @@ export async function createProjectScene(
 
   const fitWall = () => {
     if (!wallCanvas) return;
-    const cap = options.lite ? 1 : 1.5;
-    wallRatio = Math.max(0.5, Math.min(dpr, cap) * quality);
+    wallRatio = canvasRatio({
+      dpr,
+      width: wallState.width,
+      height: wallState.height,
+      lite: options.lite,
+      quality,
+    });
     const w = Math.max(1, Math.round(wallState.width * wallRatio));
     const h = Math.max(1, Math.round(wallState.height * wallRatio));
     if (wallCanvas.width !== w || wallCanvas.height !== h || !depth) {
@@ -714,8 +720,12 @@ export async function createProjectScene(
   };
 
   const fitCard = (card: Card) => {
-    const cap = options.lite ? 1.25 : 1.5;
-    const ratio = Math.max(0.5, Math.min(dpr, cap));
+    const ratio = canvasRatio({
+      dpr,
+      width: card.width,
+      height: card.height,
+      lite: options.lite,
+    });
     const w = Math.max(1, Math.round(card.width * ratio));
     const h = Math.max(1, Math.round(card.height * ratio));
     if (card.canvas.width !== w) card.canvas.width = w;

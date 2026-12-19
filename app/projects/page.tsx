@@ -9,6 +9,7 @@ import ProjectFilters from "@/components/ui/ProjectFilters";
 import ProjectShowcase from "@/components/projects/ProjectShowcase";
 import { MAX_SHOTS } from "@/lib/gpu/projectWall";
 import type { ProjectCategory, SortOrder } from "@/types";
+import { calendarTime } from "@/utils/formatters";
 
 // Revalidate every hour (3600 seconds) - ISR for incremental updates
 export const revalidate = 3600;
@@ -60,8 +61,8 @@ export default async function ProjectsPage({
 
   // Sort
   projects = [...projects].sort((a, b) => {
-    const dateA = new Date(a.createdAt).getTime();
-    const dateB = new Date(b.createdAt).getTime();
+    const dateA = calendarTime(a.createdAt);
+    const dateB = calendarTime(b.createdAt);
     return sort === "newest" ? dateB - dateA : dateA - dateB;
   });
 
