@@ -15,7 +15,7 @@ npm test                  # unit + integration (all Vitest projects)
 npm run test:unit         # unit only
 npm run test:integration  # integration only
 npm run test:watch        # watch mode
-npm run test:coverage     # v8 coverage → ./coverage
+npm run test:coverage     # v8 coverage → ./coverage (fails under the thresholds in vitest.config.mts)
 npm run test:e2e          # Playwright (builds and starts the app itself; see tests/e2e/README.md)
 
 # Narrow it down
@@ -70,6 +70,10 @@ The file extension picks the environment. Each layer has two Vitest projects:
 
 Server code (actions, route handlers, `lib/`) is written as `.ts` and runs in Node, like production.
 Anything that renders JSX is written as `.tsx` and gets jsdom plus the DOM setup.
+
+## Coverage
+
+CI runs `npm run test:coverage`, which fails below the thresholds in `vitest.config.mts → coverage.thresholds`. Raise them when coverage goes up; don't lower them to land a change. The WebGPU scenes (`lib/gpu/*Scene.ts`) are excluded because jsdom has no GPU: test the component that boots a scene by mocking the scene module and `@/lib/gpu/support` (see `MergeGraph.test.tsx` or `ProjectShowcase.test.tsx`). Cover the boot, a failed boot (the fallback stays), a scene that arrives after unmount (it is destroyed), a hidden tab, a theme change and the pointer paths.
 
 ## Conventions
 

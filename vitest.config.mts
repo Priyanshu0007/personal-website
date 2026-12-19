@@ -72,7 +72,18 @@ export default defineConfig({
         // Thin wrappers around the framework (fonts, providers, global layout).
         "app/layout.tsx",
         "app/api/auth/[...nextauth]/route.ts",
+        // WebGPU scenes: jsdom has no GPU. Their components are tested
+        // against mocked scenes; the scenes themselves run in tests/e2e/specs/gpu.
+        "lib/gpu/*Scene.ts",
       ],
+      // CI fails when coverage drops below these. Raise them as coverage
+      // grows; don't lower them to make a change pass.
+      thresholds: {
+        statements: 95,
+        branches: 85,
+        functions: 95,
+        lines: 96,
+      },
     },
     projects: [
       {
