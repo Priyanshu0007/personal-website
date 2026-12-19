@@ -22,6 +22,7 @@
 import { tgpu, d } from "typegpu";
 
 import type { ScenePalette } from "@/lib/gpu/palette";
+import { canvasRatio } from "@/lib/gpu/resolution";
 import {
   MAX_TILES,
   boardLayout,
@@ -236,8 +237,12 @@ export async function createUsesScene(
   let dirty = true;
 
   const fit = () => {
-    const cap = options.lite ? 1.5 : 2;
-    const ratio = Math.max(1, Math.min(dpr, cap));
+    const ratio = canvasRatio({
+      dpr,
+      width: cssWidth,
+      height: cssHeight,
+      lite: options.lite,
+    });
     const w = Math.max(1, Math.round(cssWidth * ratio));
     const h = Math.max(1, Math.round(cssHeight * ratio));
     if (canvas.width !== w) canvas.width = w;

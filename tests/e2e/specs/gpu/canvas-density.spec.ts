@@ -1,0 +1,96 @@
+/**
+ * The live WebGPU scenes stay sharp on every kind of screen.
+ *
+ * Phones used to render these canvases at 1× (the project wall) or even
+ * 0.6× (the open-source graph) of their CSS size, so a 3× iPhone stretched
+ * each canvas pixel over up to 25 screen pixels and the scenes looked
+ * pixelated. The `gpu` project runs Chromium with SwiftShader, a software
+ * WebGPU adapter, so the live path (not the SVG fallback) renders here, and
+ * each scene's canvas is checked right after it goes live:
+ *
+ *   - at least ~the ratio `canvasRatio` promises a lite device, allowing
+ *     one step of the frame-time governor, and never below 1×
+ *   - never above the screen's own density, nor past `MAX_PIXEL_RATIO`
+ */
+import { test, expect } from "@/tests/e2e/fixtures/test";
+import { devices, type Page } from "@playwright/test";
+import { MAX_PIXEL_RATIO, canvasRatio } from "@/lib/gpu/resolution";
+
+/** `test.use` can't switch browsers inside a file: Chromium for all. */
+function chromiumDevice(name: string) {
+  const { defaultBrowserType: _browser, ...device } = devices[name]!;
+  return device;
+}
+
+const SCREENS = [
+  { name: "iPhone 15 Pro (3×)", use: chromiumDevice("iPhone 15 Pro") },
+  { name: "Pixel 7 (2.625×)", use: chromiumDevice("Pixel 7") },
+  { name: "iPad Mini (2×)", use: chromiumDevice("iPad Mini") },
+  {
+    name: "Retina desktop (2×)",
+    use: {
+      ...chromiumDevice("Desktop Chrome HiDPI"),
+      viewport: { width: 1440, height: 900 },
+    },
+  },
+  {
+    name: "Standard desktop (1×)",
+    use: {
+      ...chromiumDevice("Desktop Chrome"),
+      viewport: { width: 1440, height: 900 },
+    },
+  },
+];
+
+const SCENES = [
+  { name: "project wall", path: "/projects", canvas: ".wall-canvas" },
+  { name: "open-source graph", path: "/", canvas: ".merge-canvas" },
+  { name: "hobby windows", path: "/", canvas: ".hobby-canvas" },
+  { name: "blog covers", path: "/blogs", canvas: ".cover-canvas" },
+  { name: "uses pegboard", path: "/uses", canvas: ".uses-canvas" },
+];
+
+async function liveCanvas(page: Page, selector: string) {
+  const canvas = page.locator(selector).first();
+  await canvas.scrollIntoViewIfNeeded();
+  // `data-live` goes on once the scene has drawn its first frame.
+  await expect(page.locator(`[data-live] ${selector}`).first()).toBeVisible({
+    timeout: 20_000,
+  });
+  return canvas.evaluate((el: HTMLCanvasElement) => ({
+    dpr: window.devicePixelRatio,
+    width: el.clientWidth,
+    height: el.clientHeight,
+    ratio: el.width / Math.max(1, el.clientWidth),
+  }));
+}
+
+for (const screen of SCREENS) {
+  test.describe(screen.name, () => {
+    test.use(screen.use);
+
+    for (const scene of SCENES) {
+      test(`renders the ${scene.name} at the screen's density`, async ({
+        page,
+      }) => {
+        await page.goto(scene.path);
+        const hasAdapter = await page.evaluate(async () =>
+          Boolean(await navigator.gpu?.requestAdapter())
+        );
+        test.skip(!hasAdapter, "this Chromium has no WebGPU adapter");
+
+        const { dpr, width, height, ratio } = await liveCanvas(
+          page,
+          scene.canvas
+        );
+        const promised = canvasRatio({ dpr, width, height, lite: true });
+
+        expect(ratio).toBeGreaterThanOrEqual(Math.min(1, promised) - 0.01);
+        expect(ratio).toBeGreaterThanOrEqual(promised * 0.75 - 0.01);
+        expect(ratio).toBeLessThanOrEqual(
+          Math.min(dpr, MAX_PIXEL_RATIO) + 0.01
+        );
+      });
+    }
+  });
+}

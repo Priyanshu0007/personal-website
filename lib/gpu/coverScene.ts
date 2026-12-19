@@ -18,6 +18,7 @@
 import { tgpu, d } from "typegpu";
 
 import type { Rgb } from "@/lib/gpu/palette";
+import { canvasRatio, largest } from "@/lib/gpu/resolution";
 
 export interface CoverSpec {
   /** Pattern and texture seed, 0..1. */
@@ -249,8 +250,12 @@ export async function createCoverScene(
   let pointer: { index: number; x: number; y: number } | null = null;
 
   const fit = () => {
-    const cap = options.lite ? 1 : 1.5;
-    ratio = Math.max(0.5, Math.min(dpr, cap) * quality);
+    ratio = canvasRatio({
+      dpr,
+      ...largest(views),
+      lite: options.lite,
+      quality,
+    });
     for (const view of views) {
       const w = Math.max(1, Math.round(view.width * ratio));
       const h = Math.max(1, Math.round(view.height * ratio));

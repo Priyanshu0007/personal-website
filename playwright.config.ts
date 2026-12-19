@@ -11,6 +11,8 @@ const CI = !!process.env.CI;
  *   setup    logs an admin in once and saves the session
  *   desktop  public site, SEO, API and analytics on desktop Chrome
  *   mobile   phone layout (Pixel 7)
+ *   gpu      the live WebGPU scenes on phones, tablets and desktops, drawn
+ *            by SwiftShader (a software adapter) so they run headless
  *   admin    dashboard CRUD with the saved session; runs after the public
  *            projects because it adds and removes content they read
  */
@@ -47,7 +49,7 @@ export default defineConfig({
     },
     {
       name: "desktop",
-      testIgnore: ["**/admin/**", "**/mobile/**"],
+      testIgnore: ["**/admin/**", "**/mobile/**", "**/gpu/**"],
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 1440, height: 900 },
@@ -57,6 +59,22 @@ export default defineConfig({
       name: "mobile",
       testMatch: "**/mobile/**/*.spec.ts",
       use: { ...devices["Pixel 7"] },
+    },
+    {
+      name: "gpu",
+      testMatch: "**/gpu/**/*.spec.ts",
+      // One page at a time: SwiftShader fails to open contexts for pages
+      // rendering side by side, and can still refuse one when the machine
+      // is busy. A density regression fails every attempt, so retries don't
+      // hide it.
+      fullyParallel: false,
+      retries: 2,
+      use: {
+        ...devices["Desktop Chrome"],
+        launchOptions: {
+          args: ["--enable-unsafe-webgpu", "--use-webgpu-adapter=swiftshader"],
+        },
+      },
     },
     {
       name: "admin",
