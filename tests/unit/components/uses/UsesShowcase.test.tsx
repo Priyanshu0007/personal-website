@@ -247,4 +247,133 @@ describe("<UsesShowcase />", () => {
     unmount();
     expect(scene.destroy).toHaveBeenCalled();
   });
+
+  describe("with the live board", () => {
+    const canvas = () => stage().querySelector("canvas")!;
+
+    const bootLive = async () => {
+      vi.stubGlobal("IntersectionObserver", Driven);
+      const result = render(<UsesShowcase sections={sections} />);
+      fire(NEAR_STAGE, stage(), true);
+      await vi.waitFor(() => expect(stage()).toHaveAttribute("data-live"));
+      // The canvas fills a 300×300 stage at (10, 20).
+      canvas().getBoundingClientRect = () =>
+        ({ left: 10, top: 20, width: 300, height: 300 }) as DOMRect;
+      return result;
+    };
+
+    const pointer = (
+      type: string,
+      init: PointerEventInit = {},
+      target: Element = stage()
+    ) =>
+      act(() => {
+        target.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            pointerType: "mouse",
+            ...init,
+          })
+        );
+      });
+
+    it("lifts the pegs under the mouse, in the canvas' own pixels", async () => {
+      await bootLive();
+      pointer("pointermove", { clientX: 110, clientY: 70 });
+      expect(scene.setPointer).toHaveBeenLastCalledWith({ x: 100, y: 50 });
+
+      pointer("pointerleave");
+      expect(scene.setPointer).toHaveBeenLastCalledWith(null);
+    });
+
+    it("keeps the board still under the title and the tag", async () => {
+      await bootLive();
+      const foot = stage().querySelector(".uses-hud-foot")!;
+      foot.getBoundingClientRect = () =>
+        ({ left: 0, top: 250, right: 300, bottom: 320 }) as DOMRect;
+      pointer("pointermove", { clientX: 50, clientY: 300 });
+      expect(scene.setPointer).toHaveBeenLastCalledWith(null);
+      pointer("pointermove", { clientX: 50, clientY: 100 });
+      expect(scene.setPointer).toHaveBeenLastCalledWith({ x: 40, y: 80 });
+    });
+
+    it("ignores a finger sliding over the board", async () => {
+      await bootLive();
+      pointer("pointermove", {
+        clientX: 110,
+        clientY: 70,
+        pointerType: "touch",
+      });
+      expect(scene.setPointer).not.toHaveBeenCalled();
+    });
+
+    it("ripples from the click point, but not from the dial", async () => {
+      await bootLive();
+      act(() => {
+        canvas().dispatchEvent(
+          new MouseEvent("click", { bubbles: true, clientX: 160, clientY: 170 })
+        );
+      });
+      expect(scene.tap).toHaveBeenLastCalledWith(150, 150);
+
+      scene.tap.mockClear();
+      const [dial] = within(stage()).getAllByRole("button");
+      act(() => dial!.click());
+      expect(scene.tap).not.toHaveBeenCalled();
+    });
+
+    it("stops when the stage scrolls away or the tab hides", async () => {
+      await bootLive();
+      scene.stop.mockClear();
+      fire(NEAR_STAGE, stage(), false);
+      expect(scene.stop).toHaveBeenCalledOnce();
+
+      fire(NEAR_STAGE, stage(), true);
+      const state = vi
+        .spyOn(document, "visibilityState", "get")
+        .mockReturnValue("hidden");
+      scene.stop.mockClear();
+      act(() => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      expect(scene.stop).toHaveBeenCalledOnce();
+      state.mockRestore();
+    });
+
+    it("follows a theme change", async () => {
+      await bootLive();
+      document.documentElement.classList.add("dark");
+      await vi.waitFor(() => expect(scene.setPalette).toHaveBeenCalled());
+    });
+
+    it("keeps the CSS pictures when the scene fails to build", async () => {
+      vi.stubGlobal("IntersectionObserver", Driven);
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      createUsesScene.mockRejectedValueOnce(new Error("device lost"));
+      render(<UsesShowcase sections={sections} />);
+      fire(NEAR_STAGE, stage(), true);
+      await vi.waitFor(() =>
+        expect(warn).toHaveBeenCalledWith(
+          "[uses] WebGPU stage unavailable:",
+          expect.any(Error)
+        )
+      );
+      expect(stage()).not.toHaveAttribute("data-live");
+    });
+
+    it("throws away a scene that arrives after the page is gone", async () => {
+      vi.stubGlobal("IntersectionObserver", Driven);
+      let finish!: (value: typeof scene) => void;
+      createUsesScene.mockImplementationOnce(
+        () => new Promise((resolve) => (finish = resolve))
+      );
+      const { unmount } = render(<UsesShowcase sections={sections} />);
+      fire(NEAR_STAGE, stage(), true);
+      await vi.waitFor(() => expect(createUsesScene).toHaveBeenCalled());
+      unmount();
+      await act(async () => finish(scene));
+      expect(scene.destroy).toHaveBeenCalledOnce();
+      expect(scene.morph).not.toHaveBeenCalled();
+    });
+  });
 });

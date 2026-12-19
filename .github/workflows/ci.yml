@@ -1,0 +1,120 @@
+name: CI
+
+on:
+  push:
+    branches: [main, development]
+  pull_request:
+    branches: [main, development]
+  # New advisories land without any push: audit the lockfile every Monday.
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a branch or PR cancels its older, still-running checks.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  typecheck:
+    name: Types
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      # `next typegen` writes the route, page and layout types tsc checks
+      # against (they are git-ignored), then tsc checks app + tests.
+      - name: Type-check
+        run: npm run typecheck
+
+  lint:
+    name: Lint & format
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: ESLint (warnings fail)
+        run: npm run lint
+      - name: Prettier
+        run: npm run format:check
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      # Anything shipped to visitors must be clean, at any severity.
+      - name: Audit production dependencies
+        run: npm run audit:prod
+      # Dev tooling never ships, so only high and critical advisories fail.
+      - name: Audit all dependencies (high and above)
+        run: npm run audit:all
+      # Every installed tarball must carry a valid registry signature.
+      - name: Verify registry signatures
+        run: npm audit signatures
+
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      # Blocks a PR whose lockfile change adds a package with a known
+      # moderate-or-worse advisory (the audit job only sees the result).
+      - uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: moderate
+
+  test:
+    name: Unit & integration tests
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      # Runs every Vitest project and fails under the coverage thresholds
+      # in vitest.config.mts.
+      - name: Vitest with coverage
+        run: npm run test:coverage
+      - name: Upload coverage report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage/
+          retention-days: 14
+
+  e2e:
+    name: E2E tests
+    if: github.event_name != 'schedule'
+    timeout-minutes: 25
+    # Pinned: Playwright 1.62's --with-deps install fails on Ubuntu 26.04
+    # (ubuntu-latest), which dropped some of the font packages it installs.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+      - name: Run Playwright E2E tests
+        run: npm run test:e2e
+      - name: Upload Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/e2e/
+          retention-days: 14
