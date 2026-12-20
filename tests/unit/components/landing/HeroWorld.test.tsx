@@ -31,7 +31,17 @@ const scene = vi.hoisted(() => ({
 }));
 const createWorldScene = vi.hoisted(() => vi.fn(async () => scene));
 
+const lenis = vi.hoisted(() => ({
+  current: null as null | { scrollTo: ReturnType<typeof vi.fn> },
+}));
+
 vi.mock("@/lib/gpu/worldScene", () => ({ createWorldScene }));
+vi.mock("@/components/layout/SmoothScroll", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/components/layout/SmoothScroll")
+  >()),
+  getLenis: () => lenis.current,
+}));
 
 const data = landing as LandingData;
 
@@ -53,6 +63,7 @@ const renderHero = () =>
 
 beforeEach(() => {
   resetIntroSignals();
+  lenis.current = null;
 });
 
 afterEach(() => {
@@ -279,6 +290,193 @@ describe("<HeroWorld />", () => {
     expect(container.querySelector(".world-view")).not.toHaveAttribute(
       "data-live"
     );
+  });
+});
+
+describe("<HeroWorld /> live scene", () => {
+  const bootLive = async () => {
+    stubGpu();
+    const result = renderHero();
+    await act(async () => {
+      await whenHeroReady();
+    });
+    const stage = result.container.querySelector<HTMLElement>(".world-stage")!;
+    // A 400×200 stage at (100, 50).
+    stage.getBoundingClientRect = () =>
+      ({
+        left: 100,
+        top: 50,
+        right: 500,
+        bottom: 250,
+        width: 400,
+        height: 200,
+      }) as DOMRect;
+    return { ...result, stage };
+  };
+
+  const move = (clientX: number, clientY: number, pointerType = "mouse") =>
+    act(() => {
+      window.dispatchEvent(
+        new PointerEvent("pointermove", { clientX, clientY, pointerType })
+      );
+    });
+
+  it("follows a mouse over the stage in clip space", async () => {
+    await bootLive();
+    move(300, 150);
+    expect(scene.setPointer).toHaveBeenLastCalledWith({ x: 0, y: 0 });
+    move(100, 50);
+    expect(scene.setPointer).toHaveBeenLastCalledWith({ x: -1, y: 1 });
+
+    // Off the stage, and when the pointer leaves the page: no pointer.
+    move(900, 150);
+    expect(scene.setPointer).toHaveBeenLastCalledWith(null);
+    move(300, 150);
+    act(() => {
+      document.dispatchEvent(new PointerEvent("pointerleave"));
+    });
+    expect(scene.setPointer).toHaveBeenLastCalledWith(null);
+  });
+
+  it("ignores a finger dragging over the stage", async () => {
+    await bootLive();
+    move(300, 150, "touch");
+    expect(scene.setPointer).not.toHaveBeenCalled();
+  });
+
+  it("never pokes the scene through a link or button on it", async () => {
+    const { stage } = await bootLive();
+    const button = document.createElement("button");
+    stage.append(button);
+    act(() => {
+      button.dispatchEvent(
+        new PointerEvent("pointerdown", { bubbles: true, pointerType: "mouse" })
+      );
+    });
+    expect(scene.poke).not.toHaveBeenCalled();
+  });
+
+  it("renders lighter on touch screens", async () => {
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query: string) =>
+        ({
+          matches: query === "(pointer: coarse)",
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList
+    );
+    await bootLive();
+    expect(createWorldScene).toHaveBeenCalledWith(
+      expect.any(HTMLCanvasElement),
+      expect.objectContaining({ lite: true })
+    );
+  });
+
+  it("stops in a hidden tab and repaints on a theme change", async () => {
+    await bootLive();
+    const state = vi
+      .spyOn(document, "visibilityState", "get")
+      .mockReturnValue("hidden");
+    scene.stop.mockClear();
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(scene.stop).toHaveBeenCalledOnce();
+    state.mockRestore();
+
+    document.documentElement.classList.add("dark");
+    await vi.waitFor(() => expect(scene.setPalette).toHaveBeenCalled());
+  });
+
+  it("pauses the scene and the still's animation off screen", async () => {
+    let report: IntersectionObserverCallback = () => {};
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: IntersectionObserverCallback) {
+          report = callback;
+        }
+        observe() {}
+        disconnect() {}
+      }
+    );
+    const { stage } = await bootLive();
+    scene.stop.mockClear();
+    act(() =>
+      report(
+        [{ isIntersecting: false } as IntersectionObserverEntry],
+        {} as IntersectionObserver
+      )
+    );
+    expect(stage).toHaveAttribute("data-idle");
+    expect(scene.stop).toHaveBeenCalledOnce();
+
+    act(() =>
+      report(
+        [{ isIntersecting: true } as IntersectionObserverEntry],
+        {} as IntersectionObserver
+      )
+    );
+    expect(stage).not.toHaveAttribute("data-idle");
+  });
+
+  it("throws away a scene that arrives after the hero is gone", async () => {
+    stubGpu();
+    let finish!: (value: typeof scene) => void;
+    createWorldScene.mockImplementationOnce(
+      () => new Promise((resolve) => (finish = resolve))
+    );
+    const { unmount } = renderHero();
+    await vi.waitFor(() => expect(createWorldScene).toHaveBeenCalled());
+    unmount();
+    await act(async () => finish(scene));
+    expect(scene.destroy).toHaveBeenCalledOnce();
+    expect(scene.start).not.toHaveBeenCalled();
+  });
+
+  it("scrolls with Lenis when smooth scrolling is on", async () => {
+    lenis.current = { scrollTo: vi.fn() };
+    const scrollTo = vi.spyOn(window, "scrollTo");
+    const { user } = renderWithUser(
+      <HeroWorld
+        hero={data.hero}
+        stages={data.loop.stages}
+        stepsLabel={data.loop.eyebrow}
+      />
+    );
+    await user.click(
+      screen.getByRole("button", { name: data.hero.scrollHint })
+    );
+    expect(lenis.current.scrollTo).toHaveBeenCalledWith(expect.any(Number));
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("sends later steps further down the pinned stretch", async () => {
+    const scrollTo = vi.spyOn(window, "scrollTo");
+    const { user, container } = renderWithUser(
+      <HeroWorld
+        hero={data.hero}
+        stages={data.loop.stages}
+        stepsLabel={data.loop.eyebrow}
+      />
+    );
+    const section = container.querySelector("section")!;
+    Object.defineProperty(section, "offsetHeight", { value: 5000 });
+    vi.stubGlobal("innerHeight", 1000);
+    // The steps stay hidden until the camera arrives, so query them directly.
+    const steps = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(".world-step")
+    );
+    expect(steps).toHaveLength(data.loop.stages.length);
+    const tops: number[] = [];
+    for (const step of steps) {
+      await user.click(step);
+      tops.push((scrollTo.mock.calls.at(-1)![0] as ScrollToOptions).top ?? NaN);
+    }
+    expect(tops).toEqual([...tops].sort((a, b) => a - b));
+    expect(new Set(tops).size).toBe(steps.length);
+    expect(tops.at(-1)).toBeLessThanOrEqual(4000);
   });
 });
 

@@ -302,24 +302,36 @@ Full guide: `tests/README.md`. Key rules:
 
 ## Commands Reference
 
-| Command                    | Purpose                                    |
-| -------------------------- | ------------------------------------------ |
-| `npm run dev`              | Start development server                   |
-| `npm run build`            | Production build                           |
-| `npm run start`            | Start production server                    |
-| `npm run lint`             | Run ESLint                                 |
-| `npm run format`           | Run Prettier on all files                  |
-| `npm run db:push`          | Push Drizzle schema to Neon DB             |
-| `npm run db:studio`        | Open Drizzle Studio (DB GUI)               |
-| `npm run analyze`          | Build with bundle analyzer                 |
-| `npm test`                 | Run all Vitest tests (unit + integration)  |
-| `npm run test:unit`        | Run unit tests only                        |
-| `npm run test:integration` | Run integration tests only                 |
-| `npm run test:watch`       | Vitest watch mode                          |
-| `npm run test:coverage`    | Run Vitest with v8 coverage (`./coverage`) |
-| `npm run test:e2e`         | Build + run Playwright E2E tests           |
-| `npm run test:e2e:ui`      | Playwright UI mode                         |
-| `npm run test:e2e:report`  | Open the last Playwright HTML report       |
+| Command                    | Purpose                                                                          |
+| -------------------------- | -------------------------------------------------------------------------------- |
+| `npm run dev`              | Start development server                                                         |
+| `npm run build`            | Production build                                                                 |
+| `npm run start`            | Start production server                                                          |
+| `npm run check`            | Everything CI checks except E2E and audit: types, lint, format, tests + coverage |
+| `npm run typecheck`        | `next typegen` + `tsc --noEmit` (app and tests)                                  |
+| `npm run lint`             | Run ESLint; any warning fails                                                    |
+| `npm run format`           | Run Prettier on all files                                                        |
+| `npm run format:check`     | Check formatting without writing (CI)                                            |
+| `npm run audit:prod`       | `npm audit` of production deps; any advisory fails                               |
+| `npm run audit:all`        | `npm audit` of all deps; high or critical fails                                  |
+| `npm run db:push`          | Push Drizzle schema to Neon DB                                                   |
+| `npm run db:studio`        | Open Drizzle Studio (DB GUI)                                                     |
+| `npm run analyze`          | Build with bundle analyzer                                                       |
+| `npm test`                 | Run all Vitest tests (unit + integration)                                        |
+| `npm run test:unit`        | Run unit tests only                                                              |
+| `npm run test:integration` | Run integration tests only                                                       |
+| `npm run test:watch`       | Vitest watch mode                                                                |
+| `npm run test:coverage`    | Vitest with v8 coverage (`./coverage`); fails under the thresholds               |
+| `npm run test:e2e`         | Build + run Playwright E2E tests                                                 |
+| `npm run test:e2e:ui`      | Playwright UI mode                                                               |
+| `npm run test:e2e:report`  | Open the last Playwright HTML report                                             |
+
+### CI
+
+`.github/workflows/ci.yml` runs on pushes and PRs to `main` and `development`, as parallel jobs: **Types** (`npm run typecheck`), **Lint & format** (`npm run lint`, `npm run format:check`), **Dependency audit** (`audit:prod`, `audit:all`, `npm audit signatures`; also every Monday on a schedule), **Dependency review** (PRs only: fails on a newly added package with a moderate+ advisory), **Unit & integration tests** (`npm run test:coverage`, with thresholds) and **E2E tests**. Shared setup lives in `.github/actions/setup`. Run `npm run check` before pushing.
+
+- A dev-only advisory that can't be fixed without a breaking upgrade (today: esbuild under `drizzle-kit`, moderate) is tolerated by `audit:all`. Anything reaching production is not.
+- Coverage thresholds live in `vitest.config.mts`. Raise them as coverage grows; never lower them to get a change through. The WebGPU scene files (`lib/gpu/*Scene.ts`) are excluded: their components are tested against mocked scenes, and the scenes run in `tests/e2e/specs/gpu`.
 
 ---
 
@@ -354,8 +366,8 @@ All env vars are accessed via `utils/envConfig.ts`. See `.env.example` for the f
 - Export `metadata` from every page for SEO.
 - Use `cleanUrl()`/`cleanUrls()` when processing user-submitted URLs.
 - Test with `npm run build` — it must pass without errors.
-- Run `npm test` (and `npx tsc --noEmit`) — all tests must pass; add or update tests alongside every change.
-- Run `npm run lint` and `npm run format` before finalizing changes.
+- Run `npm run check` (types, lint, format, tests with coverage) — it must pass; add or update tests alongside every change.
+- Run `npm run format` before finalizing changes.
 
 ### ❌ Don't
 

@@ -29,6 +29,25 @@ describe("<ScrollRevealText />", () => {
     expect(words).toHaveLength(3);
     expect(container.firstElementChild).toHaveClass("lead");
   });
+
+  it("is plain text under reduced motion", () => {
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query: string) =>
+        ({
+          matches: query.includes("reduce"),
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList
+    );
+    const { container } = render(
+      <ScrollRevealText text="ship it fast" className="lead" />
+    );
+    const paragraph = screen.getByText("ship it fast");
+    expect(paragraph).not.toHaveClass("sr-only");
+    expect(paragraph).toHaveClass("lead");
+    expect(container.querySelector("[aria-hidden='true']")).toBeNull();
+  });
 });
 
 describe("<QuestionsPanel />", () => {

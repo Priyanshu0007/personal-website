@@ -64,4 +64,92 @@ describe("<StackList />", () => {
       ""
     );
   });
+
+  describe("from md up", () => {
+    /** md+ media; `wide` flips what `(min-width: 768px)` answers. */
+    const screenWidth = (wide: { matches: boolean }) => {
+      const listeners: Array<() => void> = [];
+      vi.spyOn(window, "matchMedia").mockImplementation(
+        (query: string) =>
+          ({
+            get matches() {
+              return query === "(min-width: 768px)" && wide.matches;
+            },
+            media: query,
+            addEventListener: (_: string, listener: () => void) =>
+              listeners.push(listener),
+            removeEventListener: () => {},
+          }) as unknown as MediaQueryList
+      );
+      return () => listeners.forEach((listener) => listener());
+    };
+
+    /** Lays the cards out: rect top, sticky `top` and a 500px height. */
+    const layOut = (tops: number[], stickTops: number[]) => {
+      screen.getAllByRole("listitem").forEach((card, i) => {
+        card.style.top = `${stickTops[i]}px`;
+        card.getBoundingClientRect = () => ({ top: tops[i] }) as DOMRect;
+        Object.defineProperty(card, "offsetHeight", {
+          value: 500,
+          configurable: true,
+        });
+      });
+    };
+
+    const depth = (card: HTMLElement) => card.style.getPropertyValue("--depth");
+
+    function Pile() {
+      return (
+        <StackList>
+          <li className="stack-card">One</li>
+          <li className="stack-card">Two</li>
+          <li className="stack-card">Three</li>
+        </StackList>
+      );
+    }
+
+    it("writes how buried each card is as the page scrolls", async () => {
+      screenWidth({ matches: true });
+      // Cards in the flow: nothing buried yet.
+      render(<Pile />);
+      const cards = screen.getAllByRole("listitem");
+      expect(cards.map(depth)).toEqual(["0.000", "0.000", "0.000"]);
+
+      // Scrolled: every card stuck, so each carries the ones on top of it.
+      layOut([104, 122, 140], [104, 122, 140]);
+      window.dispatchEvent(new Event("resize"));
+      await vi.waitFor(() =>
+        expect(cards.map(depth)).toEqual(["2.000", "1.000", "0.000"])
+      );
+
+      layOut([104, 122, 900], [104, 122, 140]);
+      window.dispatchEvent(new Event("scroll"));
+      await vi.waitFor(() =>
+        expect(cards.map(depth)).toEqual(["1.000", "0.000", "0.000"])
+      );
+    });
+
+    it("drops back to the plain stack when the window narrows to a phone", async () => {
+      const wide = { matches: true };
+      const change = screenWidth(wide);
+      render(<Pile />);
+      layOut([104, 122, 140], [104, 122, 140]);
+      window.dispatchEvent(new Event("resize"));
+      const cards = screen.getAllByRole("listitem");
+      await vi.waitFor(() => expect(depth(cards[0]!)).toBe("2.000"));
+
+      wide.matches = false;
+      change();
+      await vi.waitFor(() => expect(cards.map(depth)).toEqual(["", "", ""]));
+    });
+
+    it("stops listening to the scroll once it unmounts", () => {
+      screenWidth({ matches: true });
+      const remove = vi.spyOn(window, "removeEventListener");
+      const { unmount } = render(<Pile />);
+      unmount();
+      expect(remove).toHaveBeenCalledWith("scroll", expect.any(Function));
+      expect(remove).toHaveBeenCalledWith("resize", expect.any(Function));
+    });
+  });
 });
