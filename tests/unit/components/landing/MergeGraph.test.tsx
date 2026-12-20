@@ -133,6 +133,9 @@ describe("<MergeGraph />", () => {
       vi.stubGlobal("IntersectionObserver", OnScreen);
       vi.stubGlobal("ResizeObserver", NoResize);
       media();
+      // jsdom reports the host's core count; CI runners have 4, which
+      // would make every run a weak device.
+      vi.spyOn(navigator, "hardwareConcurrency", "get").mockReturnValue(8);
       Object.defineProperty(navigator, "gpu", {
         value: {},
         configurable: true,
@@ -171,6 +174,16 @@ describe("<MergeGraph />", () => {
 
     it("runs the lite scene on touch devices", async () => {
       media("(pointer: coarse)");
+      renderGraph();
+      await waitLive();
+      expect(createMergeScene).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ lite: true })
+      );
+    });
+
+    it("runs the lite scene on a device with few cores", async () => {
+      vi.spyOn(navigator, "hardwareConcurrency", "get").mockReturnValue(4);
       renderGraph();
       await waitLive();
       expect(createMergeScene).toHaveBeenCalledWith(
