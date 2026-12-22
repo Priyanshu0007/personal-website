@@ -62,6 +62,7 @@ export default function ProjectForm({ initialData, onClose }: Props) {
     initialData ?? emptyProject
   );
   const [errors, setErrors] = useState<Record<string, string[]>>({});
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const router = useRouter();
 
@@ -80,6 +81,7 @@ export default function ProjectForm({ initialData, onClose }: Props) {
     e.preventDefault();
     setSaving(true);
     setErrors({});
+    setSaveError(null);
 
     const payload = {
       ...form,
@@ -87,19 +89,28 @@ export default function ProjectForm({ initialData, onClose }: Props) {
       githubUrl: form.githubUrl || null,
     };
 
-    const result = isEditing
-      ? await updateProject(initialData!.id!, payload)
-      : await createProject(payload);
+    try {
+      const result = isEditing
+        ? await updateProject(initialData!.id!, payload)
+        : await createProject(payload);
 
-    if (result.error) {
-      setErrors(result.error as Record<string, string[]>);
+      if (result.error) {
+        setErrors(result.error as Record<string, string[]>);
+        return;
+      }
+
+      router.refresh();
+      onClose();
+    } catch (error) {
+      // A rejected action: the database refused the row, or the request
+      // failed. Production hides the reason, so name the likely one.
+      console.error("Save failed:", error);
+      setSaveError(
+        "The project couldn't be saved. Check that no other project uses this slug, then try again."
+      );
+    } finally {
       setSaving(false);
-      return;
     }
-
-    setSaving(false);
-    router.refresh();
-    onClose();
   };
 
   const addTech = () => {
@@ -133,6 +144,7 @@ export default function ProjectForm({ initialData, onClose }: Props) {
       title={isEditing ? "Edit Project" : "New Project"}
       onClose={onClose}
       onSubmit={handleSubmit}
+      error={saveError}
       wide
       footer={
         <>

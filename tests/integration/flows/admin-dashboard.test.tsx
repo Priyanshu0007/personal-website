@@ -150,11 +150,11 @@ describe("Admin dashboard flows", () => {
     await user.clear(slug);
     await user.type(slug, "alpha");
 
-    const unhandled = vi.fn();
-    process.on("unhandledRejection", unhandled);
     await user.click(screen.getByRole("button", { name: "Update Project" }));
-    await waitFor(() => expect(unhandled).toHaveBeenCalled());
-    process.off("unhandledRejection", unhandled);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/slug/i);
+    expect(
+      screen.getByRole("button", { name: "Update Project" })
+    ).toBeEnabled();
 
     const { projects } = await loadDashboardData();
     expect(projects.map((p) => p.slug)).toEqual(["alpha", "beta"]);

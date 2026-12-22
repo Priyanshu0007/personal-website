@@ -15,6 +15,7 @@ export function FormModal({
   onClose,
   onSubmit,
   footer,
+  error,
   wide = false,
   children,
 }: {
@@ -23,6 +24,8 @@ export function FormModal({
   onClose: () => void;
   onSubmit: (e: FormEvent) => void;
   footer: ReactNode;
+  /** Why the whole save failed; shown by the buttons, always in view. */
+  error?: string | null;
   wide?: boolean;
   children: ReactNode;
 }) {
@@ -74,8 +77,15 @@ export function FormModal({
           {children}
         </div>
 
-        <div className="bg-surface border-line sticky bottom-0 z-20 flex flex-col-reverse gap-3 border-t px-5 py-4 sm:flex-row sm:justify-end sm:rounded-b-[28px] sm:px-8">
-          {footer}
+        <div className="bg-surface border-line sticky bottom-0 z-20 border-t px-5 py-4 sm:rounded-b-[28px] sm:px-8">
+          {error ? (
+            <p className="field-error mt-0 mb-3" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+            {footer}
+          </div>
         </div>
       </form>
     </div>

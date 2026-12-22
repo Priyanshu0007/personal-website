@@ -242,6 +242,24 @@ describe("<BlogForm />", () => {
     });
   });
 
+  it("reports a save that throws and lets the admin try again", async () => {
+    const onClose = vi.fn();
+    actions.createBlog.mockRejectedValueOnce(new Error("duplicate key"));
+    const { user } = renderWithUser(<BlogForm onClose={onClose} />);
+
+    await user.click(screen.getByRole("button", { name: "Create Blog" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /couldn.t be saved.*ID/i
+    );
+    expect(onClose).not.toHaveBeenCalled();
+
+    // The button works again, and a good save clears the message.
+    await user.click(screen.getByRole("button", { name: "Create Blog" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   describe("closing", () => {
     it.each(["Cancel", "Close"])(
       "calls onClose from the %s button without saving",

@@ -42,6 +42,7 @@ export default function BlogForm({
 }: Props) {
   const [form, setForm] = useState<BlogFormData>(initialData ?? emptyBlog);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const router = useRouter();
 
@@ -53,20 +54,32 @@ export default function BlogForm({
     e.preventDefault();
     setSaving(true);
     setErrors({});
+    setSaveError(null);
 
-    const result = isEditing
-      ? await updateBlog(initialData!.id, form)
-      : await createBlog(form);
+    try {
+      const result = isEditing
+        ? await updateBlog(initialData!.id, form)
+        : await createBlog(form);
 
-    if (result.error) {
-      setErrors(result.error as Record<string, string[]>);
+      if (result.error) {
+        setErrors(result.error as Record<string, string[]>);
+        return;
+      }
+
+      router.refresh();
+      onClose();
+    } catch (error) {
+      // A rejected action: the database refused the row, or the request
+      // failed. Production hides the reason, so name the likely one.
+      console.error("Save failed:", error);
+      setSaveError(
+        isEditing
+          ? "The blog couldn't be saved. Please try again."
+          : "The blog couldn't be saved. Check that no other blog uses this ID, then try again."
+      );
+    } finally {
       setSaving(false);
-      return;
     }
-
-    setSaving(false);
-    router.refresh();
-    onClose();
   };
 
   return (
@@ -75,6 +88,7 @@ export default function BlogForm({
       title={isEditing ? "Edit Blog" : "New Blog"}
       onClose={onClose}
       onSubmit={handleSubmit}
+      error={saveError}
       footer={
         <>
           <button type="button" onClick={onClose} className="btn btn-ghost">
