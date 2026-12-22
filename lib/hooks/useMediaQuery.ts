@@ -5,7 +5,7 @@ import { useCallback, useSyncExternalStore } from "react";
 /**
  * A phone on its side: too short to pin a full-screen scene and still have
  * room for its copy between the two bars (Safari leaves about 220px).
- * `globals.css` uses the same query, so keep the two in step.
+ * `app/styles/` uses the same query, so keep the two in step.
  */
 export const SHORT_LANDSCAPE =
   "(orientation: landscape) and (max-height: 500px)";

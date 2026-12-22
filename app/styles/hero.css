@@ -1,0 +1,735 @@
+@layer components {
+  /* ========================================
+     HERO WORLD
+     The section is tall; its stage stays pinned while the page scrolls the
+     camera through the four districts.
+     ======================================== */
+  .world {
+    position: relative;
+    height: 520svh;
+    /* Ends the picture with the section; `hidden` would unpin the stage. */
+    overflow: clip;
+  }
+  .world-stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+  }
+  /* The picture reaches past the stage to the large viewport: at the stage's
+     height a strip of bare page showed under it once a phone's toolbar
+     folded away. The stage itself stays small: with a taller one, iOS Safari
+     stopped tinting its status bar to match the scene. */
+  .world-view {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 100lvh;
+    overflow: hidden;
+    background-color: var(--color-world);
+    touch-action: pan-y;
+  }
+  /* Fog toward the edges, matching the shader's */
+  .world-view::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      ellipse 75% 70% at 50% 48%,
+      transparent 55%,
+      var(--color-world) 100%
+    );
+  }
+  .world-view::after {
+    transition: opacity 600ms ease;
+  }
+  .world-view[data-live]::after {
+    opacity: 0;
+  }
+  .world-still-wrap {
+    position: absolute;
+    inset: 0;
+    transition:
+      transform 1100ms var(--ease-out-strong),
+      opacity 700ms ease;
+  }
+  /* The live scene has worked this session: hold the plain background for
+     it rather than flash the still and swap pictures. If the scene fails,
+     the flag goes and the still fades in. */
+  html[data-world-gpu] .world-view:not([data-live]) .world-still-wrap {
+    opacity: 0;
+  }
+  /* The canvas fades in over a still that stays opaque, then the still
+     goes: fading both at once dipped the picture to half contrast. */
+  .world-view[data-live] .world-still-wrap {
+    opacity: 0;
+    transition:
+      transform 1100ms var(--ease-out-strong),
+      opacity 0ms linear 600ms;
+  }
+  .world-still {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .world-still-narrow {
+    display: none;
+  }
+  @media (max-aspect-ratio: 1/1) {
+    .world-still-wide {
+      display: none;
+    }
+    .world-still-narrow {
+      display: block;
+    }
+  }
+  .world-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 600ms ease;
+  }
+  .world-view[data-live] .world-canvas {
+    opacity: 1;
+  }
+
+  /* SVG still: three shades per block kind */
+  .world-still-shadow {
+    fill: var(--color-world-shade);
+    opacity: 0.3;
+  }
+  .world-clay-top,
+  .world-tower-top {
+    fill: var(--color-clay);
+  }
+  .world-clay-left,
+  .world-tower-left {
+    fill: color-mix(in srgb, var(--color-clay) 80%, var(--color-world-shade));
+  }
+  .world-clay-right,
+  .world-tower-right {
+    fill: color-mix(in srgb, var(--color-clay) 64%, var(--color-world-shade));
+  }
+  .world-accent-top {
+    fill: var(--color-primary);
+  }
+  .world-accent-left {
+    fill: color-mix(in srgb, var(--color-primary) 82%, #000);
+  }
+  .world-accent-right {
+    fill: color-mix(in srgb, var(--color-primary) 68%, #000);
+  }
+  .world-belt-top {
+    fill: color-mix(in srgb, var(--color-clay) 50%, var(--color-world-shade));
+  }
+  .world-belt-left {
+    fill: color-mix(in srgb, var(--color-clay) 80%, var(--color-world-shade));
+  }
+  .world-belt-right {
+    fill: color-mix(in srgb, var(--color-clay) 64%, var(--color-world-shade));
+  }
+  .world-signal-top {
+    fill: var(--color-signal);
+  }
+  .world-signal-left {
+    fill: color-mix(in srgb, var(--color-signal) 84%, #000);
+  }
+  .world-signal-right {
+    fill: color-mix(in srgb, var(--color-signal) 70%, #000);
+  }
+  .world-lamp-top,
+  .world-lamp-left,
+  .world-lamp-right {
+    fill: color-mix(in srgb, var(--color-signal) 38%, #fff8e6);
+  }
+  /* The loop arcs: a dotted route between the districts */
+  .world-arc {
+    fill: none;
+    stroke: var(--color-primary);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 2 9;
+    opacity: 0.55;
+    animation: world-arc 1.6s linear infinite;
+  }
+  @keyframes world-arc {
+    to {
+      stroke-dashoffset: -22;
+    }
+  }
+  /* The arc's dash animation can't run on the compositor: on a layer of its
+     own it repaints only itself, not the hundreds of blocks under it. */
+  .world-still-arcs {
+    will-change: transform;
+  }
+  /* Nobody sees it behind the live scene or off screen: stop repainting. */
+  .world-view[data-live] .world-arc,
+  html[data-world-gpu] .world-arc,
+  .world-stage[data-idle] .world-arc {
+    animation-play-state: paused;
+  }
+  .world-still-label {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    letter-spacing: 0.08em;
+    text-anchor: middle;
+    text-transform: uppercase;
+    fill: var(--color-text);
+    paint-order: stroke;
+    stroke: var(--color-world);
+    stroke-width: 6px;
+    stroke-linejoin: round;
+    transition: opacity 300ms ease;
+  }
+  /* Under the headline they would print through the copy. */
+  .world-stage:not([data-story]) .world-still-label {
+    opacity: 0;
+  }
+
+  /* Live district labels, placed by the scene every frame */
+  .world-labels {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .world-label {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 10px 5px 6px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background-color: color-mix(in srgb, var(--color-surface) 88%, transparent);
+    box-shadow: 0 10px 24px -16px rgba(10, 11, 31, 0.5);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--color-text-secondary);
+    translate: -50% calc(-100% - 10px);
+    will-change: transform;
+    transition:
+      color 300ms ease,
+      background-color 300ms ease,
+      border-color 300ms ease;
+  }
+  /* The stem down to the district */
+  .world-label::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    width: 1px;
+    height: 10px;
+    background-color: var(--color-border-strong);
+  }
+  .world-label-index {
+    display: grid;
+    place-items: center;
+    min-width: 20px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background-color: var(--color-line);
+    color: var(--color-text);
+    transition:
+      background-color 300ms ease,
+      color 300ms ease;
+  }
+  .world-label[data-current] {
+    border-color: transparent;
+    color: var(--color-text);
+    background-color: var(--color-surface);
+  }
+  .world-label[data-current] .world-label-index {
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+
+  /* Legend over the story: what the blue block is */
+  .world-legend {
+    position: absolute;
+    z-index: 3;
+    top: 96px;
+    left: 50%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: max-content;
+    max-width: calc(100% - 2 * var(--container-padding));
+    padding: 8px 14px 8px 10px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    /* Solid, not frosted: a backdrop blur over the live canvas is redrawn
+       every frame, which phones feel. */
+    background-color: var(--color-surface);
+    box-shadow: 0 20px 40px -28px rgba(10, 11, 31, 0.45);
+    transform: translateX(-50%);
+    font-size: 0.875rem;
+    line-height: 1.3;
+    color: var(--color-text-secondary);
+    pointer-events: none;
+  }
+  .world-legend-swatch {
+    width: 14px;
+    height: 14px;
+    flex: none;
+    border-radius: 3px;
+    background-color: var(--color-primary);
+    box-shadow: 0 0 0 4px var(--color-primary-soft);
+  }
+
+  /* Copy over the world. Three rows between the two bars: air, the copy, and
+     the scroll hint at the foot of the last one. With room to spare the
+     outer rows are equal and the copy sits in the middle; without, the hint
+     pushes the copy up. It is never laid over it. */
+  .world-hero {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 2;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto minmax(min-content, 1fr);
+    justify-items: center;
+    height: 100svh;
+    padding-block: 80px calc(94px + env(safe-area-inset-bottom));
+    container: world-hero / size;
+    pointer-events: none;
+  }
+  .world-hero > .container {
+    grid-row: 2;
+  }
+  .world-title {
+    margin-top: 1.25rem;
+  }
+  .world-summary {
+    max-width: 46ch;
+    margin-top: 1.5rem;
+    font-size: 1.125rem;
+    line-height: 1.375;
+  }
+  .world-cta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 2rem;
+  }
+  .world-hero::before {
+    content: "";
+    position: absolute;
+    inset: 18% 8%;
+    z-index: -1;
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--color-world) 82%, transparent),
+      transparent
+    );
+  }
+  .world-hero a,
+  .world-hero button {
+    pointer-events: auto;
+  }
+  .world-scroll-hint {
+    grid-row: 3;
+    align-self: end;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    margin-top: 20px;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+  }
+  .world-scroll-hint::after {
+    content: "";
+    width: 1px;
+    height: 32px;
+    background-color: var(--color-text);
+    transform-origin: top;
+    animation: world-hint 1.8s var(--ease-out-strong) infinite;
+  }
+  @keyframes world-hint {
+    0% {
+      transform: scaleY(0);
+    }
+    55% {
+      transform: scaleY(1);
+      transform-origin: top;
+    }
+    56% {
+      transform-origin: bottom;
+    }
+    100% {
+      transform: scaleY(0);
+      transform-origin: bottom;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .world-title {
+      font-size: clamp(2.125rem, 11.5vw, 3.25rem);
+    }
+    /* Side by side wherever both labels fit on one line, else two full
+       rows; either way they share the width evenly. */
+    .world-cta {
+      gap: 0.5rem;
+      width: 100%;
+      max-width: 24rem;
+    }
+    .world-cta > .btn {
+      flex: 1 1 auto;
+      padding-inline: 0.625rem;
+      font-size: 0.875rem;
+    }
+  }
+  @media (min-width: 768px) {
+    .world-hero {
+      padding-block: 96px 32px;
+    }
+    .world-summary {
+      font-size: 1.25rem;
+      line-height: 1.4;
+    }
+  }
+  /* Short screens: small phones with the browser's bars showing, low laptop
+     windows. Tighten the copy, and let the hint go before the copy does. */
+  @container world-hero (max-height: 480px) {
+    .world-title {
+      margin-top: 0.75rem;
+      font-size: clamp(2.125rem, min(11.5vw, 18cqh), 4.5rem);
+    }
+    .world-summary {
+      margin-top: 1rem;
+      font-size: 1rem;
+    }
+    .world-cta {
+      margin-top: 1.25rem;
+    }
+    .world-scroll-hint {
+      display: none;
+    }
+  }
+
+  /* The stepper: 01 Plan … 04 Measure */
+  .world-steps {
+    position: absolute;
+    z-index: 3;
+    right: var(--container-padding);
+    /* Follows the tab bar down when the browser's toolbar folds away. */
+    bottom: calc(100px + 100svh - 100dvh);
+    left: var(--container-padding);
+    padding: 6px;
+    border: 1px solid var(--color-border);
+    border-radius: 22px;
+    background-color: color-mix(in srgb, var(--color-surface) 86%, transparent);
+    box-shadow: 0 30px 60px -34px rgba(10, 11, 31, 0.45);
+    backdrop-filter: blur(16px) saturate(1.4);
+  }
+  .world-steps ol > li + li {
+    border-top: 1px solid var(--color-line);
+  }
+  .world-step {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    min-height: 48px;
+    padding: 8px 12px;
+    border-radius: 16px;
+    text-align: left;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    transition: color 300ms ease;
+  }
+  .world-step:hover,
+  [data-current] > .world-step {
+    color: var(--color-text);
+  }
+  .world-step-index {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    flex: none;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    transition:
+      background-color 300ms ease,
+      border-color 300ms ease,
+      color 300ms ease;
+  }
+  [data-current] > .world-step .world-step-index {
+    border-color: transparent;
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+  .world-step-body {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows 520ms var(--ease-out-strong),
+      opacity 300ms ease;
+  }
+  [data-current] > .world-step-body {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  .world-step-body p {
+    padding: 0 14px 0 56px;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+  .world-step-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 12px 14px 14px 56px;
+  }
+  .world-step-tools > li {
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    color: var(--color-primary);
+    background-color: var(--color-primary-soft);
+  }
+  .world-interact-hint {
+    display: none;
+  }
+
+  .world-step-track {
+    display: none;
+  }
+
+  @media (max-width: 767px) {
+    /* Phones: four progress segments on top, and the current stage's copy
+       in one shared slot below. Every body sits in the same grid cell, so
+       the panel keeps the height of the longest one and never jumps; the
+       copy slides in from the side the story is moving towards. */
+    .world-steps {
+      padding: 12px 14px 14px;
+    }
+    .world-steps ol {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      column-gap: 8px;
+    }
+    .world-steps ol > li {
+      display: contents;
+    }
+    .world-steps ol > li + li {
+      border-top: 0;
+    }
+    .world-step {
+      grid-row: 1;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      min-height: 44px;
+      padding: 6px 0 4px;
+      border-radius: 8px;
+      font-size: 0.8125rem;
+    }
+    .world-step-track {
+      position: relative;
+      display: block;
+      height: 3px;
+      overflow: hidden;
+      border-radius: 99px;
+      background-color: var(--color-line);
+    }
+    .world-step-fill {
+      position: absolute;
+      inset: 0;
+      display: block;
+      border-radius: inherit;
+      background-color: var(--color-primary);
+      transform-origin: 0 50%;
+    }
+    .world-step-index {
+      display: inline;
+      width: auto;
+      height: auto;
+      margin-right: 6px;
+      border: 0;
+      border-radius: 0;
+      color: var(--color-text-muted);
+    }
+    [data-current] > .world-step .world-step-index {
+      background-color: transparent;
+      color: var(--color-primary);
+    }
+    .world-step-title {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .world-step .world-step-index + .world-step-title {
+      margin-top: -2px;
+    }
+    .world-step-body {
+      grid-row: 2;
+      grid-column: 1 / -1;
+      display: block;
+      visibility: hidden;
+      opacity: 0;
+      transform: translateX(-18px);
+      pointer-events: none;
+      transition:
+        opacity 260ms ease,
+        transform 420ms var(--ease-out-strong),
+        visibility 0s linear 420ms;
+    }
+    [data-current] ~ li > .world-step-body {
+      transform: translateX(18px);
+    }
+    [data-current] > .world-step-body {
+      visibility: visible;
+      opacity: 1;
+      transform: none;
+      pointer-events: auto;
+      transition:
+        opacity 360ms ease 80ms,
+        transform 520ms var(--ease-out-strong) 40ms,
+        visibility 0s;
+    }
+    .world-step-body p {
+      padding: 10px 0 0;
+    }
+    .world-step-tools {
+      padding: 10px 0 0;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .world-steps {
+      top: 50%;
+      right: auto;
+      bottom: auto;
+      width: 380px;
+      transform: translateY(-50%);
+    }
+    .world-interact-hint {
+      position: absolute;
+      z-index: 2;
+      right: var(--container-padding);
+      bottom: 32px;
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.6875rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--color-text-secondary);
+      pointer-events: none;
+    }
+  }
+  @media (hover: none) {
+    .world-interact-hint {
+      display: none;
+    }
+  }
+
+  /* Reduced motion, or a phone on its side: no pinning, the picture and all
+     four steps in flow */
+  .world[data-static] {
+    height: auto;
+  }
+  .world[data-static] .world-view {
+    height: 100%;
+  }
+  /* Framer leaves its last inline styles behind when the layout switches,
+     which hid the steps for good. */
+  .world[data-static] .world-hero,
+  .world[data-static] .world-steps {
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: none !important;
+  }
+  .world[data-static] .world-stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3rem;
+    height: auto;
+    min-height: 100svh;
+    padding: 120px 0 120px;
+  }
+  .world[data-static] .world-hero {
+    position: relative;
+    inset: auto;
+    display: block;
+    height: auto;
+    padding-block: 0;
+    container-type: normal;
+  }
+  .world[data-static] .world-steps {
+    position: relative;
+    inset: auto;
+    width: min(1100px, calc(100% - 2 * var(--container-padding)));
+    margin-inline: auto;
+    transform: none;
+  }
+  @media (max-width: 767px) {
+    /* All four steps are current here: stack them instead of sharing a slot. */
+    .world[data-static] .world-steps ol {
+      display: block;
+    }
+    .world[data-static] .world-steps ol > li {
+      display: block;
+    }
+    .world[data-static] .world-steps ol > li + li {
+      border-top: 1px solid var(--color-line);
+    }
+    .world[data-static] .world-step {
+      flex-direction: row;
+      align-items: center;
+      font-size: 1.0625rem;
+    }
+    .world[data-static] .world-step-body {
+      transform: none;
+    }
+    .world[data-static] .world-step-body p,
+    .world[data-static] .world-step-tools {
+      padding-inline: 0;
+    }
+  }
+  @media (min-width: 768px) {
+    .world[data-static] .world-steps ol {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .world[data-static] .world-steps ol > li + li {
+      border-top: 0;
+      border-left: 1px solid var(--color-line);
+    }
+  }
+
+  @media (orientation: landscape) and (max-height: 500px) {
+    .world[data-static] .world-stage {
+      gap: 2rem;
+      padding: 92px 0 84px;
+    }
+  }
+}

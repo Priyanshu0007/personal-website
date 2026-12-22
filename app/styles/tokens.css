@@ -1,0 +1,162 @@
+/* ========================================
+   GLACIER DESIGN SYSTEM
+   A cool, pale steel-blue world with clay-white blocks, one electric
+   indigo accent and a coral signal colour. Inter Tight for text,
+   JetBrains Mono for labels and numbers.
+   ======================================== */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* --- Design Tokens --- */
+@theme {
+  /* Surfaces & ink (light) */
+  --color-bg: #f5f8fa;
+  --color-bg-secondary: #ffffff;
+  --color-surface: #ffffff;
+  --color-text: #0a0b1f;
+  --color-text-secondary: #3b4160;
+  --color-text-muted: #5a6180;
+  --color-border: rgba(10, 11, 31, 0.1);
+  --color-border-strong: rgba(10, 11, 31, 0.26);
+  --color-line: rgba(10, 11, 31, 0.12);
+  --color-shadow: rgba(10, 11, 31, 0.06);
+
+  /* Accent: electric indigo */
+  --color-primary: #2e3bff;
+  --color-primary-hover: #1e2ae6;
+  --color-primary-soft: #e4e7ff;
+  --color-on-primary: #ffffff;
+
+  /* Signal: coral, for live things (beams, badges) */
+  --color-signal: #ff5a5f;
+  --color-signal-soft: #ffe2e1;
+
+  /* The hero world (read by the WebGPU scene and the SVG still) */
+  --color-world: #cfe0ea;
+  --color-clay: #f4f8fb;
+  --color-world-shade: #7f97ab;
+
+  /* Supporting accents (badges on inner pages) */
+  --color-secondary: #d93a3f;
+  --color-secondary-hover: #c22f34;
+  --color-tertiary: #a86a12;
+  --color-tertiary-hover: #8f5a0f;
+  --color-accent-green: #22804a;
+  --color-accent-purple: #4f46e5;
+  --color-accent-orange: #c4621c;
+
+  /* Legacy pastel names, remapped to glacier tints */
+  --color-sky: #d8e7f0;
+  --color-sage: #dfeae6;
+  --color-apricot: #f3e8dc;
+  --color-coral: #ffdcd9;
+  --color-lime: #e4e7ff;
+  --color-steel: #cfe0ea;
+  --color-on-pastel: #0a0b1f;
+
+  /* Grid paper */
+  --color-grid: rgba(46, 59, 255, 0.06);
+
+  /* Deep panel (questions) */
+  --color-ink-panel: #0b0e2a;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 0 0 var(--color-shadow);
+  --shadow-md: 0 1px 2px 0 var(--color-shadow);
+  --shadow-lg: 0 8px 24px -12px var(--color-shadow);
+  --shadow-xl: 0 16px 40px -16px var(--color-shadow);
+
+  /* Fonts (loaded with next/font in app/layout.tsx) */
+  --font-sans: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
+  --font-mono:
+    var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Spacing */
+  --spacing-section: clamp(5rem, 10vw, 8rem);
+  --spacing-container-max: 1280px;
+  --spacing-container: clamp(1.25rem, 4vw, 3rem);
+
+  /* Motion */
+  --ease-out-strong: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root {
+  --font-heading: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
+
+  /* The world colours are also plain :root values so the WebGPU scene can
+     read them with getComputedStyle even where no utility uses them. */
+  --color-world: #cfe0ea;
+  --color-clay: #f4f8fb;
+  --color-world-shade: #7f97ab;
+  --color-signal: #ff5a5f;
+  --color-primary: #2e3bff;
+
+  /* Borders */
+  --border-width: 1px;
+  --border: var(--border-width) solid var(--color-border);
+
+  /* Radius */
+  --radius-card: 20px;
+  --radius-control: 12px;
+  --radius-chip: 6px;
+
+  /* Layout */
+  --section-padding: clamp(5rem, 10vw, 8rem);
+  --container-max: 1280px;
+  --container-padding: clamp(1.25rem, 4vw, 3rem);
+  --nav-height: 64px;
+
+  /* Transitions */
+  --transition-fast: 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-base: 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-slow: 480ms cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* View Transition Durations */
+  --duration-exit: 200ms;
+  --duration-enter: 300ms;
+}
+
+/* --- Dark Theme Tokens --- */
+.dark {
+  --color-bg: #070a12;
+  --color-bg-secondary: #0e131f;
+  --color-surface: #0f1522;
+  --color-text: #e8eef6;
+  --color-text-secondary: #aab4c8;
+  --color-text-muted: #8c97ad;
+  --color-border: rgba(232, 238, 246, 0.1);
+  --color-border-strong: rgba(232, 238, 246, 0.26);
+  --color-line: rgba(232, 238, 246, 0.11);
+  --color-shadow: rgba(0, 0, 0, 0.5);
+
+  --color-primary: #7c86ff;
+  --color-primary-hover: #9aa2ff;
+  --color-primary-soft: #1b2050;
+  --color-on-primary: #070a12;
+
+  --color-signal: #ff6b70;
+  --color-signal-soft: #3a1820;
+
+  --color-world: #0c1524;
+  --color-clay: #1b2739;
+  --color-world-shade: #03060c;
+
+  --color-secondary: #f0767a;
+  --color-secondary-hover: #f48f92;
+  --color-tertiary: #f0b34a;
+  --color-tertiary-hover: #f4c26b;
+  --color-accent-green: #5cc27d;
+  --color-accent-purple: #8f8aff;
+  --color-accent-orange: #f0974f;
+
+  --color-sky: #152434;
+  --color-sage: #16262a;
+  --color-apricot: #2a2219;
+  --color-coral: #34191d;
+  --color-lime: #1b2050;
+  --color-steel: #0c1524;
+  --color-on-pastel: #e8eef6;
+  --color-grid: rgba(124, 134, 255, 0.06);
+  --color-ink-panel: #0b0f24;
+}

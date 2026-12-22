@@ -29,7 +29,7 @@ export function stackDepths(
 /**
  * The "Selected work" pile. From md up the cards are sticky; as each card
  * slides over the one before, the cards underneath narrow and dim a little
- * (`--depth` on each `.stack-card`, read by `globals.css`), so the pile
+ * (`--depth` on each `.stack-card`, read by `landing.css`), so the pile
  * shows as a fan of ever narrower edges above the card on top. Phones and
  * reduced motion get the plain stack.
  */

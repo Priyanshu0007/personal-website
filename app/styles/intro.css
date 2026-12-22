@@ -1,0 +1,145 @@
+/* ========================================
+   INTRO LOADER (landing, first visit per session)
+   An arc of tilted indigo squares spins while two dotted orbits draw in.
+   ======================================== */
+.intro {
+  display: none;
+}
+/* Locked only while the loader is up: it lets go as it starts to leave. */
+html[data-intro="play"] {
+  overflow: hidden;
+}
+html[data-intro="play"] .intro,
+html[data-intro="out"] .intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background-color: var(--color-world);
+}
+.intro > * {
+  grid-area: 1 / 1;
+}
+
+.intro-mark {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  animation: intro-spin 1400ms linear infinite;
+}
+.intro-square {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 2px;
+  background-color: var(--color-primary);
+  /* Six squares on a 120° arc, each a step smaller and fainter. */
+  transform: rotate(calc(var(--i) * -24deg)) translateY(-30px) rotate(45deg)
+    scale(calc(1 - var(--i) * 0.11));
+  opacity: calc(1 - var(--i) * 0.14);
+  animation: intro-fade-in 300ms ease both;
+  animation-delay: calc(var(--i) * 40ms);
+}
+
+.intro-orbit {
+  width: min(1500px, calc(100vw - 48px));
+  max-height: calc(100svh - 48px);
+  overflow: visible;
+}
+.intro-orbit-inner {
+  width: min(800px, calc((100vw - 48px) * 0.533), calc(100svh - 48px));
+}
+.intro-orbit ellipse:not(.intro-draw),
+.intro-orbit circle:not(.intro-draw) {
+  fill: none;
+  stroke: var(--color-world-shade);
+  stroke-width: 1.5;
+  stroke-dasharray: 1 7;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  animation: intro-dash 6s linear infinite;
+}
+.intro-draw {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 8;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  /* Drawn in full by INTRO_MIN_MS (lib/intro.ts), or the exit would jump. */
+  animation: intro-draw 900ms var(--ease-out-strong) forwards;
+}
+.intro-draw-late {
+  animation-delay: 100ms;
+}
+
+html[data-intro="out"] .intro {
+  /* Clicks and taps already belong to the page underneath. */
+  pointer-events: none;
+  animation: intro-out 550ms var(--ease-out-strong) 100ms forwards;
+}
+html[data-intro="out"] .intro-mark {
+  animation: intro-mark-out 420ms var(--ease-out-strong) forwards;
+}
+html[data-intro="out"] .intro-draw {
+  animation: intro-erase 700ms var(--ease-out-strong) forwards;
+}
+
+@keyframes intro-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes intro-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes intro-mark-out {
+  to {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+@keyframes intro-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes intro-erase {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+@keyframes intro-dash {
+  to {
+    stroke-dashoffset: -64;
+  }
+}
+@keyframes intro-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* Entrance: children of [data-enter] rise in once, after the intro lifts. */
+[data-enter] > * {
+  animation: enter-rise 900ms var(--ease-out-strong) both;
+  animation-delay: calc(var(--enter-i, 0) * 80ms + 80ms);
+}
+html[data-intro="play"] [data-enter] > * {
+  animation-play-state: paused;
+}
+@keyframes enter-rise {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
