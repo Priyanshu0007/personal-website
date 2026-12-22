@@ -133,6 +133,17 @@ test("the contact form can be submitted on a phone", async ({
   await services.waitForEmail({ replyTo: from });
 });
 
+/**
+ * Stops the hero's entrance, which slides the copy up into place. Positions
+ * read while it runs differ from one moment to the next, more so on a slow
+ * CI runner.
+ */
+async function settleHero(page: Page) {
+  await page.addStyleTag({
+    content: "[data-enter] > * { animation: none !important; }",
+  });
+}
+
 /** Visible page sizes, with the browser's own bars showing where it has any. */
 const HERO_SIZES = [
   { name: "smallest phone", width: 320, height: 568 },
@@ -151,10 +162,7 @@ for (const { name, width, height } of HERO_SIZES) {
   test(`hero copy, hint and bars never overlap: ${name}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto("/");
-    // Settle the entrance, which slides the copy up into place.
-    await page.addStyleTag({
-      content: "[data-enter] > * { animation: none !important; }",
-    });
+    await settleHero(page);
 
     // Top to bottom, each block ends before the next one starts.
     const blocks = [
@@ -197,6 +205,7 @@ test("the tab bar fits the narrowest phone", async ({ page }) => {
 test("the hero buttons share one row on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 664 });
   await page.goto("/");
+  await settleHero(page);
   const primary = await page.locator("#hero-cta-primary").boundingBox();
   const secondary = await page.locator("#hero-cta-secondary").boundingBox();
   expect(primary!.y).toBeCloseTo(secondary!.y, 0);
