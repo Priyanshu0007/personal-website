@@ -220,9 +220,9 @@ describe("lib/data", () => {
 
   describe("getAdjacentProjects", () => {
     const list = [
-      buildProject({ slug: "first" }),
-      buildProject({ slug: "middle" }),
-      buildProject({ slug: "last" }),
+      buildProject({ slug: "first", createdAt: "2025-03-01" }),
+      buildProject({ slug: "middle", createdAt: "2025-02-01" }),
+      buildProject({ slug: "last", createdAt: "2025-01-01" }),
     ];
 
     it("returns both neighbours for a project in the middle", async () => {

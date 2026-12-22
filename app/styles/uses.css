@@ -1,0 +1,357 @@
+@layer components {
+  /* ========================================
+     USES (/uses)
+     A sticky stage beside the shelves: a pegboard in the Glacier world
+     (lib/gpu/usesScene.ts). Clay pegs rise on the world colour to draw the
+     wordmark, then the icon of the shelf being read; `.uses-still` is the
+     same set of shapes without WebGPU and until the canvas has drawn. One
+     accent: indigo marks the current shelf; coral only the live dot.
+     Overlays above the live canvas use solid surfaces.
+     ======================================== */
+  .uses-layout {
+    display: grid;
+    gap: clamp(2.5rem, 6vw, 4rem);
+    margin-top: clamp(2.5rem, 6vw, 4.5rem);
+  }
+  @media (min-width: 768px) {
+    .uses-layout {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+      align-items: start;
+      gap: clamp(2rem, 4.5vw, 4.5rem);
+    }
+  }
+
+  /* Phones: a short strip pinned under the nav (title and dial on the
+     left, the board's shape on the right) that follows the shelves. From
+     md up: a tall stage pinned beside them. */
+  .uses-stage-wrap {
+    position: sticky;
+    top: 5rem;
+    z-index: 5;
+    height: 9.5rem;
+  }
+  @media (min-width: 768px) {
+    .uses-stage-wrap {
+      top: 6.5rem;
+      z-index: auto;
+      height: calc(100svh - 8.5rem);
+      max-height: 760px;
+      min-height: 420px;
+    }
+    /* The stage stays pinned only while its column runs on below it: the
+       last shelf is at least a stage tall, so jumping to it keeps the
+       stage in place. */
+    .uses-shelf:last-child {
+      min-height: clamp(420px, calc(100svh - 8.5rem), 760px);
+    }
+  }
+
+  .uses-stage {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+    isolation: isolate;
+    border: 1px solid var(--color-border);
+    border-radius: 28px;
+    background-color: var(--color-world);
+    background-image: radial-gradient(
+      color-mix(in srgb, var(--color-world-shade) 45%, transparent) 1.2px,
+      transparent 1.6px
+    );
+    background-size: 16px 16px;
+    background-position: center;
+  }
+
+  .uses-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 500ms ease;
+    touch-action: pan-y;
+  }
+  .uses-stage[data-live] .uses-canvas {
+    opacity: 1;
+  }
+
+  .uses-still {
+    position: absolute;
+    inset: 4rem 0 11rem;
+    display: grid;
+    place-items: center;
+    transition: opacity 400ms ease;
+  }
+  .uses-stage[data-live] .uses-still {
+    opacity: 0;
+  }
+  .uses-still-shape {
+    grid-area: 1 / 1;
+    width: min(58%, 240px);
+    aspect-ratio: 1;
+    color: var(--color-primary);
+    opacity: 0;
+    transform: translateY(6px);
+    filter: drop-shadow(
+      0 3px 0 color-mix(in srgb, var(--color-primary) 58%, #000)
+    );
+    transition:
+      opacity 400ms ease,
+      transform 500ms var(--ease-out-strong);
+  }
+  .uses-still-shape svg {
+    width: 100%;
+    height: 100%;
+  }
+  .uses-still-shape[data-on] {
+    opacity: 1;
+    transform: none;
+  }
+
+  .uses-hud {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: clamp(1rem, 2.4vw, 1.5rem);
+    pointer-events: none;
+  }
+  .uses-hud-foot {
+    width: 100%;
+  }
+  .uses-hud-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background-color: var(--color-clay);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+  }
+  .uses-live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background-color: var(--color-signal);
+  }
+  .uses-hud-title {
+    font-size: clamp(1.625rem, 3vw, 2.5rem);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    color: var(--color-text);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .uses-hud-title {
+      animation: uses-title-in 450ms var(--ease-out-strong) both;
+    }
+  }
+  @keyframes uses-title-in {
+    from {
+      opacity: 0;
+      translate: 0 6px;
+    }
+  }
+  .uses-hud-hint {
+    margin-top: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+
+  .uses-dial {
+    display: flex;
+    gap: 0.375rem;
+    margin-top: 1rem;
+    pointer-events: auto;
+  }
+  .uses-dial-step {
+    flex: 1;
+    min-height: 2.5rem;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background-color: var(--color-clay);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    transition:
+      background-color 250ms ease,
+      border-color 250ms ease,
+      color 250ms ease,
+      transform 150ms ease;
+  }
+  .uses-dial-step:hover,
+  .uses-dial-step:focus-visible {
+    border-color: var(--color-border-strong);
+    color: var(--color-text);
+  }
+  .uses-dial-step:active {
+    transform: scale(0.97);
+  }
+  .uses-dial-step[aria-current] {
+    border-color: var(--color-primary);
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+  @media (pointer: coarse) {
+    .uses-dial-step {
+      min-height: 2.75rem;
+    }
+  }
+
+  .uses-shelves {
+    display: grid;
+    gap: clamp(3.5rem, 8vw, 6rem);
+  }
+  .uses-shelf {
+    scroll-margin-top: 7rem;
+  }
+  .uses-shelf-head {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .uses-shelf-head::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    width: 100%;
+    height: 1px;
+    background-color: var(--color-primary);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 700ms var(--ease-out-strong);
+  }
+  .uses-shelf[data-focus] .uses-shelf-head::after {
+    transform: none;
+  }
+  .uses-chip {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 1rem;
+    background-color: var(--color-primary-soft);
+    color: var(--color-primary);
+    transition:
+      background-color 300ms ease,
+      color 300ms ease;
+  }
+  .uses-shelf[data-focus] .uses-chip {
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+  .uses-shelf-title {
+    font-size: clamp(1.75rem, 3vw, 2.5rem);
+    line-height: 1.05;
+    letter-spacing: -0.035em;
+  }
+  .uses-shelf-meta {
+    margin-top: 0.4rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+
+  .uses-items {
+    margin-top: 0.25rem;
+  }
+  .uses-item {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+    gap: 0.5rem;
+    padding: 1.25rem 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .uses-item-index {
+    padding-top: 0.3rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+    transition: color 250ms ease;
+  }
+  .uses-item-name {
+    font-size: 1.1875rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .uses-item-text {
+    margin-top: 0.35rem;
+    line-height: 1.55;
+    color: var(--color-text-secondary);
+  }
+  @media (hover: hover) {
+    .uses-item:hover .uses-item-index {
+      color: var(--color-primary);
+    }
+  }
+  @media (max-width: 767px) {
+    .uses-layout {
+      gap: 1.75rem;
+    }
+    /* Covers the gap under the floating nav, so shelves don't peek
+       between the nav and the strip. */
+    .uses-stage-wrap {
+      box-shadow: 0 -0.875rem 0 var(--color-bg);
+    }
+    .uses-stage {
+      border-radius: 22px;
+    }
+    .uses-still {
+      inset: 0.75rem 0.75rem 0.75rem auto;
+      width: 34%;
+    }
+    .uses-still-shape {
+      width: 100%;
+    }
+    .uses-hud {
+      right: auto;
+      width: 62%;
+      padding: 0.75rem 0 0.75rem 0.875rem;
+    }
+    .uses-hud-tag {
+      padding: 0.25rem 0.55rem;
+      font-size: 0.625rem;
+    }
+    .uses-hud-title {
+      font-size: 1.375rem;
+    }
+    .uses-hud-hint {
+      display: none;
+    }
+    .uses-dial {
+      gap: 0.3rem;
+      margin-top: 0.625rem;
+    }
+    .uses-shelf {
+      /* Clear of the nav and the strip. */
+      scroll-margin-top: 16rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .uses-still-shape,
+    .uses-shelf-head::after {
+      transition: none;
+    }
+  }
+}

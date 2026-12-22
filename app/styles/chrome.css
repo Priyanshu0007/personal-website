@@ -1,0 +1,89 @@
+/* ========================================
+   SCROLLBAR
+   ======================================== */
+::-webkit-scrollbar {
+  width: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-bg);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-strong);
+  border: 3px solid var(--color-bg);
+  border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-muted);
+}
+
+/* ========================================
+   MOBILE TAB BAR
+   While scrolling down the labels fold away and the bar narrows; it opens
+   again on the way up. The active pill is a shared Framer Motion layout
+   that springs between tabs.
+   ======================================== */
+.tabbar {
+  transition:
+    opacity 500ms ease,
+    transform 600ms var(--ease-out-strong);
+}
+html[data-intro] .tabbar {
+  opacity: 0;
+  transform: translateY(24px);
+}
+.tabbar-nav {
+  padding: 6px;
+  transition: padding 420ms var(--ease-out-strong);
+}
+.tabbar-nav[data-compact] {
+  padding: 4px;
+}
+.tab {
+  /* Five tabs share the screen, less the bar's gutters, padding and border:
+     at a fixed 64px they ran off both edges of a 320px phone. */
+  min-width: min(64px, (100vw - 46px) / 5);
+  min-height: 54px;
+  padding-inline: clamp(4px, 2vw, 10px);
+  transition:
+    min-width 420ms var(--ease-out-strong),
+    min-height 420ms var(--ease-out-strong),
+    padding 420ms var(--ease-out-strong),
+    transform 150ms ease;
+}
+.tab-label {
+  display: grid;
+  grid-template-rows: 1fr;
+  margin-top: 3px;
+  transition:
+    grid-template-rows 420ms var(--ease-out-strong),
+    margin-top 420ms var(--ease-out-strong),
+    opacity 220ms ease;
+}
+.tab-label > span {
+  min-height: 0;
+}
+[data-compact] .tab {
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 4px;
+}
+[data-compact] .tab-label {
+  grid-template-rows: 0fr;
+  margin-top: 0;
+  opacity: 0;
+}
+/* A phone on its side has no height to spare: icons only, always (the names
+   stay for screen readers). */
+@media (orientation: landscape) and (max-height: 500px) {
+  .tabbar-nav {
+    padding: 4px;
+  }
+  .tab {
+    min-height: 44px;
+  }
+  .tab-label {
+    grid-template-rows: 0fr;
+    margin-top: 0;
+    opacity: 0;
+  }
+}

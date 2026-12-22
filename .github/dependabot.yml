@@ -1,0 +1,46 @@
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    # The first group that matches a package takes it.
+    groups:
+      # Released together and expected to stay on the same version.
+      next:
+        patterns: ["next", "@next/*", "eslint-config-next"]
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+      embedpdf:
+        patterns: ["@embedpdf/*"]
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      # The plugins inside eslint-config-next accept ESLint up to 9.
+      - dependency-name: eslint
+        update-types: ["version-update:semver-major"]
+      # eslint-config-next and typescript-eslint need TypeScript below 6.1.
+      - dependency-name: typescript
+        update-types:
+          ["version-update:semver-major", "version-update:semver-minor"]
+      # 3.x is a rewrite without the scroll, viewport, zoom and
+      # document-manager plugins the resume viewer uses.
+      - dependency-name: "@embedpdf/*"
+        update-types: ["version-update:semver-major"]
+      # Follows the Node version CI runs (22).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/setup
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ["*"]

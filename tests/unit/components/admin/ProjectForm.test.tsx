@@ -362,6 +362,24 @@ describe("<ProjectForm />", () => {
     });
   });
 
+  it("reports a save that throws and lets the admin try again", async () => {
+    const onClose = vi.fn();
+    actions.createProject.mockRejectedValueOnce(new Error("duplicate key"));
+    const { user } = renderWithUser(<ProjectForm onClose={onClose} />);
+
+    await user.click(screen.getByRole("button", { name: "Create Project" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /couldn.t be saved.*slug/i
+    );
+    expect(onClose).not.toHaveBeenCalled();
+
+    // The button works again, and a good save clears the message.
+    await user.click(screen.getByRole("button", { name: "Create Project" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   describe("closing", () => {
     it("closes from Cancel without saving", async () => {
       const onClose = vi.fn();

@@ -15,7 +15,7 @@ import landingData from "@/data/landing.json";
 import personalData from "@/data/personal.json";
 import usesData from "@/data/uses.json";
 import { envConfig } from "@/utils/envConfig";
-import { cleanUrl, cleanUrls } from "@/utils/formatters";
+import { calendarTime, cleanUrl, cleanUrls } from "@/utils/formatters";
 
 /**
  * Helper to clean project data from the database
@@ -26,6 +26,19 @@ function mapProject(p: Project): Project {
     thumbnail: cleanUrl(p.thumbnail),
     images: cleanUrls(p.images),
   };
+}
+
+/**
+ * Newest first; the higher id wins a tie, so the order never changes between
+ * reads. Sorted here, not in SQL: the dates are stored as loose text
+ * ("2026-07-13", "May 2026").
+ */
+function newestProjectsFirst(a: Project, b: Project): number {
+  return calendarTime(b.createdAt) - calendarTime(a.createdAt) || b.id - a.id;
+}
+
+function newestBlogsFirst(a: Blog, b: Blog): number {
+  return calendarTime(b.date) - calendarTime(a.date) || (a.id < b.id ? -1 : 1);
 }
 
 export function getPersonalData(): PersonalData {
@@ -51,7 +64,7 @@ export const getAllProjects = cache(
         .select()
         .from(projects)
         .where(eq(projects.hide, false));
-      return result.map(mapProject);
+      return result.map(mapProject).sort(newestProjectsFirst);
     },
     ["all-projects"],
     { tags: ["projects"], revalidate: 3600 }
@@ -65,7 +78,10 @@ export const getFeaturedProjects = cache(
         .select()
         .from(projects)
         .where(eq(projects.featured, true));
-      return result.filter((p) => !p.hide).map(mapProject);
+      return result
+        .filter((p) => !p.hide)
+        .map(mapProject)
+        .sort(newestProjectsFirst);
     },
     ["featured-projects"],
     { tags: ["projects"], revalidate: 3600 }
@@ -132,7 +148,7 @@ export const getAllBlogs = cache(
   unstable_cache(
     async (): Promise<Blog[]> => {
       const result = await db.select().from(blogs).where(eq(blogs.hide, false));
-      return result.map(toBlog);
+      return result.map(toBlog).sort(newestBlogsFirst);
     },
     ["all-blogs"],
     { tags: ["blogs"], revalidate: 3600 }

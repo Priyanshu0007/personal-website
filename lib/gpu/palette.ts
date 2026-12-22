@@ -1,7 +1,7 @@
 /**
  * The WebGPU scenes take their colours from the Glacier CSS tokens, so the
  * canvas always matches the page (and follows the theme). Keep those tokens
- * plain hex in globals.css.
+ * plain hex in app/styles/tokens.css.
  */
 export type Rgb = readonly [number, number, number];
 

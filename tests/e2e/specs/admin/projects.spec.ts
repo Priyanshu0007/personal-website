@@ -224,20 +224,10 @@ test.describe("create", () => {
 });
 
 test.describe("database constraints", () => {
-  // The rejected Server Action surfaces as an uncaught error in the page.
-  test.use({ allowPageErrors: true });
-
-  test("a duplicate slug is refused by the database", async ({
+  test("a duplicate slug is refused and the form says so", async ({
     page,
     services,
   }) => {
-    // The form has no error handling for a failed save, so the rejected
-    // Server Action surfaces as an uncaught error in the page.
-    test.info().annotations.push({
-      type: "known-issue",
-      description:
-        "ProjectForm does not catch failed saves; the modal stays in 'Saving…'.",
-    });
     const dashboard = new AdminDashboardPage(page);
     await dashboard.goto();
 
@@ -252,7 +242,10 @@ test.describe("database constraints", () => {
     });
     await dashboard.submit();
 
-    await expect(dashboard.modal).toBeVisible();
+    await expect(dashboard.modal.getByRole("alert")).toContainText(/slug/i);
+    await expect(
+      dashboard.modal.getByRole("button", { name: "Create Project" })
+    ).toBeEnabled();
     const rows = await services.sql(
       "SELECT title FROM projects WHERE slug = 'orbit-analytics'"
     );

@@ -4,6 +4,8 @@
  * the pages expect.
  */
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
+import { eq } from "drizzle-orm";
+import { projects } from "@/db/schema";
 import {
   getAllProjects,
   getFeaturedProjects,
@@ -72,7 +74,47 @@ describe("lib/data (real database)", () => {
       );
     });
 
-    it("getAdjacentProjects walks the visible list in stored order", async () => {
+    it("lists projects newest first, whatever order they were stored in", async () => {
+      await testDb.reset();
+      await seedProjects(testDb.db, [
+        buildProject({ slug: "spring", createdAt: "Mar 2025", featured: true }),
+        buildProject({
+          slug: "winter",
+          createdAt: "2026-01-10",
+          featured: true,
+        }),
+        buildProject({
+          slug: "autumn",
+          createdAt: "Sept 2025",
+          featured: true,
+        }),
+      ]);
+
+      const newestFirst = ["winter", "autumn", "spring"];
+      expect((await getAllProjects()).map((p) => p.slug)).toEqual(newestFirst);
+      expect((await getFeaturedProjects()).map((p) => p.slug)).toEqual(
+        newestFirst
+      );
+    });
+
+    it("keeps one order for projects of the same date after an edit", async () => {
+      await testDb.reset();
+      await seedProjects(testDb.db, [
+        buildProject({ slug: "one", createdAt: "2025-05-01" }),
+        buildProject({ slug: "two", createdAt: "2025-05-01" }),
+        buildProject({ slug: "three", createdAt: "2025-05-01" }),
+      ]);
+      // Postgres moves an updated row to the end of an unordered read.
+      await testDb.db
+        .update(projects)
+        .set({ title: "Edited" })
+        .where(eq(projects.slug, "one"));
+
+      const slugs = (await getAllProjects()).map((p) => p.slug);
+      expect(slugs).toEqual(["three", "two", "one"]);
+    });
+
+    it("getAdjacentProjects walks the visible list, newest first", async () => {
       const ordered = (await getAllProjects()).map((p) => p.slug);
       const middle = ordered[1];
       if (!middle) throw new Error("need at least 2 projects");
@@ -100,6 +142,17 @@ describe("lib/data (real database)", () => {
       const ids = (await getAllBlogs()).map((b) => b.id);
       expect(ids).toHaveLength(blogCatalog.length - 1);
       expect(ids).not.toContain("draft-post");
+    });
+
+    it("getAllBlogs lists the newest post first", async () => {
+      await testDb.reset();
+      await seedBlogs(testDb.db, [
+        buildBlog({ id: "old", date: "2024-02-01" }),
+        buildBlog({ id: "new", date: "2026-03-01" }),
+        buildBlog({ id: "middle", date: "Mar 3, 2025" }),
+      ]);
+      const ids = (await getAllBlogs()).map((b) => b.id);
+      expect(ids).toEqual(["new", "middle", "old"]);
     });
 
     it("getBlogById finds visible blogs and hides drafts", async () => {

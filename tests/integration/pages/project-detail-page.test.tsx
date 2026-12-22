@@ -26,11 +26,13 @@ const PROJECTS = [
   buildProject({
     slug: "first",
     title: "First Project",
+    createdAt: "2025-03-01",
     category: "react-js",
   }),
   buildProject({
     slug: "weather",
     title: "Weather Now",
+    createdAt: "2025-02-01",
     category: "next-js",
     description: "Hyper-local forecasts.",
     longDescription: "Paragraph one.\n\nParagraph two.",
@@ -47,6 +49,7 @@ const PROJECTS = [
   buildProject({
     slug: "no-links",
     title: "No Links",
+    createdAt: "2025-01-01",
     category: "other",
     liveUrl: null,
     githubUrl: null,
