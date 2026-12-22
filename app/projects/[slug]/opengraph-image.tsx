@@ -206,7 +206,8 @@ export default async function Image({
             color: "#71717A",
           }}
         >
-          priyanshugupta.in/projects/{slug}
+          {/* One string: Satori refuses a div with several text children. */}
+          {`priyanshugupta.in/projects/${slug}`}
         </div>
       </div>
     </div>,

@@ -125,15 +125,6 @@ test("project pages share their first screenshot as og:image", async ({
 });
 
 test("the generated project Open Graph image renders", async ({ request }) => {
-  // KNOWN BUG: app/projects/[slug]/opengraph-image.tsx has a <div> with two
-  // child nodes ("…/projects/" + slug) and no `display: flex`, so Satori
-  // throws for every project and the response is aborted.
-  test.fail();
-  test.info().annotations.push({
-    type: "known-bug",
-    description:
-      "project opengraph-image throws: div needs display:flex for multiple children",
-  });
   const res = await request.get("/projects/orbit-analytics/opengraph-image");
   expect(res.status()).toBe(200);
   expect(res.headers()["content-type"]).toBe("image/png");

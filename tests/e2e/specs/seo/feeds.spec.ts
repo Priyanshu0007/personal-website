@@ -103,14 +103,7 @@ test("the favicon is served", async ({ request }) => {
 });
 
 test("the linked Apple touch icon is served", async ({ page, request }) => {
-  // KNOWN BUG: the page links /apple-icon.svg but that URL returns 404.
   // Next.js only serves the apple-icon file convention as .png/.jpg/.jpeg.
-  test.fail();
-  test.info().annotations.push({
-    type: "known-bug",
-    description:
-      "<link rel=apple-touch-icon href=/apple-icon.svg> points to a 404",
-  });
   await page.goto("/");
   const href = await page
     .locator('link[rel="apple-touch-icon"]')
@@ -118,4 +111,5 @@ test("the linked Apple touch icon is served", async ({ page, request }) => {
   expect(href).toBeTruthy();
   const res = await request.get(href!);
   expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toBe("image/png");
 });
