@@ -37,7 +37,7 @@ A personal portfolio/developer website built with **Next.js 16.5** (App Router),
 | Analytics        | Firebase Analytics + Microsoft Clarity         |
 | Theme            | `next-themes` (light/dark, class-based)        |
 | Fonts            | Inter Tight (text), JetBrains Mono (labels)    |
-| Package Manager  | npm (with bun.lock also present)               |
+| Package Manager  | npm                                            |
 | Linting          | ESLint 9 (flat config) + `eslint-config-next`  |
 | Formatting       | Prettier 3 + `prettier-plugin-tailwindcss`     |
 | Unit/Integration | Vitest 5 + React Testing Library + jsdom       |
@@ -52,7 +52,8 @@ A personal portfolio/developer website built with **Next.js 16.5** (App Router),
 ├── app/                    # Next.js App Router pages & layouts
 │   ├── layout.tsx          # Root layout (fonts, SEO, JSON-LD, providers)
 │   ├── page.tsx            # Landing: intro, hero production line (with the loop stepper), statement, open source, questions, work stack, writing, hobbies (OffTheClock), contact
-│   ├── globals.css         # Design system tokens + all global styles
+│   ├── globals.css         # Imports only: Tailwind, Lenis, then app/styles/ in cascade order
+│   ├── styles/             # Global styles by area: tokens, base, layout, intro, controls, hero, landing, blogs, inner-pages, admin, uses, motion, chrome
 │   ├── admin/              # Protected admin dashboard (NextAuth proxy)
 │   │   ├── login/          # OTP-based login page
 │   │   └── page.tsx        # Admin dashboard (CRUD for projects & blogs)
@@ -141,13 +142,14 @@ A personal portfolio/developer website built with **Next.js 16.5** (App Router),
 
 ### 3. Styling — Tailwind CSS 4 + Glacier Design System
 
-- This project uses **Tailwind CSS 4** with the `@tailwindcss/postcss` plugin — NOT `tailwind.config.js`. Configuration lives in `app/globals.css` via the `@theme` directive.
+- This project uses **Tailwind CSS 4** with the `@tailwindcss/postcss` plugin — NOT `tailwind.config.js`. Configuration lives in `app/styles/tokens.css` via the `@theme` directive.
 - The design language is **Glacier**: a cool off-white (`--color-bg`) and deep ink (`--color-text`) base, a pale steel-blue world (`--color-world`) with clay-white blocks (`--color-clay`, shaded toward `--color-world-shade`), one electric-indigo accent (`--color-primary`, tint `--color-primary-soft`) and a coral signal colour (`--color-signal`) for live things. Mono labels use JetBrains Mono (`.eyebrow`, `font-mono`). The old pastel names (`--color-sky`, `sage`, …) still exist but map to glacier tints. The WebGPU scene reads the world colours from CSS, so keep them plain hex.
-- **Design tokens** are defined as CSS custom properties in `app/globals.css` under `@theme` and `:root`.
+- **Design tokens** are defined as CSS custom properties in `app/styles/tokens.css` under `@theme` and `:root`.
+- `app/globals.css` only imports: put rules in the matching `app/styles/*.css` file. The import order is the cascade, so add a new area's file before `motion.css`.
 - **Dark mode** is class-based (`.dark` class). Dark theme tokens override light tokens seamlessly.
 - Custom cursors are used (SVG files in `/public`).
 - Use existing design tokens rather than inventing ad-hoc values.
-- Common classes: `.btn` (`.btn-primary`, `.btn-ghost`, `.btn-sm`, with `.btn-icon` for a trailing Lucide icon), `.eyebrow`, `.display`, `.display-md`, `.bp-rule`, `.link-draw`, `.square-list`, `.ink-panel`, `.chip`, `.stat-number`, `.hobby-card`, `.skeleton-block`. The older `.glass-*` names (`.glass-btn`, `.glass-card`, `.glass-input`…) are kept and re-skinned for inner pages — check `globals.css` before creating new utility classes.
+- Common classes: `.btn` (`.btn-primary`, `.btn-ghost`, `.btn-sm`, with `.btn-icon` for a trailing Lucide icon), `.eyebrow`, `.display`, `.display-md`, `.bp-rule`, `.link-draw`, `.square-list`, `.ink-panel`, `.chip`, `.stat-number`, `.hobby-card`, `.skeleton-block`. Text inputs use `.glass-input` / `.glass-textarea`. Check `app/styles/` before creating new utility classes.
 - Put new component classes inside `@layer components` so Tailwind utilities (e.g. `hidden md:inline-flex`) can still override them.
 - Anything `sr-only`/absolutely positioned inside a horizontal scroller needs a positioned ancestor inside that scroller, or it widens the page on phones.
 
@@ -156,7 +158,7 @@ A personal portfolio/developer website built with **Next.js 16.5** (App Router),
 - **Server Components by default** — use `"use client"` only when necessary (event handlers, hooks, browser APIs).
 - Client components that need `"use client"` should be as small as possible, wrapping minimal interactivity.
 - Use Framer Motion for animations — established patterns: the navbar pill narrowing on scroll, the mobile tab bar's shared `layoutId` pill (spring) with labels that fold while scrolling down, scroll-linked reveals (`useScroll`/`useTransform`), the questions panel's scroll zoom (its brackets open from "( )" and the pills resolve out of a blur, tied to the scroll) and the hero stepper (progress segments on phones).
-- **Scroll reveals**: add `data-reveal` (and an inline `--reveal-i` to stagger siblings) to fade an element up as it enters the viewport. It is pure CSS (`animation-timeline: view()` in `globals.css`): no JS, no DOM writes, so it is safe on streamed Suspense content (a JS observer that added attributes caused hydration mismatches). Browsers without view timelines, and reduced motion, just show the element. The keyframes animate `translate`, so they don't clash with `transform` hovers.
+- **Scroll reveals**: add `data-reveal` (and an inline `--reveal-i` to stagger siblings) to fade an element up as it enters the viewport. It is pure CSS (`animation-timeline: view()` in `app/styles/landing.css`): no JS, no DOM writes, so it is safe on streamed Suspense content (a JS observer that added attributes caused hydration mismatches). Browsers without view timelines, and reduced motion, just show the element. The keyframes animate `translate`, so they don't clash with `transform` hovers.
 - **Scroll handlers**: read layout (`scrollY`, `getBoundingClientRect`) in Framer Motion's `frame.read` and write styles in `frame.render`, never in a bare `requestAnimationFrame` (a read after another callback's writes forces a layout of the whole page). Don't write to storage on every scroll event; debounce it.
 - **Smooth scroll**: `components/layout/SmoothScroll.tsx` runs Lenis site-wide (off under reduced motion and on `/admin`). Nested scrollers (the PDF viewer) need nothing: `allowNestedScroll` lets them scroll natively while they have room and hands the wheel back to the page at their edges. Add `data-lenis-prevent` only to something that must keep the wheel to itself (modals, admin forms): Lenis's CSS gives it `overscroll-behavior: contain`, so the page won't scroll under the pointer (that froze `/resume`). `getLenis()` returns the instance.
 - **WebGPU**: `lib/gpu/worldScene.ts` is written with TypeGPU using WGSL bodies (no `unplugin-typegpu`: it has no Turbopack integration). Import it dynamically from client code only, and only after `hasWebGPU()` (`lib/gpu/support.ts`) finds an adapter, so browsers without one never download TypeGPU; the SVG still from `lib/gpu/worldLayout.ts` (`buildStill`, which drops faces outside the picture) is the server-rendered, no-WebGPU and reduced-motion picture. It renders as one inner-HTML string (`stillMarkup`), not hundreds of React elements, and its animated arc sits in its own small SVG layer, paused when hidden or off screen (`data-idle`). WGSL reserves many everyday words (`active`, `cast`, `filter`, `target`, `type`, …): never use them as struct fields or locals, or the scene silently falls back to the still. Scroll fades in `HeroWorld` use function-form `useTransform`; the range form gets handed to a native ViewTimeline with the wrong range.
@@ -169,7 +171,7 @@ A personal portfolio/developer website built with **Next.js 16.5** (App Router),
   - Station labels are DOM pills placed each frame through `scene.setFrameListener`; the still draws them as SVG text. The legend copy is `hero.storyHint` in `data/landing.json`.
   - Phones: a finger pokes the scene only on a tap (`click`), never on the `pointerdown` that starts a swipe; touch devices render `lite`; overlays above the live canvas use solid surfaces, because a `backdrop-filter` is redrawn every frame.
 - **Hero on small screens**: the copy and the scroll hint are rows of one grid (`.world-hero`), sized to `100svh` minus the two bars. Never position the hint (or anything else) absolutely over the copy: it printed across the buttons on most phones. A size container query (`world-hero`) tightens the copy and drops the hint when the space runs out. The pinned `.world-stage` is `100svh`, but the picture inside it (`.world-view`, which the canvas is measured from) is `100lvh`, so no strip of page shows when a phone's toolbar folds away; anything that must follow the toolbar uses `100svh - 100dvh`, as `.world-steps` does. Check phones at their size **with the browser's bars showing** (390×664, not 390×844).
-- **Phones held sideways**: `SHORT_LANDSCAPE` (`lib/hooks/useMediaQuery.ts`, the same query as in `globals.css`) unpins the hero and turns the hobby wheel into its grid, like reduced motion does: Safari leaves ~220px there, too little for a pinned screen. The tab bar keeps to its icons. Give any new pinned section the same way out.
+- **Phones held sideways**: `SHORT_LANDSCAPE` (`lib/hooks/useMediaQuery.ts`, the same query as in `app/styles/`) unpins the hero and turns the hobby wheel into its grid, like reduced motion does: Safari leaves ~220px there, too little for a pinned screen. The tab bar keeps to its icons. Give any new pinned section the same way out.
 - **Hobby wheel**: "Off the clock" pins while you scroll and its cards ride a big wheel. `wheelTurn` maps the scroll to a turn (each card settles upright at the top for a moment), a Framer spring smooths it, and each card's transform is written directly: `(index - turn) * --wheel-step` degrees about a point `--wheel-r` below its top (the step is read from CSS). Don't drive it through a CSS variable on the stage (restyles the whole section every frame). The ring of ticks is static and glows in the current hobby's tone (`data-active`): don't rotate it, it is a huge layer. Clicking a card turns the wheel to it. Keep `--wheel-r` large next to the card size, or neighbouring cards collide near their bottoms. Reduced motion gets the plain grid.
 - **Hobby windows**: `lib/gpu/hobbyScene.ts` draws the four windows with one device and one pipeline, one canvas per window inside its card (the cards turn, so an overlay canvas can't follow them). It boots only when the section nears the viewport, draws only while visible and only the windows on screen (`setVisible`), and its governor steps resolution and frame rate down under slow frames (and back up), never stopping the loop. Pointer positions come from `offsetX/Y`, which already undo the card's turn. Without WebGPU the windows keep their CSS art; reduced motion gets one still frame.
 - **Work stack**: from md up the project cards are sticky; `StackList` writes `--depth` (how many cards lie on top) on each `.stack-card`, and buried cards narrow from their top edge and dim.
@@ -192,7 +194,7 @@ A personal portfolio/developer website built with **Next.js 16.5** (App Router),
 ### 5. Data Flow
 
 - **Static data** (personal info, landing page content) → JSON files in `data/` → accessed via `lib/data.ts` helper functions (`getPersonalData()`, `getLandingData()`).
-- **Dynamic data** (projects, blogs) → Neon PostgreSQL → Drizzle ORM queries in `lib/data.ts`.
+- **Dynamic data** (projects, blogs) → Neon PostgreSQL → Drizzle ORM queries in `lib/data.ts`. Lists come back newest first (sorted there with `calendarTime`, since dates are stored as loose text).
 - **Mutations** → Server Actions in `actions/` directory (validated with Zod schemas).
 - Always call `revalidatePath()` after mutations to bust the cache for affected routes.
 - All environment variables are accessed through `utils/envConfig.ts` — never read `process.env` directly in components.
@@ -390,7 +392,7 @@ All env vars are accessed via `utils/envConfig.ts`. See `.env.example` for the f
 - Don't read `process.env` directly — use `utils/envConfig.ts`.
 - Don't add new icon libraries — use `lucide-react`.
 - Don't add new font families — use Inter Tight (UI and headings) and JetBrains Mono (labels and numbers), loaded with `next/font/google` in `app/layout.tsx`. When fonts change, update `tests/e2e/support/google-fonts-mock.cjs` too.
-- Don't use inline styles for theming — use the design tokens from `globals.css`.
+- Don't use inline styles for theming — use the design tokens from `app/styles/tokens.css`.
 - Don't create API routes for operations that should be Server Actions (mutations).
 - Don't use `pages/` directory — this is an App Router project only.
 - Don't skip Zod validation on server-side inputs.

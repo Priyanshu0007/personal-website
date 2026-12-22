@@ -91,13 +91,10 @@ tests/e2e/
 
 ## Known bugs encoded in the suite
 
-| Area  | Bug                                                                                                                       |
-| ----- | ------------------------------------------------------------------------------------------------------------------------- |
-| API   | `/api/projects`, `/api/projects/[slug]`, `/api/blogs` and `/api/home` return hidden items.                                |
-| SEO   | Project OG images (`app/projects/[slug]/opengraph-image.tsx`) fail to render: a multi-child `div` has no `display: flex`. |
-| SEO   | The linked Apple touch icon `/apple-icon.svg` returns 404 (Next doesn't support SVG for `apple-icon`).                    |
-| A11y  | `id="theme-toggle"` is duplicated (desktop + mobile).                                                                     |
-| Admin | The fixed site navbar covers the dashboard's Logout button on desktop, so it can only be reached by keyboard.             |
-| Admin | Saving a project with a duplicate slug throws and leaves the form stuck on "Saving…".                                     |
+| Area  | Bug                                                                                                           |
+| ----- | ------------------------------------------------------------------------------------------------------------- |
+| API   | `/api/projects`, `/api/projects/[slug]`, `/api/blogs` and `/api/home` return hidden items.                    |
+| A11y  | `id="theme-toggle"` is duplicated (desktop + mobile).                                                         |
+| Admin | The fixed site navbar covers the dashboard's Logout button on desktop, so it can only be reached by keyboard. |
 
 Other findings are noted next to the relevant tests (soft 404s on routes with `loading.tsx`, no `aria-current` on the mobile tabs, gallery thumbnails and admin toggles that can't be reached by keyboard).
