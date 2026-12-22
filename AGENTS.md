@@ -270,6 +270,7 @@ Full guide: `tests/README.md`. Key rules:
     - Create content with `uniqueId()` and delete it through the admin UI.
     - Never assert on totals.
     - Give every login test its own `LOGIN_ADMINS[n]`.
+  - **Measure a settled page.** CI runners are slow, so an animation your machine finishes in time is still moving there. Before reading a position or size, stop the animation (`settleHero()` in `mobile.spec.ts` for the hero's entrance), and compare elements read in the same instant: two `boundingBox()` calls are two moments. The hero's buttons share a row, yet read 9–16px apart on CI and turned #18 red after passing locally every time.
   - Write known app bugs as `test.fail()` + a `known-bug` annotation; remove it once the bug is fixed.
 - Test files are type-checked by `tsc` and `next build` — the strict TypeScript rules apply to them too. `_`-prefixed unused params are allowed in `tests/`.
 
@@ -330,9 +331,20 @@ Full guide: `tests/README.md`. Key rules:
 | `npm run test:e2e:ui`      | Playwright UI mode                                                               |
 | `npm run test:e2e:report`  | Open the last Playwright HTML report                                             |
 
+### Before committing
+
+Finish each step that applies before you commit:
+
+1. **Every change:** `npm run check` exits 0.
+2. **Changes to app code, styles or E2E specs:** `CI=1 npm run test:e2e` exits 0. `check` leaves E2E out. `CI=1` gives it CI's retries and worker count; when port 3100 or 4010 is taken, set `E2E_APP_PORT` and `E2E_SERVICES_PORT`.
+3. **New or changed E2E specs:** every measurement follows "Measure a settled page" (section 12), and the spec passes with `--repeat-each=10`. Repeating on a fast machine doesn't expose slow-runner races, so re-read the measurements too.
+4. **A test that failed or was flaky:** repeat it on `main` as well. Report it as an existing flake only if it fails there too; otherwise treat it as yours.
+
+After pushing, a PR is ready to merge once its E2E job is green: when a spec fails there, the admin specs don't run at all.
+
 ### CI
 
-`.github/workflows/ci.yml` runs on pushes and PRs to `main` and `development`, as parallel jobs: **Types** (`npm run typecheck`), **Lint & format** (`npm run lint`, `npm run format:check`), **Dependency audit** (`audit:prod`, `audit:all`, `npm audit signatures`; also every Monday on a schedule), **Dependency review** (PRs only: fails on a newly added package with a moderate+ advisory), **Unit & integration tests** (`npm run test:coverage`, with thresholds) and **E2E tests**. Shared setup lives in `.github/actions/setup`. Run `npm run check` before pushing.
+`.github/workflows/ci.yml` runs on pushes and PRs to `main` and `development`, as parallel jobs: **Types** (`npm run typecheck`), **Lint & format** (`npm run lint`, `npm run format:check`), **Dependency audit** (`audit:prod`, `audit:all`, `npm audit signatures`; also every Monday on a schedule), **Dependency review** (PRs only: fails on a newly added package with a moderate+ advisory), **Unit & integration tests** (`npm run test:coverage`, with thresholds) and **E2E tests**. Shared setup lives in `.github/actions/setup`.
 
 - A dev-only advisory that can't be fixed without a breaking upgrade (today: esbuild under `drizzle-kit`, moderate) is tolerated by `audit:all`. Anything reaching production is not.
 - Coverage thresholds live in `vitest.config.mts`. Raise them as coverage grows; never lower them to get a change through. The WebGPU scene files (`lib/gpu/*Scene.ts`) are excluded: their components are tested against mocked scenes, and the scenes run in `tests/e2e/specs/gpu`.
@@ -370,8 +382,7 @@ All env vars are accessed via `utils/envConfig.ts`. See `.env.example` for the f
 - Export `metadata` from every page for SEO.
 - Use `cleanUrl()`/`cleanUrls()` when processing user-submitted URLs.
 - Test with `npm run build` — it must pass without errors.
-- Run `npm run check` (types, lint, format, tests with coverage) — it must pass; add or update tests alongside every change.
-- Run `npm run format` before finalizing changes.
+- Add or update tests alongside every change, and go through [Before committing](#before-committing).
 
 ### ❌ Don't
 
