@@ -223,4 +223,22 @@ test.describe("intro loader", () => {
     await expect(page.locator("html")).not.toHaveAttribute("data-intro");
     await expect(loader).toBeHidden();
   });
+
+  test("lets go as soon as the visitor scrolls", async ({ page, context }) => {
+    // A new tab is a new session, so the intro plays again. The page's code
+    // never arrives: only the inline boot script is there to answer.
+    await page.close();
+    const fresh = await context.newPage();
+    await fresh.route("**/_next/static/chunks/**/*.js", () => {});
+    await fresh.goto("/", { waitUntil: "commit" });
+    const html = fresh.locator("html");
+    await expect(html).toHaveAttribute("data-intro", /play|out/);
+    await fresh.mouse.move(200, 300);
+    await fresh.mouse.wheel(0, 200);
+    await expect(html).toHaveAttribute("data-intro", "out");
+    await fresh.mouse.wheel(0, 200);
+    await expect
+      .poll(() => fresh.evaluate(() => window.scrollY))
+      .toBeGreaterThan(0);
+  });
 });

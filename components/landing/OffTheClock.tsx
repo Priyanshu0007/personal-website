@@ -19,6 +19,7 @@ import { Bike, Dumbbell, Gamepad2, Waves } from "lucide-react";
 import { getLenis } from "@/components/layout/SmoothScroll";
 import { readPalette } from "@/lib/gpu/palette";
 import { hasWebGPU } from "@/lib/gpu/support";
+import { SHORT_LANDSCAPE, useMediaQuery } from "@/lib/hooks/useMediaQuery";
 import { usePrefersReducedMotion } from "@/lib/hooks/usePrefersReducedMotion";
 import type { HobbyScene } from "@/lib/gpu/hobbyScene";
 import type { HobbyIcon, OffTheClockData } from "@/types";
@@ -109,13 +110,16 @@ function WheelCard({
  * a ring of tick marks that lights up in the current hobby's colour. The
  * turn follows the scroll through a spring, so the wheel glides between
  * scroll ticks instead of stepping with them; clicking a card turns the
- * wheel to it. Under reduced motion it is a plain
- * grid. The GPU only starts once the section is near the viewport and only
+ * wheel to it. Under reduced motion, and on a phone held sideways, it is a
+ * plain grid. The GPU only starts once the section is near the viewport and only
  * draws the windows that are on screen. Without WebGPU each window keeps its
  * CSS art; under reduced motion it gets a single still frame.
  */
 export default function OffTheClock({ data }: { data: OffTheClockData }) {
   const reduce = usePrefersReducedMotion();
+  // A phone on its side can't fit a card between the bars: no wheel there.
+  const short = useMediaQuery(SHORT_LANDSCAPE);
+  const plain = reduce || short;
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
@@ -136,7 +140,7 @@ export default function OffTheClock({ data }: { data: OffTheClockData }) {
   });
   useMotionValueEvent(turn, "change", (value) => {
     const stage = stageRef.current;
-    if (!stage || reduce) return;
+    if (!stage || plain) return;
     const current = String(Math.round(value));
     if (stage.dataset.active !== current) stage.dataset.active = current;
   });
@@ -153,14 +157,14 @@ export default function OffTheClock({ data }: { data: OffTheClockData }) {
 
   // Back to the start when the wheel gives way to the grid.
   useEffect(() => {
-    if (reduce) stageRef.current?.setAttribute("data-active", "0");
-  }, [reduce]);
+    if (plain) stageRef.current?.setAttribute("data-active", "0");
+  }, [plain]);
 
   // Click a card: turn the wheel until it is upright at the top.
   useEffect(() => {
     const board = boardRef.current;
     const section = sectionRef.current;
-    if (!board || !section || reduce) return;
+    if (!board || !section || plain) return;
     const onClick = (event: MouseEvent) => {
       const card = (event.target as Element | null)?.closest(".hobby-card");
       if (!card || (event.target as Element).closest("a, button")) return;
@@ -179,7 +183,7 @@ export default function OffTheClock({ data }: { data: OffTheClockData }) {
     };
     board.addEventListener("click", onClick);
     return () => board.removeEventListener("click", onClick);
-  }, [count, reduce]);
+  }, [count, plain]);
 
   useEffect(() => {
     const boardEl = boardRef.current;
@@ -337,7 +341,7 @@ export default function OffTheClock({ data }: { data: OffTheClockData }) {
       ref={sectionRef}
       id="off-the-clock"
       className="hobby-section"
-      data-wheel={reduce ? undefined : ""}
+      data-wheel={plain ? undefined : ""}
       style={{ "--count": count } as CSSProperties}
     >
       <div ref={stageRef} className="hobby-stage" data-active="0">
@@ -365,7 +369,7 @@ export default function OffTheClock({ data }: { data: OffTheClockData }) {
                   index={i}
                   turn={turn}
                   step={step}
-                  wheel={!reduce}
+                  wheel={!plain}
                   hobby={hobby.icon}
                 >
                   <div

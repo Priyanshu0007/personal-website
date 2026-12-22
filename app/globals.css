@@ -671,8 +671,8 @@
 .intro {
   display: none;
 }
-html[data-intro="play"],
-html[data-intro="out"] {
+/* Locked only while the loader is up: it lets go as it starts to leave. */
+html[data-intro="play"] {
   overflow: hidden;
 }
 html[data-intro="play"] .intro,
@@ -683,8 +683,6 @@ html[data-intro="out"] .intro {
   display: grid;
   place-items: center;
   background-color: var(--color-world);
-  /* Fail-safe if hydration never happens: lift on its own. */
-  animation: intro-failsafe 400ms ease 3200ms forwards;
 }
 .intro > * {
   grid-area: 1 / 1;
@@ -737,14 +735,17 @@ html[data-intro="out"] .intro {
   stroke-width: 8;
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  animation: intro-draw 1600ms var(--ease-out-strong) 100ms forwards;
+  /* Drawn in full by INTRO_MIN_MS (lib/intro.ts), or the exit would jump. */
+  animation: intro-draw 900ms var(--ease-out-strong) forwards;
 }
 .intro-draw-late {
-  animation-delay: 300ms;
+  animation-delay: 100ms;
 }
 
 html[data-intro="out"] .intro {
-  animation: intro-out 700ms var(--ease-out-strong) 200ms forwards;
+  /* Clicks and taps already belong to the page underneath. */
+  pointer-events: none;
+  animation: intro-out 550ms var(--ease-out-strong) 100ms forwards;
 }
 html[data-intro="out"] .intro-mark {
   animation: intro-mark-out 420ms var(--ease-out-strong) forwards;
@@ -788,12 +789,6 @@ html[data-intro="out"] .intro-draw {
   }
 }
 @keyframes intro-out {
-  to {
-    opacity: 0;
-    visibility: hidden;
-  }
-}
-@keyframes intro-failsafe {
   to {
     opacity: 0;
     visibility: hidden;
@@ -902,16 +897,22 @@ html[data-intro="play"] [data-enter] > * {
   .world {
     position: relative;
     height: 520svh;
+    /* Ends the picture with the section; `hidden` would unpin the stage. */
+    overflow: clip;
   }
   .world-stage {
     position: sticky;
     top: 0;
     height: 100svh;
-    overflow: hidden;
   }
+  /* The picture reaches past the stage to the large viewport: at the stage's
+     height a strip of bare page showed under it once a phone's toolbar
+     folded away. The stage itself stays small: with a taller one, iOS Safari
+     stopped tinting its status bar to match the scene. */
   .world-view {
     position: absolute;
-    inset: 0;
+    inset: 0 0 auto;
+    height: 100lvh;
     overflow: hidden;
     background-color: var(--color-world);
     touch-action: pan-y;
@@ -1071,6 +1072,11 @@ html[data-intro="play"] [data-enter] > * {
     stroke: var(--color-world);
     stroke-width: 6px;
     stroke-linejoin: round;
+    transition: opacity 300ms ease;
+  }
+  /* Under the headline they would print through the copy. */
+  .world-stage:not([data-story]) .world-still-label {
+    opacity: 0;
   }
 
   /* Live district labels, placed by the scene every frame */
@@ -1170,15 +1176,40 @@ html[data-intro="play"] [data-enter] > * {
     box-shadow: 0 0 0 4px var(--color-primary-soft);
   }
 
-  /* Copy over the world */
+  /* Copy over the world. Three rows between the two bars: air, the copy, and
+     the scroll hint at the foot of the last one. With room to spare the
+     outer rows are equal and the copy sits in the middle; without, the hint
+     pushes the copy up. It is never laid over it. */
   .world-hero {
     position: absolute;
-    inset: 0;
+    inset: 0 0 auto;
     z-index: 2;
     display: grid;
-    place-items: center;
-    padding-top: 64px;
+    grid-template-rows: minmax(0, 1fr) auto minmax(min-content, 1fr);
+    justify-items: center;
+    height: 100svh;
+    padding-block: 80px calc(94px + env(safe-area-inset-bottom));
+    container: world-hero / size;
     pointer-events: none;
+  }
+  .world-hero > .container {
+    grid-row: 2;
+  }
+  .world-title {
+    margin-top: 1.25rem;
+  }
+  .world-summary {
+    max-width: 46ch;
+    margin-top: 1.5rem;
+    font-size: 1.125rem;
+    line-height: 1.375;
+  }
+  .world-cta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 2rem;
   }
   .world-hero::before {
     content: "";
@@ -1196,15 +1227,14 @@ html[data-intro="play"] [data-enter] > * {
     pointer-events: auto;
   }
   .world-scroll-hint {
-    position: absolute;
-    bottom: 112px;
-    left: 50%;
+    grid-row: 3;
+    align-self: end;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 10px;
     min-height: 44px;
-    transform: translateX(-50%);
+    margin-top: 20px;
     font-family: var(--font-mono);
     font-size: 0.6875rem;
     letter-spacing: 0.12em;
@@ -1238,12 +1268,58 @@ html[data-intro="play"] [data-enter] > * {
     }
   }
 
+  @media (max-width: 767px) {
+    .world-title {
+      font-size: clamp(2.125rem, 11.5vw, 3.25rem);
+    }
+    /* Side by side wherever both labels fit on one line, else two full
+       rows; either way they share the width evenly. */
+    .world-cta {
+      gap: 0.5rem;
+      width: 100%;
+      max-width: 24rem;
+    }
+    .world-cta > .btn {
+      flex: 1 1 auto;
+      padding-inline: 0.625rem;
+      font-size: 0.875rem;
+    }
+  }
+  @media (min-width: 768px) {
+    .world-hero {
+      padding-block: 96px 32px;
+    }
+    .world-summary {
+      font-size: 1.25rem;
+      line-height: 1.4;
+    }
+  }
+  /* Short screens: small phones with the browser's bars showing, low laptop
+     windows. Tighten the copy, and let the hint go before the copy does. */
+  @container world-hero (max-height: 480px) {
+    .world-title {
+      margin-top: 0.75rem;
+      font-size: clamp(2.125rem, min(11.5vw, 18cqh), 4.5rem);
+    }
+    .world-summary {
+      margin-top: 1rem;
+      font-size: 1rem;
+    }
+    .world-cta {
+      margin-top: 1.25rem;
+    }
+    .world-scroll-hint {
+      display: none;
+    }
+  }
+
   /* The stepper: 01 Plan … 04 Measure */
   .world-steps {
     position: absolute;
     z-index: 3;
     right: var(--container-padding);
-    bottom: 100px;
+    /* Follows the tab bar down when the browser's toolbar folds away. */
+    bottom: calc(100px + 100svh - 100dvh);
     left: var(--container-padding);
     padding: 6px;
     border: 1px solid var(--color-border);
@@ -1444,9 +1520,6 @@ html[data-intro="play"] [data-enter] > * {
       width: 380px;
       transform: translateY(-50%);
     }
-    .world-scroll-hint {
-      bottom: 32px;
-    }
     .world-interact-hint {
       position: absolute;
       z-index: 2;
@@ -1467,9 +1540,21 @@ html[data-intro="play"] [data-enter] > * {
     }
   }
 
-  /* Reduced motion: no pinning, the still and all four steps in flow */
+  /* Reduced motion, or a phone on its side: no pinning, the picture and all
+     four steps in flow */
   .world[data-static] {
     height: auto;
+  }
+  .world[data-static] .world-view {
+    height: 100%;
+  }
+  /* Framer leaves its last inline styles behind when the layout switches,
+     which hid the steps for good. */
+  .world[data-static] .world-hero,
+  .world[data-static] .world-steps {
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: none !important;
   }
   .world[data-static] .world-stage {
     position: relative;
@@ -1484,7 +1569,10 @@ html[data-intro="play"] [data-enter] > * {
   .world[data-static] .world-hero {
     position: relative;
     inset: auto;
-    padding-top: 0;
+    display: block;
+    height: auto;
+    padding-block: 0;
+    container-type: normal;
   }
   .world[data-static] .world-steps {
     position: relative;
@@ -1525,6 +1613,13 @@ html[data-intro="play"] [data-enter] > * {
     .world[data-static] .world-steps ol > li + li {
       border-top: 0;
       border-left: 1px solid var(--color-line);
+    }
+  }
+
+  @media (orientation: landscape) and (max-height: 500px) {
+    .world[data-static] .world-stage {
+      gap: 2rem;
+      padding: 92px 0 84px;
     }
   }
 
@@ -1920,8 +2015,9 @@ html[data-intro="play"] [data-enter] > * {
   /* Selected work: cards pile up from md; on phones they simply stack.
      `--depth` (from StackList) is how many cards lie on top of this one:
      buried cards narrow from their top edge and dim, so the pile reads as
-     a fan of ever narrower edges. */
-  @media (min-width: 768px) {
+     a fan of ever narrower edges. A window too low for a whole card doesn't
+     pin them: the next one would cover what never came into view. */
+  @media (min-width: 768px) and (min-height: 600px) {
     .stack-card {
       --stack-depth: min(var(--depth, 0), 4);
       position: sticky;
@@ -3690,9 +3786,11 @@ html[data-intro] .tabbar {
   padding: 4px;
 }
 .tab {
-  min-width: 64px;
+  /* Five tabs share the screen, less the bar's gutters, padding and border:
+     at a fixed 64px they ran off both edges of a 320px phone. */
+  min-width: min(64px, (100vw - 46px) / 5);
   min-height: 54px;
-  padding-inline: 10px;
+  padding-inline: clamp(4px, 2vw, 10px);
   transition:
     min-width 420ms var(--ease-out-strong),
     min-height 420ms var(--ease-out-strong),
@@ -3720,4 +3818,19 @@ html[data-intro] .tabbar {
   grid-template-rows: 0fr;
   margin-top: 0;
   opacity: 0;
+}
+/* A phone on its side has no height to spare: icons only, always (the names
+   stay for screen readers). */
+@media (orientation: landscape) and (max-height: 500px) {
+  .tabbar-nav {
+    padding: 4px;
+  }
+  .tab {
+    min-height: 44px;
+  }
+  .tab-label {
+    grid-template-rows: 0fr;
+    margin-top: 0;
+    opacity: 0;
+  }
 }

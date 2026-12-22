@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { cancelFrame, frame } from "framer-motion";
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
+import { isIntroPlaying } from "@/lib/intro";
 
 let instance: Lenis | null = null;
 
@@ -39,7 +40,8 @@ function step({ timestamp }: { timestamp: number }) {
  *   scroll position and every scroll-linked transform update in the same
  *   frame instead of trailing each other by one, which reads as jitter.
  * - It is paused while the landing intro holds the page
- *   (`<html data-intro>`); otherwise wheel input during the loader piles up
+ *   (`<html data-intro="play">`), and runs again as soon as the loader starts
+ *   to leave; otherwise wheel input during the loader piles up
  *   and the page jumps when the loader leaves.
  */
 export default function SmoothScroll() {
@@ -53,7 +55,7 @@ export default function SmoothScroll() {
 
     const syncIntro = () => {
       if (!instance) return;
-      if (html.dataset.intro) instance.stop();
+      if (isIntroPlaying()) instance.stop();
       else instance.start();
     };
     const start = () => {

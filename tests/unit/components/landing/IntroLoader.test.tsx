@@ -3,7 +3,7 @@ import { act, render, screen } from "@testing-library/react";
 import IntroLoader from "@/components/landing/IntroLoader";
 import {
   INTRO_EXIT_MS,
-  INTRO_MAX_MS,
+  INTRO_MIN_MS,
   markHeroReady,
   resetIntroSignals,
   whenIntroDone,
@@ -53,17 +53,37 @@ describe("<IntroLoader />", () => {
     expect(html.dataset.intro).toBeUndefined();
   });
 
-  it("never waits past the cap when the hero stays silent", async () => {
+  it("stays up for its shortest time when the hero is ready early", async () => {
     const start = Date.now();
     vi.spyOn(performance, "now").mockImplementation(() => Date.now() - start);
     html.dataset.intro = "play";
+    markHeroReady();
     render(<IntroLoader />);
 
-    await act(() => vi.advanceTimersByTimeAsync(INTRO_MAX_MS - 1));
+    await act(() => vi.advanceTimersByTimeAsync(INTRO_MIN_MS - 1));
     expect(html.dataset.intro).toBe("play");
-    // Lifts as soon as the cap passes (allowing one scheduler tick).
     await act(() => vi.advanceTimersByTimeAsync(100));
     expect(html.dataset.intro).toBe("out");
+  });
+
+  it("follows the boot script out, without waiting for the hero", async () => {
+    html.dataset.intro = "play";
+    render(<IntroLoader />);
+    await act(async () => {
+      html.dataset.intro = "out";
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    await expect(whenIntroDone()).resolves.toBeUndefined();
+    await act(() => vi.advanceTimersByTimeAsync(INTRO_EXIT_MS));
+    expect(html.dataset.intro).toBeUndefined();
+  });
+
+  it("cleans up an exit that began before React loaded", async () => {
+    html.dataset.intro = "out";
+    render(<IntroLoader />);
+    await act(() => vi.advanceTimersByTimeAsync(INTRO_EXIT_MS));
+    await expect(whenIntroDone()).resolves.toBeUndefined();
+    expect(html.dataset.intro).toBeUndefined();
   });
 
   it("releases the page if it unmounts mid-intro", async () => {

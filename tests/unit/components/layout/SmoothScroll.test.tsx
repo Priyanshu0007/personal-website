@@ -57,7 +57,8 @@ describe("<SmoothScroll />", () => {
     const { unmount } = render(<SmoothScroll />);
     expect(lenis.stop).toHaveBeenCalledTimes(1);
 
-    delete document.documentElement.dataset.intro;
+    // It scrolls again as the loader starts to leave, not once it has gone.
+    document.documentElement.dataset.intro = "out";
     await waitFor(() => expect(lenis.start).toHaveBeenCalledTimes(1));
     unmount();
   });

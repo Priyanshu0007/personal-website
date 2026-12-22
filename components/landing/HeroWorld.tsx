@@ -16,6 +16,7 @@ import {
   useScroll,
   useTransform,
 } from "framer-motion";
+import { SHORT_LANDSCAPE, useMediaQuery } from "@/lib/hooks/useMediaQuery";
 import { usePrefersReducedMotion } from "@/lib/hooks/usePrefersReducedMotion";
 import { ArrowUpRight } from "lucide-react";
 import { getLenis } from "@/components/layout/SmoothScroll";
@@ -203,8 +204,9 @@ interface HeroWorldProps {
  * ripple across the ground.
  *
  * Without WebGPU the server-rendered SVG still stays, zooming toward each
- * stage with CSS. Under reduced motion nothing is pinned: the still, the
- * headline and the stages simply stack.
+ * stage with CSS. Under reduced motion, and on a phone held sideways (too
+ * short for a pinned screen), nothing is pinned: the picture, the headline
+ * and the stages simply stack.
  */
 export default function HeroWorld({
   hero,
@@ -213,9 +215,13 @@ export default function HeroWorld({
 }: HeroWorldProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  /** The picture: taller than the stage while a phone's toolbar shows. */
+  const viewRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<WorldScene | null>(null);
   const reduce = usePrefersReducedMotion();
+  const short = useMediaQuery(SHORT_LANDSCAPE);
+  const staticLayout = reduce || short;
   const [live, setLive] = useState(false);
   const [active, setActive] = useState(-1);
 
@@ -265,15 +271,30 @@ export default function HeroWorld({
   );
 
   useMotionValueEvent(scrollYProgress, "change", (progress) => {
-    const position = storyAt(progress);
+    const position = staticLayout ? 0 : storyAt(progress);
     sceneRef.current?.setStory(position);
     setActive(stageAt(position));
+    // The still's own station labels wait for the headline to leave, like
+    // the live ones: under it they print through the copy.
+    stageRef.current?.toggleAttribute(
+      "data-story",
+      !staticLayout && progress > HEADLINE_OUT
+    );
   });
+
+  // Turning the phone swaps the layouts mid-story: the unpinned one shows
+  // the overview, the pinned one picks the story up where the scroll is.
+  useEffect(() => {
+    sceneRef.current?.setStory(
+      staticLayout ? 0 : storyAt(scrollYProgress.get())
+    );
+  }, [staticLayout, live, scrollYProgress]);
 
   useEffect(() => {
     const stage = stageRef.current;
+    const view = viewRef.current;
     const canvas = canvasRef.current;
-    if (!stage || !canvas) return;
+    if (!stage || !view || !canvas) return;
 
     let scene: WorldScene | null = null;
     let visible = true;
@@ -303,15 +324,10 @@ export default function HeroWorld({
       return () => intersectionObserver.disconnect();
     }
 
-    // The buildings rise out of the ground as the intro loader lifts. With
-    // no loader (a client navigation back here, or a reload later in the
-    // session) they must already stand on the first frame: rising in plain
-    // view read as the scene breaking apart and rebuilding.
-    const playIntro = isIntroPlaying();
     let disposed = false;
     const size = { width: 0, height: 0 };
     {
-      const rect = stage.getBoundingClientRect();
+      const rect = view.getBoundingClientRect();
       size.width = rect.width;
       size.height = rect.height;
     }
@@ -320,7 +336,7 @@ export default function HeroWorld({
     ];
 
     const toNdc = (clientX: number, clientY: number) => {
-      const rect = stage.getBoundingClientRect();
+      const rect = view.getBoundingClientRect();
       return {
         x: ((clientX - rect.left) / rect.width) * 2 - 1,
         y: 1 - ((clientY - rect.top) / rect.height) * 2,
@@ -341,7 +357,7 @@ export default function HeroWorld({
         }
         if (disposed) return;
         const { createWorldScene } = await import("@/lib/gpu/worldScene");
-        const rect = stage.getBoundingClientRect();
+        const rect = view.getBoundingClientRect();
         const memory =
           (navigator as Navigator & { deviceMemory?: number }).deviceMemory ??
           8;
@@ -371,7 +387,12 @@ export default function HeroWorld({
           });
         });
         scene.setStory(storyAt(scrollYProgress.get()));
-        if (!playIntro) scene.reveal(true);
+        // The buildings rise out of the ground as the intro loader lifts.
+        // With no loader up (a client navigation back here, a reload later
+        // in the session, or a visitor who scrolled it away before the scene
+        // was ready) they must already stand on the first frame: rising in
+        // plain view read as the scene breaking apart and rebuilding.
+        if (!isIntroPlaying()) scene.reveal(true);
         sync();
         await scene.firstFrame;
         if (disposed) return;
@@ -396,7 +417,7 @@ export default function HeroWorld({
       size.height = height;
       scene.resize(width, height, window.devicePixelRatio || 1);
     });
-    resizeObserver.observe(stage);
+    resizeObserver.observe(view);
     cleanups.push(() => resizeObserver.disconnect());
 
     document.addEventListener("visibilitychange", sync);
@@ -459,7 +480,8 @@ export default function HeroWorld({
   /** Scrolls the pinned section to a stage's camera stop. */
   const goTo = (index: number) => {
     const section = sectionRef.current;
-    if (!section) return;
+    // Unpinned, every step is already on the page.
+    if (!section || staticLayout) return;
     const top = section.getBoundingClientRect().top + window.scrollY;
     const travel = section.offsetHeight - window.innerHeight;
     const progress = LEAD + ((index + 1) / (STOPS - 1)) * (1 - LEAD - 0.04);
@@ -469,7 +491,8 @@ export default function HeroWorld({
     else window.scrollTo({ top: y, behavior: "smooth" });
   };
 
-  const zoomed = !live && active >= 0 ? focus[active] : undefined;
+  const zoomed =
+    !live && !staticLayout && active >= 0 ? focus[active] : undefined;
   const stillStyle: CSSProperties | undefined = zoomed
     ? {
         transformOrigin: `${zoomed.x * 100}% ${zoomed.y * 100}%`,
@@ -477,7 +500,9 @@ export default function HeroWorld({
       }
     : undefined;
 
-  const staticLayout = reduce === true;
+  // The stepper fades in while the camera is still on its way to the first
+  // stage. It opens on that stage: with none, phones showed an empty card.
+  const openStep = Math.max(active, 0);
 
   return (
     <section
@@ -489,6 +514,7 @@ export default function HeroWorld({
     >
       <div className="world-stage" ref={stageRef}>
         <div
+          ref={viewRef}
           className="world-view"
           data-live={live ? "" : undefined}
           aria-hidden="true"
@@ -555,7 +581,7 @@ export default function HeroWorld({
             </p>
             <h1
               id="hero-title"
-              className="display mt-5"
+              className="display world-title"
               style={{ "--enter-i": 1 } as CSSProperties}
             >
               {hero.headline.map((line, i) => (
@@ -565,13 +591,13 @@ export default function HeroWorld({
               ))}
             </h1>
             <p
-              className="text-text-secondary mt-6 max-w-[46ch] text-lg leading-snug md:text-xl"
+              className="world-summary"
               style={{ "--enter-i": 2 } as CSSProperties}
             >
               {hero.summary}
             </p>
             <div
-              className="mt-8 flex flex-wrap justify-center gap-3"
+              className="world-cta"
               style={{ "--enter-i": 3 } as CSSProperties}
             >
               <Link
@@ -613,13 +639,15 @@ export default function HeroWorld({
         >
           <ol>
             {stages.map((stage, i) => {
-              const current = staticLayout || active === i;
+              const current = staticLayout || openStep === i;
               return (
                 <li key={stage.title} data-current={current ? "" : undefined}>
                   <button
                     type="button"
                     className="world-step"
-                    aria-current={active === i ? "step" : undefined}
+                    aria-current={
+                      !staticLayout && active === i ? "step" : undefined
+                    }
                     onClick={() => goTo(i)}
                   >
                     {!staticLayout && (

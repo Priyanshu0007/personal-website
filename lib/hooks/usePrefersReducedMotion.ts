@@ -1,14 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-
-const QUERY = "(prefers-reduced-motion: reduce)";
-
-function subscribe(onChange: () => void) {
-  const media = window.matchMedia(QUERY);
-  media.addEventListener("change", onChange);
-  return () => media.removeEventListener("change", onChange);
-}
+import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
 
 /**
  * `prefers-reduced-motion`, safe to branch markup on. Framer's
@@ -18,9 +10,5 @@ function subscribe(onChange: () => void) {
  * real value (and any later change).
  */
 export function usePrefersReducedMotion(): boolean {
-  return useSyncExternalStore(
-    subscribe,
-    () => window.matchMedia(QUERY).matches,
-    () => false
-  );
+  return useMediaQuery("(prefers-reduced-motion: reduce)");
 }
