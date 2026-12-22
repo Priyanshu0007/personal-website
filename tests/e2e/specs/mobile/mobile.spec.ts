@@ -4,6 +4,7 @@
  */
 import { test, expect } from "@/tests/e2e/fixtures/test";
 import type { Page } from "@playwright/test";
+import landing from "@/data/landing.json";
 import personal from "@/data/personal.json";
 
 const tabBar = (page: Page) => page.getByRole("navigation", { name: "Tabs" });
@@ -130,4 +131,106 @@ test("the contact form can be submitted on a phone", async ({
 
   await expect(form.getByRole("alert")).toContainText("Success!");
   await services.waitForEmail({ replyTo: from });
+});
+
+/** Visible page sizes, with the browser's own bars showing where it has any. */
+const HERO_SIZES = [
+  { name: "smallest phone", width: 320, height: 568 },
+  { name: "small Android", width: 360, height: 560 },
+  { name: "Android", width: 360, height: 640 },
+  { name: "iPhone SE", width: 375, height: 553 },
+  { name: "iPhone in Safari", width: 390, height: 664 },
+  { name: "iPhone, full height", width: 390, height: 844 },
+  { name: "Pixel", width: 412, height: 732 },
+  { name: "large iPhone", width: 430, height: 740 },
+  { name: "tablet", width: 768, height: 1024 },
+  { name: "low laptop window", width: 1280, height: 640 },
+];
+
+for (const { name, width, height } of HERO_SIZES) {
+  test(`hero copy, hint and bars never overlap: ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    // Settle the entrance, which slides the copy up into place.
+    await page.addStyleTag({
+      content: "[data-enter] > * { animation: none !important; }",
+    });
+
+    // Top to bottom, each block ends before the next one starts.
+    const blocks = [
+      "header nav",
+      "#hero .eyebrow",
+      "#hero-title",
+      ".world-summary",
+      ".world-cta",
+      ".world-scroll-hint",
+      ".tabbar-nav",
+    ];
+    const boxes: Array<{ selector: string; top: number; bottom: number }> = [];
+    for (const selector of blocks) {
+      const block = page.locator(selector);
+      // The hint gives way on short screens; the tab bar is for phones.
+      if (!(await block.isVisible())) continue;
+      const box = await block.boundingBox();
+      if (box) boxes.push({ selector, top: box.y, bottom: box.y + box.height });
+    }
+    expect(boxes.length).toBeGreaterThanOrEqual(5);
+    boxes.slice(1).forEach((box, i) => {
+      const above = boxes[i]!;
+      expect(
+        box.top,
+        `${box.selector} starts below ${above.selector}`
+      ).toBeGreaterThanOrEqual(above.bottom);
+    });
+    expect(boxes.at(-1)!.bottom).toBeLessThanOrEqual(height);
+  });
+}
+
+test("the tab bar fits the narrowest phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/");
+  const box = await tabBar(page).boundingBox();
+  expect(box!.x).toBeGreaterThanOrEqual(8);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(312);
+});
+
+test("the hero buttons share one row on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto("/");
+  const primary = await page.locator("#hero-cta-primary").boundingBox();
+  const secondary = await page.locator("#hero-cta-secondary").boundingBox();
+  expect(primary!.y).toBeCloseTo(secondary!.y, 0);
+  expect(primary!.height).toBeGreaterThanOrEqual(44);
+});
+
+test("a phone held sideways gets the page unpinned, every step readable", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 750, height: 330 });
+  await page.goto("/");
+  await expect(page.locator("#hero")).toHaveAttribute("data-static", "");
+  for (const stage of landing.loop.stages) {
+    await expect(page.locator("#hero").getByText(stage.body)).toBeVisible();
+  }
+  // No wheel either: the hobby cards lie in a plain grid.
+  await expect(page.locator("#off-the-clock")).not.toHaveAttribute(
+    "data-wheel"
+  );
+
+  // Turned back upright, the story is pinned again.
+  await page.setViewportSize({ width: 390, height: 664 });
+  await expect(page.locator("#hero")).not.toHaveAttribute("data-static");
+});
+
+test.describe("with reduced motion", () => {
+  test.use({ contextOptions: { reducedMotion: "reduce" } });
+
+  test("the loop's steps are readable without scrolling effects", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    for (const stage of landing.loop.stages) {
+      await expect(page.locator("#hero").getByText(stage.body)).toBeVisible();
+    }
+  });
 });

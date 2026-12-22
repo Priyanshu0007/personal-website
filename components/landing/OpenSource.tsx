@@ -181,7 +181,7 @@ export default function OpenSource({ data, githubUrl }: OpenSourceProps) {
           <div className="mt-14 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)] lg:gap-16">
             <div className="flex flex-col items-start">
               <h3 className="eyebrow">Latest merges</h3>
-              <p className="text-text-secondary mt-4 max-w-[30ch]">
+              <p className="text-text-secondary mt-4 max-w-[30ch] [@media(hover:none)]:hidden">
                 Point at one to find it on the graph.
               </p>
               <a

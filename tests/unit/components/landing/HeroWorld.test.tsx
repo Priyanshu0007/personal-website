@@ -12,6 +12,7 @@ import {
   whenHeroReady,
   WORLD_GPU_KEY,
 } from "@/lib/intro";
+import { SHORT_LANDSCAPE } from "@/lib/hooks/useMediaQuery";
 import { renderWithUser } from "@/tests/helpers/render";
 import landing from "@/data/landing.json";
 import type { LandingData } from "@/types";
@@ -199,6 +200,17 @@ describe("<HeroWorld />", () => {
     expect(document.documentElement.dataset.worldGpu).toBeUndefined();
   });
 
+  it("stands the buildings at once if the visitor scrolled the loader away", async () => {
+    stubGpu();
+    document.documentElement.dataset.intro = "play";
+    renderHero();
+    document.documentElement.dataset.intro = "out";
+    await act(async () => {
+      await whenHeroReady();
+    });
+    expect(scene.reveal).toHaveBeenCalledWith(true);
+  });
+
   it("swaps in the live scene once its first frame is drawn", async () => {
     stubGpu();
     document.documentElement.dataset.intro = "play";
@@ -301,8 +313,9 @@ describe("<HeroWorld /> live scene", () => {
       await whenHeroReady();
     });
     const stage = result.container.querySelector<HTMLElement>(".world-stage")!;
-    // A 400×200 stage at (100, 50).
-    stage.getBoundingClientRect = () =>
+    const view = result.container.querySelector<HTMLElement>(".world-view")!;
+    // A 400×200 picture at (100, 50).
+    view.getBoundingClientRect = () =>
       ({
         left: 100,
         top: 50,
@@ -477,6 +490,54 @@ describe("<HeroWorld /> live scene", () => {
     expect(tops).toEqual([...tops].sort((a, b) => a - b));
     expect(new Set(tops).size).toBe(steps.length);
     expect(tops.at(-1)).toBeLessThanOrEqual(4000);
+  });
+});
+
+describe("<HeroWorld /> on phones", () => {
+  const landscapePhone = () =>
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query: string) =>
+        ({
+          matches: query === SHORT_LANDSCAPE,
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList
+    );
+
+  it("opens the stepper on the first stage, never on an empty panel", () => {
+    const { container } = renderHero();
+    const steps = container.querySelectorAll(".world-steps ol > li");
+    expect(steps[0]).toHaveAttribute("data-current");
+    expect(steps[1]).not.toHaveAttribute("data-current");
+    // It is only a preview: the camera hasn't reached the stage yet.
+    expect(container.querySelector("[aria-current='step']")).toBeNull();
+  });
+
+  it("unpins a phone held sideways and lays every stage out", () => {
+    landscapePhone();
+    const { container } = renderHero();
+    expect(container.querySelector("#hero")).toHaveAttribute("data-static");
+    expect(
+      container.querySelectorAll(".world-steps li[data-current]")
+    ).toHaveLength(data.loop.stages.length);
+    expect(
+      screen.queryByRole("button", { name: data.hero.scrollHint })
+    ).not.toBeInTheDocument();
+  });
+
+  it("doesn't scroll to a step that is already on the page", async () => {
+    landscapePhone();
+    const scrollTo = vi.spyOn(window, "scrollTo");
+    const { user, container } = renderWithUser(
+      <HeroWorld
+        hero={data.hero}
+        stages={data.loop.stages}
+        stepsLabel={data.loop.eyebrow}
+      />
+    );
+    await user.click(container.querySelectorAll(".world-step")[1]!);
+    expect(scrollTo).not.toHaveBeenCalled();
   });
 });
 

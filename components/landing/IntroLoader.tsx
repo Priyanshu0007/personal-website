@@ -3,11 +3,10 @@
 import { useEffect, type CSSProperties } from "react";
 import {
   INTRO_EXIT_MS,
-  INTRO_MAX_MS,
   INTRO_MIN_MS,
-  isIntroPlaying,
   markIntroDone,
   whenHeroReady,
+  whenIntroLeaves,
 } from "@/lib/intro";
 
 let activeLoaders = 0;
@@ -17,9 +16,11 @@ const wait = (ms: number) =>
 
 /**
  * First-visit intro, after vectrfl.com: a short arc of tilted squares spins
- * in the middle while two dotted orbits draw in. There is no progress number — the loader lifts when the
- * hero's WebGPU field has drawn its first frame (or knows it has none),
- * never sooner than INTRO_MIN_MS and never later than INTRO_MAX_MS.
+ * in the middle while two dotted orbits draw in. There is no progress number:
+ * the loader lifts when the hero's WebGPU scene has drawn its first frame (or
+ * knows it has none), but not before INTRO_MIN_MS. The boot script lifts it
+ * sooner if the visitor scrolls, taps or types, and at INTRO_MAX_MS at the
+ * latest.
  *
  * Its markup is server-rendered and hidden by CSS unless the boot script
  * (INTRO_BOOT_SCRIPT, in the root layout) marked this visit with
@@ -27,22 +28,23 @@ const wait = (ms: number) =>
  */
 export default function IntroLoader() {
   useEffect(() => {
-    if (!isIntroPlaying()) {
+    const html = document.documentElement;
+    // Not `isIntroPlaying()`: the boot script may have sent the loader off
+    // before React got here, and its exit still has to be cleaned up.
+    if (!html.dataset.intro) {
       markIntroDone();
       return;
     }
 
     let cancelled = false;
-    const html = document.documentElement;
 
     (async () => {
       // performance.now() counts from navigation start, which is when the
-      // CSS animation began, so the caps hold across slow hydration.
-      await Promise.race([
-        whenHeroReady(),
-        wait(INTRO_MAX_MS - performance.now()),
-      ]);
-      await wait(INTRO_MIN_MS - performance.now());
+      // CSS animation began, so the floor holds across slow hydration.
+      const ready = whenHeroReady().then(() =>
+        wait(INTRO_MIN_MS - performance.now())
+      );
+      await Promise.race([whenIntroLeaves(), ready]);
       if (cancelled) return;
       html.dataset.intro = "out";
       markIntroDone();

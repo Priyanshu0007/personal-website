@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   INTRO_BOOT_SCRIPT,
   INTRO_MAX_MS,
@@ -15,15 +15,24 @@ import {
 } from "@/lib/intro";
 
 /** Runs the inline boot script against fake browser globals. */
-function boot({ reduced = false, seen = false, gpu = false, path = "/" } = {}) {
+function boot({
+  reduced = false,
+  seen = false,
+  gpu = false,
+  path = "/",
+  navigator = {} as { gpu?: { requestAdapter: () => Promise<unknown> } },
+} = {}) {
   const store = new Map<string, string>(seen ? [[INTRO_SESSION_KEY, "1"]] : []);
   if (gpu) store.set(WORLD_GPU_KEY, "1");
   const html = { dataset: {} as Record<string, string> };
+  const page = new EventTarget();
   const run = new Function(
     "document",
     "sessionStorage",
     "matchMedia",
     "location",
+    "navigator",
+    "addEventListener",
     INTRO_BOOT_SCRIPT
   );
   run(
@@ -33,9 +42,11 @@ function boot({ reduced = false, seen = false, gpu = false, path = "/" } = {}) {
       setItem: (k: string, v: string) => store.set(k, v),
     },
     () => ({ matches: reduced }),
-    { pathname: path }
+    { pathname: path },
+    navigator,
+    page.addEventListener.bind(page)
   );
-  return { html, store };
+  return { html, store, page };
 }
 
 const settled = async (promise: Promise<void>) => {
@@ -50,6 +61,43 @@ describe("lib/intro", () => {
   beforeEach(() => resetIntroSignals());
 
   describe("INTRO_BOOT_SCRIPT", () => {
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+
+    it.each(["wheel", "touchstart", "keydown", "pointerdown"])(
+      "lets the visitor in on their first %s, before React loads",
+      (type) => {
+        const { html, page } = boot();
+        page.dispatchEvent(new Event(type));
+        expect(html.dataset.intro).toBe("out");
+
+        // The loader has finished leaving: later input changes nothing.
+        delete html.dataset.intro;
+        page.dispatchEvent(new Event("wheel"));
+        vi.advanceTimersByTime(INTRO_MAX_MS);
+        expect(html.dataset.intro).toBeUndefined();
+      }
+    );
+
+    it("ends at the cap even if the page's own code never runs", () => {
+      const { html } = boot();
+      vi.advanceTimersByTime(INTRO_MAX_MS - 1);
+      expect(html.dataset.intro).toBe("play");
+      vi.advanceTimersByTime(1);
+      expect(html.dataset.intro).toBe("out");
+    });
+
+    it("wakes the GPU on the landing page only, and not for a still", () => {
+      const requestAdapter = vi.fn(async () => Promise.reject(new Error("no")));
+      const navigator = { gpu: { requestAdapter } };
+      boot({ navigator, path: "/uses" });
+      boot({ navigator, reduced: true });
+      expect(requestAdapter).not.toHaveBeenCalled();
+      boot({ navigator });
+      boot({ navigator, seen: true });
+      expect(requestAdapter).toHaveBeenCalledTimes(2);
+    });
+
     it("plays on the first visit of a session and remembers it", () => {
       const { html, store } = boot();
       expect(html.dataset.intro).toBe("play");
@@ -85,7 +133,7 @@ describe("lib/intro", () => {
 
   it("keeps the loader between its floor and its cap", () => {
     expect(INTRO_MIN_MS).toBeGreaterThanOrEqual(600);
-    expect(INTRO_MAX_MS).toBeLessThanOrEqual(2500);
+    expect(INTRO_MAX_MS).toBeLessThanOrEqual(1600);
     expect(INTRO_MIN_MS).toBeLessThan(INTRO_MAX_MS);
   });
 
