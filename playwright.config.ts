@@ -68,6 +68,7 @@ export default defineConfig({
       // is busy. A density regression fails every attempt, so retries don't
       // hide it.
       fullyParallel: false,
+      workers: 1,
       retries: 2,
       use: {
         ...devices["Desktop Chrome"],
