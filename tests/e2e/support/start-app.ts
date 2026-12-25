@@ -55,6 +55,7 @@ const appEnv: NodeJS.ProcessEnv = {
     .filter(Boolean)
     .join(" "),
   E2E_NEON_ENDPOINT: `${SERVICES_URL}/sql`,
+  E2E_RESUME_ENDPOINT: `${SERVICES_URL}/resume.pdf`,
 
   // Database: any well-formed Neon URL; the shim reroutes its traffic.
   DATABASE_URL: "postgresql://e2e:e2e@e2e-db.neon.test/e2e?sslmode=require",

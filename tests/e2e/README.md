@@ -28,6 +28,7 @@ playwright.config.ts → webServer: tsx tests/e2e/support/start-app.ts
   3. next start      http://localhost:3100
        NODE_OPTIONS=--import support/neon-fetch-shim.mjs
        sends the Neon driver's https://<host>/sql calls to the mock services
+       (the build runs with it too, and gets the resume PDF the same way)
 ```
 
 - **Seed data** lives in `support/seed.ts`. Static pages are prerendered from it at build time, so specs assert against `SEED_PROJECTS` and `SEED_BLOGS` and never hard-code copy.
@@ -35,7 +36,7 @@ playwright.config.ts → webServer: tsx tests/e2e/support/start-app.ts
 - **Browser network** (the `network` fixture in `fixtures/test.ts`, auto-applied):
   - Any request that isn't to localhost is aborted and recorded in `network.blocked`.
   - The `@embedpdf` WASM is served from `node_modules`.
-  - The resume URL returns a generated PDF (`support/assets.ts`).
+  - The resume URL returns a generated PDF (`support/assets.ts`). The build fetches the same PDF from the mock services to draw `/resume`'s preview.
   - `/_next/image` returns a 1×1 PNG.
   - The Clarity tag is a stub that records calls, read through the `clarity` fixture.
 - **Service workers** are blocked everywhere except `specs/pwa/`, because they would bypass the stubs.

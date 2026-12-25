@@ -31,7 +31,7 @@ tests/
 │   ├── global.setup.ts   #   all projects: mocks next/cache
 │   └── dom.setup.ts      #   jsdom projects: jest-dom, next/* doubles, browser polyfills, cleanup
 ├── mocks/                # Reusable test doubles for modules (vi.mock targets)
-├── fixtures/             # Test data builders + canonical catalogs (projects, blogs)
+├── fixtures/             # Test data builders + canonical catalogs (projects, blogs), a small PDF
 ├── helpers/              # Render, HTTP, FormData, Next error and in-memory DB helpers
 ├── unit/                 # Mirrors the source tree
 │   ├── actions/          #   → actions/
@@ -116,6 +116,7 @@ CI runs `npm run test:coverage`, which fails below the thresholds in `vitest.con
 
 - `buildProject(overrides)`, `buildProjectInput(overrides)` and `buildBlog(overrides)` return valid objects with unique ids and slugs. Override only the fields your test cares about.
 - `projectCatalog` and `blogCatalog` are fixed sets for ordering, filtering and visibility tests. They include hidden items, featured items and every category.
+- `buildPdf(...)` (`pdf.ts`) returns the bytes of a small real PDF, for the resume picture's tests and the E2E mocks.
 
 ## E2E
 
