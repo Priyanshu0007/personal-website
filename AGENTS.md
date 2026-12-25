@@ -78,7 +78,7 @@ A personal portfolio/developer website built with **Next.js 16.5** (App Router),
 │   └── contact.ts          # Contact form submission via Resend
 ├── components/
 │   ├── blogs/              # /blogs index: BlogIndex (the grid, boots the WebGPU covers) and CoverCard (one article)
-│   ├── projects/           # /projects: ProjectShowcase (the WebGPU screen wall + live card screenshots)
+│   ├── projects/           # /projects: ProjectShowcase (the WebGPU screen wall + live card screenshots) and ProjectGrid (filters the prerendered list in the browser; the page never reads searchParams, so it stays static, and the cards stay outside the Suspense boundary that reads the URL)
 │   ├── uses/               # /uses: UsesShowcase (the sticky WebGPU pegboard + the shelves)
 │   ├── landing/            # Landing sections: IntroLoader, HeroWorld, OpenSource, QuestionsPanel, WorkCard, OffTheClock…
 │   ├── layout/             # Navbar (floating pill + mobile tab bar), Footer, SmoothScroll (Lenis), ClientEnhancements

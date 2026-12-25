@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { screen } from "@testing-library/react";
 import ProjectFilters from "@/components/ui/ProjectFilters";
 import {
+  getCurrentUrl,
   mockRouter,
   setPathname,
   setSearchParams,
@@ -79,16 +80,12 @@ describe("<ProjectFilters />", () => {
   });
 
   describe("interactions", () => {
-    it("selecting a category pushes it into the URL without scrolling", async () => {
+    it("selecting a category puts it in the URL without asking the server", async () => {
       const { user } = renderWithUser(<ProjectFilters />);
       await user.click(categoryButton("React Native"));
 
-      expect(mockRouter.push).toHaveBeenCalledWith(
-        "/projects?category=react-native",
-        {
-          scroll: false,
-        }
-      );
+      expect(getCurrentUrl()).toBe("/projects?category=react-native");
+      expect(mockRouter.push).not.toHaveBeenCalled();
     });
 
     it("selecting 'All' removes the category param", async () => {
@@ -96,9 +93,7 @@ describe("<ProjectFilters />", () => {
       const { user } = renderWithUser(<ProjectFilters />);
       await user.click(categoryButton("All"));
 
-      expect(mockRouter.push).toHaveBeenCalledWith("/projects?", {
-        scroll: false,
-      });
+      expect(getCurrentUrl()).toBe("/projects");
     });
 
     it("keeps unrelated params when changing the category", async () => {
@@ -106,8 +101,7 @@ describe("<ProjectFilters />", () => {
       const { user } = renderWithUser(<ProjectFilters />);
       await user.click(categoryButton("Next.js"));
 
-      const [href] = mockRouter.push.mock.calls[0] ?? [];
-      const params = new URL(href ?? "", "http://x").searchParams;
+      const params = new URL(getCurrentUrl(), "http://x").searchParams;
       expect(params.get("category")).toBe("next-js");
       expect(params.get("sort")).toBe("oldest");
       expect(params.get("favorites")).toBe("true");
@@ -116,21 +110,14 @@ describe("<ProjectFilters />", () => {
     it("toggles the favorites filter on", async () => {
       const { user } = renderWithUser(<ProjectFilters />);
       await user.click(screen.getByRole("button", { name: /Favorites/ }));
-      expect(mockRouter.push).toHaveBeenCalledWith("/projects?favorites=true", {
-        scroll: false,
-      });
+      expect(getCurrentUrl()).toBe("/projects?favorites=true");
     });
 
     it("toggles the favorites filter off", async () => {
       setSearchParams({ favorites: "true", category: "react-js" });
       const { user } = renderWithUser(<ProjectFilters />);
       await user.click(screen.getByRole("button", { name: /Favorites/ }));
-      expect(mockRouter.push).toHaveBeenCalledWith(
-        "/projects?category=react-js",
-        {
-          scroll: false,
-        }
-      );
+      expect(getCurrentUrl()).toBe("/projects?category=react-js");
     });
 
     it("flips the sort order newest → oldest → newest", async () => {
@@ -139,33 +126,21 @@ describe("<ProjectFilters />", () => {
       await user.click(
         screen.getByRole("button", { name: "Sort by oldest first" })
       );
-      expect(mockRouter.push).toHaveBeenLastCalledWith(
-        "/projects?sort=oldest",
-        {
-          scroll: false,
-        }
-      );
+      expect(getCurrentUrl()).toBe("/projects?sort=oldest");
 
       // The mock router applied the new URL; re-render to read it.
       rerender(<ProjectFilters />);
       await user.click(
         screen.getByRole("button", { name: "Sort by newest first" })
       );
-      expect(mockRouter.push).toHaveBeenLastCalledWith(
-        "/projects?sort=newest",
-        {
-          scroll: false,
-        }
-      );
+      expect(getCurrentUrl()).toBe("/projects?sort=newest");
     });
 
     it("builds URLs from the current pathname", async () => {
       setPathname("/work");
       const { user } = renderWithUser(<ProjectFilters />);
       await user.click(categoryButton("React JS"));
-      expect(mockRouter.push).toHaveBeenCalledWith("/work?category=react-js", {
-        scroll: false,
-      });
+      expect(getCurrentUrl()).toBe("/work?category=react-js");
     });
   });
 });

@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { act, render, screen } from "@testing-library/react";
+import { useContext, useEffect } from "react";
 import ProjectShowcase from "@/components/projects/ProjectShowcase";
+import { CardsKeyContext } from "@/components/projects/ProjectGrid";
 import ProjectCard from "@/components/ui/ProjectCard";
 import { buildProject } from "@/tests/fixtures/projects";
 import { renderWithUser } from "@/tests/helpers/render";
@@ -61,16 +63,26 @@ const projects: Project[] = [
   buildProject({ id: 2, slug: "kanban", title: "Kanban", thumbnail: "" }),
 ];
 
+/** The cards, reported to the showcase the way `ProjectGrid` does. */
+function Cards({ shown }: { shown: Project[] }) {
+  const setCardsKey = useContext(CardsKeyContext);
+  const key = shown.map((p) => p.id).join();
+  useEffect(() => setCardsKey(key), [key, setCardsKey]);
+  return (
+    <ul>
+      {shown.map((project, i) => (
+        <li key={project.id}>
+          <ProjectCard project={project} layer={i} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Page({ shown = projects }: { shown?: Project[] }) {
   return (
-    <ProjectShowcase all={projects} cardsKey={shown.map((p) => p.id).join()}>
-      <ul>
-        {shown.map((project, i) => (
-          <li key={project.id}>
-            <ProjectCard project={project} layer={i} />
-          </li>
-        ))}
-      </ul>
+    <ProjectShowcase all={projects}>
+      <Cards shown={shown} />
     </ProjectShowcase>
   );
 }
@@ -110,7 +122,7 @@ describe("<ProjectShowcase />", () => {
 
   it("has no wall without projects", () => {
     render(
-      <ProjectShowcase all={[]} cardsKey="">
+      <ProjectShowcase all={[]}>
         <p>Nothing</p>
       </ProjectShowcase>
     );

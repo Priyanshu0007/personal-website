@@ -87,6 +87,10 @@
     background-color: var(--color-signal);
     animation: merge-pulse 2.4s ease-out infinite;
   }
+  /* Off screen it still cost a style, paint and layer pass every frame. */
+  .merge-panel[data-idle] .merge-live-dot {
+    animation-play-state: paused;
+  }
   @keyframes merge-pulse {
     0% {
       box-shadow: 0 0 0 0

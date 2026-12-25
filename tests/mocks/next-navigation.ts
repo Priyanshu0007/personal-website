@@ -22,9 +22,18 @@ let currentPathname = "/";
 let currentSearchParams = new URLSearchParams();
 
 function applyHref(href: string) {
-  const url = new URL(href, "http://localhost");
+  const url = new URL(href, `http://localhost${currentPathname}`);
   currentPathname = url.pathname;
   currentSearchParams = new URLSearchParams(url.search);
+}
+
+// Next.js keeps `useSearchParams` in step with the native History API.
+if (typeof window !== "undefined") {
+  const pushState = window.history.pushState.bind(window.history);
+  window.history.pushState = (state, unused, url) => {
+    pushState(state, unused, url);
+    if (url) applyHref(String(url));
+  };
 }
 
 export const mockRouter = {

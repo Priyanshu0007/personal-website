@@ -3,9 +3,9 @@
  * real data from an in-memory Postgres, together with the real
  * <ProjectFilters /> and <ProjectCard /> client components.
  *
- * Filtering and sorting happen on the server from `searchParams`, so a
- * "navigation" here means: click a filter, read the URL the router was
- * pushed to, then render the page again for that URL.
+ * The page is prerendered with every project; <ProjectGrid /> filters and
+ * sorts them in the browser from the URL. A "navigation" here means: click
+ * a filter, read the URL it wrote, then render the page again for that URL.
  */
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
 import { screen, within, cleanup } from "@testing-library/react";
@@ -33,12 +33,10 @@ async function visit(query = "") {
   const params = new URLSearchParams(query);
   setPathname("/projects");
   setSearchParams(params);
-  return renderServerComponent(
-    ProjectsPage({ searchParams: Promise.resolve(Object.fromEntries(params)) })
-  );
+  return renderServerComponent(ProjectsPage());
 }
 
-/** Follows the URL the router was last pushed to. */
+/** Follows the URL the last filter change wrote. */
 async function followNavigation() {
   return visit(getCurrentUrl().split("?")[1] ?? "");
 }
