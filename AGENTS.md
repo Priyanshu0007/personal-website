@@ -196,7 +196,8 @@ A personal portfolio/developer website built with **Next.js 16.5** (App Router),
 - **Static data** (personal info, landing page content) → JSON files in `data/` → accessed via `lib/data.ts` helper functions (`getPersonalData()`, `getLandingData()`).
 - **Dynamic data** (projects, blogs) → Neon PostgreSQL → Drizzle ORM queries in `lib/data.ts`. Lists come back newest first (sorted there with `calendarTime`, since dates are stored as loose text).
 - **Mutations** → Server Actions in `actions/` directory (validated with Zod schemas).
-- Always call `revalidatePath()` after mutations to bust the cache for affected routes.
+- Always call `revalidatePath()` after mutations to bust the cache for affected routes, and `updateTag()` for the data itself. Not `revalidateTag()`: it serves the old copy once more, so a project you just hid stayed public for one more visitor.
+- Anything public that queries `projects` or `blogs` directly (the `app/api/` routes) must filter `hide = false`; the functions in `lib/data.ts` already do.
 - All environment variables are accessed through `utils/envConfig.ts` — never read `process.env` directly in components.
 
 ### 6. Server Actions

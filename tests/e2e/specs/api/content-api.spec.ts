@@ -1,11 +1,5 @@
 /**
  * Public JSON API routes, exercised over HTTP against the running server.
- *
- * KNOWN BUG: the API routes query the database directly and do not filter
- * out hidden content (`hide = true`), unlike the pages, which use lib/data.ts.
- * The tests below that describe the intended behaviour are marked
- * `test.fail()`. When the routes are fixed, Playwright reports them as
- * "unexpectedly passed"; then remove the `test.fail()` lines.
  */
 import { test, expect } from "@/tests/e2e/fixtures/test";
 import {
@@ -29,11 +23,6 @@ interface ApiBlog {
   hide: boolean;
 }
 
-const knownBug = (description: string) => {
-  test.fail();
-  test.info().annotations.push({ type: "known-bug", description });
-};
-
 test.describe("GET /api/projects", () => {
   test("returns JSON with every visible project", async ({ request }) => {
     const res = await request.get("/api/projects");
@@ -51,7 +40,6 @@ test.describe("GET /api/projects", () => {
   });
 
   test("does not expose hidden projects", async ({ request }) => {
-    knownBug("/api/projects returns projects with hide = true");
     const projects = (await (
       await request.get("/api/projects")
     ).json()) as ApiProject[];
@@ -76,7 +64,6 @@ test.describe("GET /api/projects/[slug]", () => {
   });
 
   test("returns 404 for a hidden project", async ({ request }) => {
-    knownBug("/api/projects/[slug] returns hidden projects");
     const res = await request.get(`/api/projects/${hiddenProject.slug}`);
     expect(res.status()).toBe(404);
   });
@@ -92,7 +79,6 @@ test.describe("GET /api/blogs", () => {
   });
 
   test("does not expose hidden blogs", async ({ request }) => {
-    knownBug("/api/blogs returns blogs with hide = true");
     const blogs = (await (await request.get("/api/blogs")).json()) as ApiBlog[];
     expect(blogs.map((b) => b.id)).not.toContain(hiddenBlog.id);
   });
@@ -116,12 +102,13 @@ test.describe("GET /api/home", () => {
     expect(body.blogs.length).toBeLessThanOrEqual(3);
   });
 
-  test("does not feature hidden projects", async ({ request }) => {
-    knownBug("/api/home features projects with hide = true");
+  test("does not include hidden projects or blogs", async ({ request }) => {
     const body = (await (await request.get("/api/home")).json()) as {
       projects: ApiProject[];
+      blogs: ApiBlog[];
     };
     expect(body.projects.map((p) => p.slug)).not.toContain(hiddenProject.slug);
+    expect(body.blogs.map((b) => b.id)).not.toContain(hiddenBlog.id);
   });
 });
 

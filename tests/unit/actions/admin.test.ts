@@ -4,7 +4,7 @@
  * persistence behaviour is covered in tests/integration/actions/admin.test.ts.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { dbMock } from "@/tests/mocks/db";
 import { projects, blogs } from "@/db/schema";
 import { buildProjectInput } from "@/tests/fixtures/projects";
@@ -66,7 +66,7 @@ describe("actions/admin", () => {
     it("invalidates the projects cache tag and affected routes", async () => {
       await toggleProjectVisibility(1, false);
 
-      expect(revalidateTag).toHaveBeenCalledWith("projects", "default");
+      expect(updateTag).toHaveBeenCalledWith("projects");
       expect(revalidatedPaths()).toEqual(["/admin", "/projects", "/"]);
     });
   });
@@ -88,7 +88,7 @@ describe("actions/admin", () => {
     it("invalidates the blogs cache tag and affected routes", async () => {
       await toggleBlogVisibility("x", false);
 
-      expect(revalidateTag).toHaveBeenCalledWith("blogs", "default");
+      expect(updateTag).toHaveBeenCalledWith("blogs");
       expect(revalidatedPaths()).toEqual(["/admin", "/blogs", "/"]);
     });
   });
@@ -176,7 +176,7 @@ describe("actions/admin", () => {
 
     it("revalidates caches after creating", async () => {
       await createProject(buildProjectInput());
-      expect(revalidateTag).toHaveBeenCalledWith("projects", "default");
+      expect(updateTag).toHaveBeenCalledWith("projects");
       expect(revalidatedPaths()).toEqual(["/admin", "/projects", "/"]);
     });
 
@@ -254,7 +254,7 @@ describe("actions/admin", () => {
         column: projects.id,
         value: 3,
       });
-      expect(revalidateTag).toHaveBeenCalledWith("projects", "default");
+      expect(updateTag).toHaveBeenCalledWith("projects");
       expect(revalidatedPaths()).toEqual(["/admin", "/projects", "/"]);
     });
   });
@@ -292,7 +292,7 @@ describe("actions/admin", () => {
 
     it("revalidates the blogs tag and routes", async () => {
       await createBlog(blogInput());
-      expect(revalidateTag).toHaveBeenCalledWith("blogs", "default");
+      expect(updateTag).toHaveBeenCalledWith("blogs");
       expect(revalidatedPaths()).toEqual(["/admin", "/blogs", "/"]);
     });
   });
@@ -340,7 +340,7 @@ describe("actions/admin", () => {
         column: blogs.id,
         value: "old-post",
       });
-      expect(revalidateTag).toHaveBeenCalledWith("blogs", "default");
+      expect(updateTag).toHaveBeenCalledWith("blogs");
     });
   });
 });

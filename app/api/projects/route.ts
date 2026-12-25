@@ -1,11 +1,15 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { projects } from "@/db/schema";
+import { eq } from "drizzle-orm";
 import { cleanUrl, cleanUrls } from "@/utils/formatters";
 
 export async function GET() {
   try {
-    const allProjects = await db.select().from(projects);
+    const allProjects = await db
+      .select()
+      .from(projects)
+      .where(eq(projects.hide, false));
 
     const cleanedProjects = allProjects.map((p) => ({
       ...p,

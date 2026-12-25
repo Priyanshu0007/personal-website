@@ -78,7 +78,7 @@ tests/e2e/
 | `network`          | Auto. Stubs described above; `network.blocked` lists aborted external URLs (for example, to check where a link was going).                      |
 | `services`         | `ServicesClient`: `waitForEmail`, `latestOtp`, `failEmailsFor` (make Resend reject an address), `sql` (read or adjust the database directly).   |
 | `clarity`          | `ClaritySpy`: `events()`, `tags()` and `calls()` recorded by the stubbed Clarity tag.                                                           |
-| `expectEventually` | Reloads a page until an assertion passes. Use it after an admin mutation, because `revalidateTag` serves stale content once before refreshing.  |
+| `expectEventually` | Reloads a page until an assertion passes. Use it after an admin mutation, while the pages it touched are rebuilt.                               |
 | `uniqueId`         | A unique suffix for content a test creates.                                                                                                     |
 
 ## Rules for writing specs
@@ -93,7 +93,6 @@ tests/e2e/
 
 | Area  | Bug                                                                                                           |
 | ----- | ------------------------------------------------------------------------------------------------------------- |
-| API   | `/api/projects`, `/api/projects/[slug]`, `/api/blogs` and `/api/home` return hidden items.                    |
 | A11y  | `id="theme-toggle"` is duplicated (desktop + mobile).                                                         |
 | Admin | The fixed site navbar covers the dashboard's Logout button on desktop, so it can only be reached by keyboard. |
 
