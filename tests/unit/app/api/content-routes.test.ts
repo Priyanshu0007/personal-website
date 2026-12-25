@@ -23,13 +23,15 @@ vi.mock("drizzle-orm", async (importOriginal) =>
   )
 );
 
+const visible = (column: unknown) => ({ op: "eq", column, value: false });
+
 beforeEach(() => {
   dbMock.reset();
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
 describe("GET /api/projects", () => {
-  it("returns all projects with cleaned URLs", async () => {
+  it("returns the visible projects with cleaned URLs", async () => {
     dbMock.queueResult("select", [
       buildProject({
         slug: "a",
@@ -49,7 +51,9 @@ describe("GET /api/projects", () => {
     expect(body.map((p) => p.slug)).toEqual(["a", "b"]);
     expect(body[0]?.thumbnail).toBe("https://x.dev/a.png");
     expect(body[0]?.images).toEqual(["https://x.dev/1.png"]);
-    expect(dbMock.lastChain("select").from).toHaveBeenCalledWith(projects);
+    const chain = dbMock.lastChain("select");
+    expect(chain.from).toHaveBeenCalledWith(projects);
+    expect(chain.where).toHaveBeenCalledWith(visible(projects.hide));
   });
 
   it("responds 500 with a safe message when the database fails", async () => {
@@ -64,7 +68,7 @@ describe("GET /api/projects", () => {
 });
 
 describe("GET /api/projects/[slug]", () => {
-  it("looks the project up by slug", async () => {
+  it("looks a visible project up by slug", async () => {
     dbMock.queueResult("select", [buildProject({ slug: "kanban" })]);
 
     const res = await getProjectBySlug(
@@ -76,9 +80,11 @@ describe("GET /api/projects/[slug]", () => {
     expect(await readJson(res)).toMatchObject({ slug: "kanban" });
     const chain = dbMock.lastChain("select");
     expect(chain.where).toHaveBeenCalledWith({
-      op: "eq",
-      column: projects.slug,
-      value: "kanban",
+      op: "and",
+      conditions: [
+        { op: "eq", column: projects.slug, value: "kanban" },
+        visible(projects.hide),
+      ],
     });
     expect(chain.limit).toHaveBeenCalledWith(1);
   });
@@ -115,7 +121,7 @@ describe("GET /api/projects/[slug]", () => {
 });
 
 describe("GET /api/blogs", () => {
-  it("returns blogs with cleaned URLs", async () => {
+  it("returns the visible blogs with cleaned URLs", async () => {
     dbMock.queueResult("select", [
       buildBlog({ id: "p", url: "  'https://dev.to/p'  " }),
     ]);
@@ -126,7 +132,9 @@ describe("GET /api/blogs", () => {
     expect(await readJson(res)).toEqual([
       expect.objectContaining({ id: "p", url: "https://dev.to/p" }),
     ]);
-    expect(dbMock.lastChain("select").from).toHaveBeenCalledWith(blogs);
+    const chain = dbMock.lastChain("select");
+    expect(chain.from).toHaveBeenCalledWith(blogs);
+    expect(chain.where).toHaveBeenCalledWith(visible(blogs.hide));
   });
 
   it("responds 500 when the database fails", async () => {
@@ -138,7 +146,7 @@ describe("GET /api/blogs", () => {
 });
 
 describe("GET /api/home", () => {
-  it("returns up to 6 featured projects and 3 blogs", async () => {
+  it("returns up to 6 visible featured projects and 3 visible blogs", async () => {
     dbMock.queueResult(
       "select",
       [buildProject({ featured: true, thumbnail: '"https://x.dev/t.png"' })],
@@ -157,12 +165,15 @@ describe("GET /api/home", () => {
 
     const [projectQuery, blogQuery] = dbMock.chains.select;
     expect(projectQuery?.where).toHaveBeenCalledWith({
-      op: "eq",
-      column: projects.featured,
-      value: true,
+      op: "and",
+      conditions: [
+        { op: "eq", column: projects.featured, value: true },
+        visible(projects.hide),
+      ],
     });
     expect(projectQuery?.limit).toHaveBeenCalledWith(6);
     expect(blogQuery?.from).toHaveBeenCalledWith(blogs);
+    expect(blogQuery?.where).toHaveBeenCalledWith(visible(blogs.hide));
     expect(blogQuery?.limit).toHaveBeenCalledWith(3);
   });
 

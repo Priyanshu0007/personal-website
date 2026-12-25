@@ -83,7 +83,7 @@ export const metadata: Metadata = {
     title: personal.seo.title,
     description: personal.seo.description,
     creator: personal.seo.twitterHandle,
-    images: [personal.seo.ogImage],
+    // No images: each page's Twitter card copies its own Open Graph image.
   },
   robots: {
     index: true,

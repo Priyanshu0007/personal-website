@@ -252,3 +252,26 @@ test.describe("filters", () => {
     );
   });
 });
+
+test("loading the filters doesn't replace the cards", async ({ page }) => {
+  // A card swapped for a copy while the page wakes up loses the click that
+  // lands on it, so the one in the served HTML has to be the one that stays.
+  await page.addInitScript(() => {
+    const seen = window as unknown as { firstCard?: Element };
+    new MutationObserver((_, observer) => {
+      const card = document.querySelector('a[aria-label^="View project"]');
+      if (!card) return;
+      seen.firstCard = card;
+      observer.disconnect();
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.goto("/projects");
+  await expect(page.getByRole("button", { name: "Next.js" })).toBeVisible();
+
+  expect(
+    await page.evaluate(
+      () =>
+        (window as unknown as { firstCard?: Element }).firstCard?.isConnected
+    )
+  ).toBe(true);
+});

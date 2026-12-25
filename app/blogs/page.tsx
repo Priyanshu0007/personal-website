@@ -7,6 +7,8 @@ import PageHeader from "@/components/ui/PageHeader";
 // Revalidate every hour (3600 seconds) - ISR for incremental updates
 export const revalidate = 3600;
 
+const personal = getPersonalData();
+
 export const metadata: Metadata = {
   title: "Blogs",
   description:
@@ -19,28 +21,19 @@ export const metadata: Metadata = {
     description:
       "Read my latest articles, tutorials, and thoughts on software engineering and design.",
     type: "website",
-    url: "https://priyanshugupta.in/blogs",
-    images: [
-      {
-        url: "https://priyanshugupta.in/og-blogs.png",
-        width: 1200,
-        height: 630,
-        alt: "Priyanshu Gupta's Blog Articles",
-      },
-    ],
+    url: "/blogs",
+    images: [personal.seo.ogImage],
   },
   twitter: {
     card: "summary_large_image",
     title: "Blogs | Priyanshu Gupta",
     description:
       "Read my latest articles, tutorials, and thoughts on software engineering and design.",
-    images: ["https://priyanshugupta.in/og-blogs.png"],
   },
 };
 
 export default async function BlogsPage() {
   const blogs = await getAllBlogs();
-  const personal = getPersonalData();
   const platforms = Array.from(new Set(blogs.map((b) => b.platform)));
 
   const breadcrumbJsonLd = {

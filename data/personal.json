@@ -24,7 +24,7 @@
     "titleTemplate": "%s | Priyanshu Gupta",
     "description": "Priyanshu Gupta is a software development engineer with 1.5+ years of experience building web and mobile products end to end, from React and React Native apps to the APIs and databases behind them.",
     "siteUrl": "https://priyanshu0007.vercel.app",
-    "ogImage": "/images/og-default.png",
+    "ogImage": "/opengraph-image",
     "twitterHandle": "@priyanshu0007",
     "keywords": [
       "Priyanshu Gupta",

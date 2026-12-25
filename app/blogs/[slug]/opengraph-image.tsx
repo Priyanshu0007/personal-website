@@ -204,7 +204,8 @@ export default async function Image({
             color: "#71717A",
           }}
         >
-          priyanshugupta.in/blogs
+          {/* One string: Satori refuses a div with several text children. */}
+          {`${new URL(personal.seo.siteUrl).host}/blogs`}
         </div>
       </div>
     </div>,

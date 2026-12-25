@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { projects, blogs } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { cleanUrl, cleanUrls } from "@/utils/formatters";
 
 export async function GET() {
@@ -9,10 +9,14 @@ export async function GET() {
     const featuredProjects = await db
       .select()
       .from(projects)
-      .where(eq(projects.featured, true))
+      .where(and(eq(projects.featured, true), eq(projects.hide, false)))
       .limit(6);
 
-    const latestBlogs = await db.select().from(blogs).limit(3);
+    const latestBlogs = await db
+      .select()
+      .from(blogs)
+      .where(eq(blogs.hide, false))
+      .limit(3);
 
     const cleanedProjects = featuredProjects.map((p) => ({
       ...p,

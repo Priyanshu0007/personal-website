@@ -78,6 +78,7 @@ export default function MergeGraph({
   hint,
   ref,
 }: MergeGraphProps) {
+  const panelRef = useRef<HTMLElement>(null);
   const plotRef = useRef<HTMLDivElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -109,6 +110,17 @@ export default function MergeGraph({
   };
 
   useImperativeHandle(ref, () => ({ focus }));
+
+  // The "live" dot pulses only on screen, with or without WebGPU.
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+    const seen = new IntersectionObserver(([entry]) => {
+      panel.toggleAttribute("data-idle", !(entry?.isIntersecting ?? true));
+    });
+    seen.observe(panel);
+    return () => seen.disconnect();
+  }, []);
 
   // Boot the live scene once the graph nears the viewport.
   useEffect(() => {
@@ -312,7 +324,11 @@ export default function MergeGraph({
   const youY = graph.youY * VIEW_H;
 
   return (
-    <figure className="merge-panel" aria-labelledby="merge-graph-title">
+    <figure
+      ref={panelRef}
+      className="merge-panel"
+      aria-labelledby="merge-graph-title"
+    >
       <div className="merge-head">
         <h3 id="merge-graph-title" className="eyebrow">
           Merged into

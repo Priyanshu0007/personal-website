@@ -361,6 +361,10 @@
     transform-origin: top;
     animation: world-hint 1.8s var(--ease-out-strong) infinite;
   }
+  /* Off screen it still cost a style, paint and layer pass every frame. */
+  .world-stage[data-idle] .world-scroll-hint::after {
+    animation-play-state: paused;
+  }
   @keyframes world-hint {
     0% {
       transform: scaleY(0);

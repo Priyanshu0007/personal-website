@@ -78,6 +78,30 @@ const renderGraph = (ref = createRef<MergeGraphHandle>()) => {
 };
 
 describe("<MergeGraph />", () => {
+  it("rests the live dot's pulse while the panel is off screen", () => {
+    let report: (isIntersecting: boolean) => void = () => {};
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class extends OnScreen {
+        constructor(callback: IntersectionObserverCallback) {
+          super(callback);
+          report = (isIntersecting) =>
+            callback(
+              [{ isIntersecting } as IntersectionObserverEntry],
+              this as unknown as IntersectionObserver
+            );
+        }
+      }
+    );
+    renderGraph();
+    const panel = document.querySelector(".merge-panel");
+    expect(panel).not.toHaveAttribute("data-idle");
+    act(() => report(false));
+    expect(panel).toHaveAttribute("data-idle");
+    act(() => report(true));
+    expect(panel).not.toHaveAttribute("data-idle");
+  });
+
   beforeEach(() => {
     counts.listener = null;
   });

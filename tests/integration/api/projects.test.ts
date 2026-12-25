@@ -31,16 +31,18 @@ describe("GET /api/projects", () => {
     expect(await readJson(res)).toEqual([]);
   });
 
-  it("returns every project, including hidden ones (admin/raw endpoint)", async () => {
+  it("returns every visible project and leaves hidden ones out", async () => {
     await seedProjects(testDb.db, projectCatalog);
 
     const body = await readJson<Project[]>(await getProjects());
 
-    expect(body).toHaveLength(projectCatalog.length);
     expect(body.map((p) => p.slug).sort()).toEqual(
-      projectCatalog.map((p) => p.slug).sort()
+      projectCatalog
+        .filter((p) => !p.hide)
+        .map((p) => p.slug)
+        .sort()
     );
-    expect(body.find((p) => p.slug === "secret-prototype")?.hide).toBe(true);
+    expect(body.map((p) => p.slug)).not.toContain("secret-prototype");
   });
 
   it("cleans quoted / padded URLs stored in the database", async () => {
@@ -109,6 +111,18 @@ describe("GET /api/projects/[slug]", () => {
     const res = await getProjectBySlug(
       getRequest("/api/projects/nope"),
       routeParams({ slug: "nope" })
+    );
+
+    expect(res.status).toBe(404);
+    expect(await readJson(res)).toEqual({ error: "Project not found" });
+  });
+
+  it("answers a hidden project exactly like an unknown one", async () => {
+    await seedProjects(testDb.db, projectCatalog);
+
+    const res = await getProjectBySlug(
+      getRequest("/api/projects/secret-prototype"),
+      routeParams({ slug: "secret-prototype" })
     );
 
     expect(res.status).toBe(404);

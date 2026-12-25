@@ -78,7 +78,7 @@ A personal portfolio/developer website built with **Next.js 16.5** (App Router),
 │   └── contact.ts          # Contact form submission via Resend
 ├── components/
 │   ├── blogs/              # /blogs index: BlogIndex (the grid, boots the WebGPU covers) and CoverCard (one article)
-│   ├── projects/           # /projects: ProjectShowcase (the WebGPU screen wall + live card screenshots)
+│   ├── projects/           # /projects: ProjectShowcase (the WebGPU screen wall + live card screenshots) and ProjectGrid (filters the prerendered list in the browser; the page never reads searchParams, so it stays static, and the cards stay outside the Suspense boundary that reads the URL)
 │   ├── uses/               # /uses: UsesShowcase (the sticky WebGPU pegboard + the shelves)
 │   ├── landing/            # Landing sections: IntroLoader, HeroWorld, OpenSource, QuestionsPanel, WorkCard, OffTheClock…
 │   ├── layout/             # Navbar (floating pill + mobile tab bar), Footer, SmoothScroll (Lenis), ClientEnhancements
@@ -196,7 +196,8 @@ A personal portfolio/developer website built with **Next.js 16.5** (App Router),
 - **Static data** (personal info, landing page content) → JSON files in `data/` → accessed via `lib/data.ts` helper functions (`getPersonalData()`, `getLandingData()`).
 - **Dynamic data** (projects, blogs) → Neon PostgreSQL → Drizzle ORM queries in `lib/data.ts`. Lists come back newest first (sorted there with `calendarTime`, since dates are stored as loose text).
 - **Mutations** → Server Actions in `actions/` directory (validated with Zod schemas).
-- Always call `revalidatePath()` after mutations to bust the cache for affected routes.
+- Always call `revalidatePath()` after mutations to bust the cache for affected routes, and `updateTag()` for the data itself. Not `revalidateTag()`: it serves the old copy once more, so a project you just hid stayed public for one more visitor.
+- Anything public that queries `projects` or `blogs` directly (the `app/api/` routes) must filter `hide = false`; the functions in `lib/data.ts` already do.
 - All environment variables are accessed through `utils/envConfig.ts` — never read `process.env` directly in components.
 
 ### 6. Server Actions
@@ -239,6 +240,7 @@ A personal portfolio/developer website built with **Next.js 16.5** (App Router),
 - Dynamic `robots.ts` and `sitemap.ts` are present — update the sitemap when adding new routes.
 - `manifest.ts` provides PWA metadata.
 - Every new page must export proper `metadata` with title and description.
+- Link previews: `app/opengraph-image.tsx` draws the default card (`seo.ogImage`). Next replaces a parent's `openGraph` whole, so a page that sets its own must list `images: [personal.seo.ogImage]` again. A route with its own `opengraph-image.tsx` must leave `images` out unless it has a picture: even `images: []` turns the generated card off.
 
 ### 11. Error Handling
 

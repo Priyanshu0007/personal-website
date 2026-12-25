@@ -45,13 +45,14 @@ export async function generateMetadata({
       type: "article",
       url: canonicalUrl,
       publishedTime: blog.date,
-      images: blog.thumbnail ? [{ url: blog.thumbnail }] : [],
+      // No key at all without a cover: that's what lets Next use the generated
+      // card (opengraph-image.tsx). The Twitter card copies whichever it gets.
+      ...(blog.thumbnail ? { images: [{ url: blog.thumbnail }] } : {}),
     },
     twitter: {
       card: "summary_large_image",
       title: `${blog.title} | Priyanshu Gupta`,
       description: blog.description,
-      images: blog.thumbnail ? [blog.thumbnail] : [],
     },
     alternates: {
       canonical: canonicalUrl,

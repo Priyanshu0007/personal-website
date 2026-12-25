@@ -5,7 +5,7 @@
  */
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
 import { eq } from "drizzle-orm";
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { projects, blogs } from "@/db/schema";
 import {
   createProject,
@@ -103,7 +103,7 @@ describe("project actions", () => {
 
     it("revalidates the cache once the row is stored", async () => {
       await createProject(buildProjectInput());
-      expect(revalidateTag).toHaveBeenCalledWith("projects", "default");
+      expect(updateTag).toHaveBeenCalledWith("projects");
       expect(revalidatePath).toHaveBeenCalledWith("/projects");
     });
   });

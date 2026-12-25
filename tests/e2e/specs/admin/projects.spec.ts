@@ -306,14 +306,19 @@ test.describe("edit, hide and delete", () => {
 
   test("hiding a project removes it from the public site; showing it restores it", async ({
     page,
+    request,
   }) => {
     const dashboard = new AdminDashboardPage(page);
     await dashboard.goto();
     const { slug, title } = await createProject(dashboard);
     const link = page.getByRole("link", { name: `View project: ${title}` });
+    // Cache the detail page, so hiding has something to throw away.
+    expect((await request.get(`/projects/${slug}`)).status()).toBe(200);
 
     await dashboard.toggle(title);
     await expect(dashboard.card(title).getByText("Hidden")).toBeVisible();
+    // The very next visitor must not get the cached copy: no retries here.
+    expect((await request.get(`/projects/${slug}`)).status()).toBe(404);
     await expectEventually(page, "/projects", async () => {
       await expect(
         page.getByRole("heading", { name: "All Projects" })

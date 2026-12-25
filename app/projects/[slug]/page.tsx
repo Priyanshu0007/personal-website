@@ -59,7 +59,9 @@ export async function generateMetadata({
       title: `${project.title} | Priyanshu Gupta`,
       description: project.description,
       type: "article",
-      images: project.images[0] ? [project.images[0]] : [],
+      // No key at all without a screenshot: that's what lets Next use the
+      // generated card (opengraph-image.tsx).
+      ...(project.images[0] ? { images: [project.images[0]] } : {}),
     },
     alternates: {
       canonical: `/projects/${slug}`,

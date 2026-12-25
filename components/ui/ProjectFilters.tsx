@@ -1,6 +1,6 @@
 "use client";
 
-import { useSearchParams, useRouter, usePathname } from "next/navigation";
+import { useSearchParams, usePathname } from "next/navigation";
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, Star } from "lucide-react";
 import type { ProjectCategory, SortOrder } from "@/types";
 
@@ -13,11 +13,11 @@ const categories: { value: ProjectCategory; label: string }[] = [
 
 /**
  * The filter bar: a segmented control for the category, then a favourites
- * toggle and the sort order. Everything lives in the URL.
+ * toggle and the sort order. Everything lives in the URL; `ProjectGrid`
+ * reads it from there, so a change never waits for the server.
  */
 export default function ProjectFilters() {
   const searchParams = useSearchParams();
-  const router = useRouter();
   const pathname = usePathname();
 
   const activeCategory =
@@ -34,7 +34,12 @@ export default function ProjectFilters() {
         params.set(key, value);
       }
     });
-    router.push(`${pathname}?${params.toString()}`, { scroll: false });
+    const query = params.toString();
+    window.history.pushState(
+      null,
+      "",
+      query ? `${pathname}?${query}` : pathname
+    );
   }
 
   const SortIcon =

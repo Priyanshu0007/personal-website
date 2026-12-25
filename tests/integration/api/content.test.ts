@@ -31,7 +31,7 @@ beforeEach(async () => {
 });
 
 describe("GET /api/blogs", () => {
-  it("returns every stored blog with cleaned URLs", async () => {
+  it("returns every visible blog with cleaned URLs", async () => {
     await seedBlogs(testDb.db, [
       ...blogCatalog,
       buildBlog({ id: "quoted", url: '  "https://medium.com/@me/quoted"  ' }),
@@ -41,16 +41,18 @@ describe("GET /api/blogs", () => {
     const body = await readJson<Blog[]>(res);
 
     expect(res.status).toBe(200);
-    expect(body).toHaveLength(blogCatalog.length + 1);
+    expect(body.map((b) => b.id).sort()).toEqual(
+      [...blogCatalog.filter((b) => !b.hide).map((b) => b.id), "quoted"].sort()
+    );
     expect(body.find((b) => b.id === "quoted")?.url).toBe(
       "https://medium.com/@me/quoted"
     );
   });
 
-  it("includes hidden blogs (raw endpoint) with their hide flag", async () => {
+  it("leaves hidden blogs out", async () => {
     await seedBlogs(testDb.db, blogCatalog);
     const body = await readJson<Blog[]>(await getBlogs());
-    expect(body.find((b) => b.id === "draft-post")?.hide).toBe(true);
+    expect(body.map((b) => b.id)).not.toContain("draft-post");
   });
 
   it("returns [] for an empty table", async () => {
@@ -81,6 +83,28 @@ describe("GET /api/home", () => {
     );
     const body = await readJson<{ blogs: Blog[] }>(await getHome());
     expect(body.blogs).toHaveLength(3);
+  });
+
+  it("leaves hidden items out, and they don't use up a slot", async () => {
+    await seedProjects(testDb.db, [
+      ...Array.from({ length: 6 }, (_, i) =>
+        buildProject({ slug: `hidden-${i}`, featured: true, hide: true })
+      ),
+      buildProject({ slug: "visible", featured: true }),
+    ]);
+    await seedBlogs(testDb.db, [
+      ...Array.from({ length: 3 }, (_, i) =>
+        buildBlog({ id: `hidden-${i}`, hide: true })
+      ),
+      buildBlog({ id: "visible" }),
+    ]);
+
+    const body = await readJson<{ projects: Project[]; blogs: Blog[] }>(
+      await getHome()
+    );
+
+    expect(body.projects.map((p) => p.slug)).toEqual(["visible"]);
+    expect(body.blogs.map((b) => b.id)).toEqual(["visible"]);
   });
 
   it("cleans project and blog URLs", async () => {

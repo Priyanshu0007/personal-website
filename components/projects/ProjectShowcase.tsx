@@ -10,6 +10,7 @@ import type { ProjectScene } from "@/lib/gpu/projectScene";
 import { MAX_SHOTS } from "@/lib/gpu/projectWall";
 import { cssColorToRgb, readPalette } from "@/lib/gpu/palette";
 import { hasWebGPU } from "@/lib/gpu/support";
+import { CardsKeyContext } from "@/components/projects/ProjectGrid";
 import { usePrefersReducedMotion } from "@/lib/hooks/usePrefersReducedMotion";
 import { trackUserAction, AnalyticsEvents } from "@/lib/analytics";
 import { CATEGORY_LABELS } from "@/utils/projects";
@@ -17,8 +18,6 @@ import { CATEGORY_LABELS } from "@/utils/projects";
 interface ProjectShowcaseProps {
   /** Every visible project, in a stable order: the wall's tiles. */
   all: Project[];
-  /** Changes whenever the cards below change (filters, sort). */
-  cardsKey: string;
   /** The filters and the card grid. */
   children: ReactNode;
 }
@@ -59,9 +58,10 @@ const CLICK_SLOP = 6;
  */
 export default function ProjectShowcase({
   all,
-  cardsKey,
   children,
 }: ProjectShowcaseProps) {
+  /** Changes whenever the cards below change (filters, sort). */
+  const [cardsKey, setCardsKey] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
   const wallRef = useRef<HTMLCanvasElement>(null);
   const [scene, setScene] = useState<ProjectScene | null>(null);
@@ -398,7 +398,9 @@ export default function ProjectShowcase({
           </div>
         </section>
       )}
-      {children}
+      <CardsKeyContext.Provider value={setCardsKey}>
+        {children}
+      </CardsKeyContext.Provider>
     </div>
   );
 }
