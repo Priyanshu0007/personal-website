@@ -1,6 +1,6 @@
 /**
  * The open-source merge graph, live: TypeGPU (WebGPU) draws the layout from
- * `mergeLayout.ts` on an ink panel, in one full-screen fragment pass.
+ * `mergeLayout.ts` on an ink panel.
  *
  * - `play()` (once, when the graph comes into view) replays the merges in
  *   order at a fixed, calm pace: an invisible playhead moves through time,
@@ -15,10 +15,20 @@
  *   the DOM (hovering a repository label or a PR in the list); the rest
  *   dims. The pointer adds a soft spotlight.
  *
- * Built like the hobby windows: no MSAA, depth or textures, one small
- * uniform write per frame, a capped pixel ratio, frames only while running,
- * and a governor that steps resolution and frame rate down under slow
- * frames (and back up). Shaders are WGSL bodies; WGSL reserves many
+ * Three layers, bottom to top:
+ * 1. the panel: a full-screen pass with the dot grid, the spotlight, the
+ *    trunks and the owner's line;
+ * 2. the pull requests: a few small quads each, so a pixel only pays for the
+ *    curves that cross it. (One full-screen pass that looped over every pull
+ *    request at every pixel cost ~10ms a frame at 60 of them.)
+ * 3. the packets, one tiny quad each.
+ * Once the graph rests, only the packets move: layers 1 and 2 are kept in a
+ * texture and copied, which costs the same for any number of pull requests.
+ *
+ * Built like the hobby windows: no MSAA or depth, one small uniform write
+ * per frame, a capped pixel ratio, frames only while running, and a
+ * governor that steps resolution and frame rate down under slow frames (and
+ * back up). Shaders are WGSL bodies; WGSL reserves many
  * everyday words (`active`, `target`, `smooth`, `move`, `match`, …): keep
  * them out of names here. Browser-only: import it dynamically.
  */
@@ -72,7 +82,7 @@ const Graph = d.struct({
   size: d.vec4f,
   /** playhead x, focus lane, focus branch, lane count */
   state: d.vec4f,
-  /** pointer x px, y px, strength, branch count */
+  /** pointer x px, y px, strength, unused */
   pointer: d.vec4f,
   /** owner's line y, unused ×3 */
   misc: d.vec4f,
@@ -97,6 +107,60 @@ const HEAD_END = 1.08;
 const HEAD_DONE = 1.0;
 /** How long the replay takes, seconds. */
 const PLAY_SECONDS = 5.5;
+/** How long the coral ring of a merge lasts, seconds. */
+const RING_SECONDS = 1.4;
+
+/** Quads per pull request: curve, commit dot, trunk glow, merge node. */
+const PARTS = 4;
+
+/**
+ * The canvas is opaque, so its alpha is free to hold where the dots and
+ * nodes are: 1 is open background, 0 is punched out behind one.
+ *
+ * A pull request adds its light, after taking `a` of the background away.
+ */
+const PART_BLEND = {
+  color: {
+    srcFactor: "one",
+    dstFactor: "one-minus-src-alpha",
+    operation: "add",
+  },
+  alpha: {
+    srcFactor: "zero",
+    dstFactor: "one-minus-src-alpha",
+    operation: "add",
+  },
+} as const;
+/** A packet adds its light too, but passes under the nodes. */
+const PACKET_BLEND = {
+  color: { srcFactor: "dst-alpha", dstFactor: "one", operation: "add" },
+  alpha: { srcFactor: "zero", dstFactor: "one", operation: "add" },
+} as const;
+
+/** WGSL: branch `j`'s geometry, in 0..1 plot units. */
+const BRANCH = /* wgsl */ `
+  let scale = uniforms.size.xy / uniforms.size.z;
+  let clock = uniforms.size.w;
+  let headX = uniforms.state.x;
+  let youY = uniforms.misc.x;
+  let b = uniforms.branches[j];
+  let x1 = b.y;
+  // At least 36 css px wide, so curves stay curves on a phone.
+  let x0 = max(0.0, min(b.x, x1 - 36.0 / scale.x));
+  let lane = i32(b.z);
+  let laneY = uniforms.lanes[lane].x;
+  let reach = min(x1, headX);
+  let age = clock - b.w;
+  let ringing = b.w >= 0.0 && age < ${RING_SECONDS.toFixed(1)};`;
+
+/** WGSL: puts corner `in.vid` of the quad from `lo` to `hi` on screen. */
+const PLACE_QUAD = /* wgsl */ `
+  var corners = array<vec2f, 6>(
+    vec2f(0.0, 0.0), vec2f(1.0, 0.0), vec2f(0.0, 1.0),
+    vec2f(0.0, 1.0), vec2f(1.0, 0.0), vec2f(1.0, 1.0)
+  );
+  let corner = mix(lo, hi, corners[in.vid]);
+  let clip = vec4f(corner.x * 2.0 - 1.0, 1.0 - corner.y * 2.0, 0.0, 1.0);`;
 
 /** Frame pacing the governor treats as struggling (ms between frames). */
 const SLOW_MS = 24;
@@ -109,7 +173,7 @@ export async function createMergeScene(
   const { graph } = options;
   const root = await tgpu.init();
   const format = navigator.gpu.getPreferredCanvasFormat();
-  const context = root.configureContext({ canvas, alphaMode: "premultiplied" });
+  const context = root.configureContext({ canvas, alphaMode: "opaque" });
 
   const graphBuffer = root.createBuffer(Graph).$usage("uniform");
   const uniforms = graphBuffer.as("uniform");
@@ -133,8 +197,37 @@ export async function createMergeScene(
   return mix(y0, y1, s * s * (3.0 - 2.0 * s));
 }`;
 
-  // --- Pipeline -----------------------------------------------------------
-  const vertex = tgpu.vertexFn({
+  /** The accent, lifted when it is too deep to glow on the ink panel. */
+  const glowColor = tgpu
+    .fn(
+      [],
+      d.vec3f
+    )(
+      /* wgsl */ `() {
+  let accentLum = dot(uniforms.accent.rgb, vec3f(0.299, 0.587, 0.114));
+  return mix(uniforms.accent.rgb, vec3f(1.0), select(0.08, 0.34, accentLum < 0.45));
+}`
+    )
+    .$uses({ uniforms });
+
+  /** How bright a branch is while something else is in focus. */
+  const dimOf = tgpu
+    .fn(
+      [d.i32, d.i32],
+      d.f32
+    )(
+      /* wgsl */ `(branch, lane) {
+  let focusLane = i32(uniforms.state.y);
+  let focusBranch = i32(uniforms.state.z);
+  if (focusBranch >= 0) { return select(0.25, 1.0, focusBranch == branch); }
+  if (focusLane >= 0) { return select(0.25, 1.0, focusLane == lane); }
+  return 1.0;
+}`
+    )
+    .$uses({ uniforms });
+
+  // --- 1. The panel -------------------------------------------------------
+  const screenVertex = tgpu.vertexFn({
     in: { vid: d.builtin.vertexIndex },
     out: { pos: d.builtin.position },
   })(/* wgsl */ `{
@@ -144,37 +237,27 @@ export async function createMergeScene(
   return result;
 }`);
 
-  const fragment = tgpu
+  const panelFragment = tgpu
     .fragmentFn({
       in: { pos: d.builtin.position },
       out: d.vec4f,
     })(
       /* wgsl */ `{
-  let w = uniforms.size.x;
-  let h = uniforms.size.y;
   let dpr = uniforms.size.z;
-  let clock = uniforms.size.w;
   let px = in.pos.xy;
-  let uv = px / vec2f(w, h);
+  let uv = px / uniforms.size.xy;
   // CSS px per uv unit, for distances that stay crisp at any size.
-  let scale = vec2f(w, h) / dpr;
+  let scale = uniforms.size.xy / dpr;
 
   let headX = uniforms.state.x;
   let focusLane = i32(uniforms.state.y);
-  let focusBranch = i32(uniforms.state.z);
   let laneCount = i32(uniforms.state.w);
-  let branchCount = i32(uniforms.pointer.w);
   let youY = uniforms.misc.x;
-  let idle = smoothstep(${HEAD_DONE.toFixed(2)}, ${(HEAD_DONE + 0.05).toFixed(2)}, headX);
 
-  let ink = uniforms.ink.rgb;
   let pale = mix(uniforms.clay.rgb, vec3f(0.93, 0.95, 1.0), 0.65);
-  // The accent, lifted when it is too deep to glow on the ink panel.
-  let accentLum = dot(uniforms.accent.rgb, vec3f(0.299, 0.587, 0.114));
-  let glowCol = mix(uniforms.accent.rgb, vec3f(1.0), select(0.08, 0.34, accentLum < 0.45));
-  let coral = uniforms.signal.rgb;
+  let glowCol = glowColor();
 
-  var col = ink;
+  var col = uniforms.ink.rgb;
 
   // Blueprint dot grid, every 28 css px.
   let cell = 28.0 * dpr;
@@ -204,124 +287,239 @@ export async function createMergeScene(
   let youDim = select(1.0, 0.55, focusLane >= 0);
   col += glowCol * (line(youDy, 2.2) * 0.9 + exp(-youDy * youDy / 40.0) * 0.18) * youEnd * youFade * youDim;
 
-  // Pull requests.
-  for (var j = 0; j < ${MAX_BRANCHES}; j++) {
-    if (j >= branchCount) { break; }
-    let b = uniforms.branches[j];
-    let x1 = b.y;
-    // At least 36 css px wide, so curves stay curves on a phone.
-    let x0 = max(0.0, min(b.x, x1 - 36.0 / scale.x));
-    let li = i32(b.z);
-    let mergedClock = b.w;
-    // Everything a branch draws sits right of x0 (bar its flash ring).
-    if (uv.x < x0 - 90.0 / scale.x) { continue; }
-
-    let laneY = uniforms.lanes[li].x;
-    var dim = 1.0;
-    if (focusBranch >= 0) {
-      dim = select(0.25, 1.0, focusBranch == j);
-    } else if (focusLane >= 0) {
-      dim = select(0.25, 1.0, focusLane == li);
-    }
-    let hot = select(0.0, 1.0, focusBranch == j);
-    let reach = min(x1, headX);
-
-    // The curve, drawn up to the playhead.
-    let lowY = max(youY, laneY) + 16.0 / scale.y;
-    let highY = min(youY, laneY) - 16.0 / scale.y;
-    if (reach > x0 && uv.x < reach + 16.0 / scale.x && uv.y < lowY && uv.y > highY) {
-      let tipY = curveY(reach, x0, x1, youY, laneY);
-      var dist = 0.0;
-      if (uv.x > reach) {
-        dist = length((uv - vec2f(reach, tipY)) * scale);
-      } else if (uv.x < x0) {
-        dist = length((uv - vec2f(x0, youY)) * scale);
-      } else {
-        // Vertical gap at this x, and horizontal gap at this y (the
-        // smoothstep inverted); together they hold on flat and steep parts.
-        let gapY = abs(uv.y - curveY(uv.x, x0, x1, youY, laneY)) * scale.y;
-        var gapX = 1e4;
-        let rise = (uv.y - youY) / (laneY - youY);
-        if (rise >= 0.0 && rise <= 1.0) {
-          let s = 0.5 - sin(asin(1.0 - 2.0 * rise) / 3.0);
-          let xb = x0 + (x1 - x0) * s;
-          if (xb <= reach) { gapX = abs(uv.x - xb) * scale.x; }
-        }
-        dist = gapX * gapY / sqrt(gapX * gapX + gapY * gapY + 1e-4);
-      }
-      let width = 2.0 + hot * 1.2;
-      col += glowCol * (line(dist, width) * 0.95 + exp(-dist * dist / (14.0 + hot * 50.0)) * (0.2 + hot * 0.35)) * dim;
-
-      // A spark at the tip while it is still on its way.
-      if (headX < x1) {
-        let tipD = length((uv - vec2f(reach, tipY)) * scale);
-        col += mix(glowCol, vec3f(1.0), 0.6) * exp(-tipD * tipD / 10.0) * 1.2 * dim;
-      }
-    }
-
-    // Where it left the owner's line: a small commit dot.
-    if (headX >= x0) {
-      let commitD = length((uv - vec2f(x0, youY)) * scale);
-      col = mix(col, ink, 1.0 - smoothstep(3.6, 4.6, commitD));
-      col += glowCol * line(commitD, 5.0) * 0.9 * dim;
-    }
-
-    if (headX >= x1) {
-      let nodeD = length((uv - vec2f(x1, laneY)) * scale);
-      let laneDy = abs(uv.y - laneY) * scale.y;
-
-      // Downstream of the merge the trunk carries the change.
-      if (uv.x > x1 && laneDy < 14.0) {
-        let carry = exp(-(uv.x - x1) * 2.6);
-        col += glowCol * (line(laneDy, 1.6) * 0.45 + exp(-laneDy * laneDy / 20.0) * 0.1) * carry * dim;
-      }
-
-      // The merge node: a ring around a punched-out centre.
-      col = mix(col, ink, 1.0 - smoothstep(4.4, 5.4, nodeD));
-      col += glowCol * (line(abs(nodeD - 5.0), 1.8 + hot) + exp(-nodeD * nodeD / 70.0) * (0.3 + hot * 0.5)) * dim;
-      col += mix(glowCol, vec3f(1.0), 0.7) * (1.0 - smoothstep(1.4, 2.4, nodeD)) * dim;
-
-      // The moment it merges: a coral ring goes off.
-      let age = clock - mergedClock;
-      if (mergedClock >= 0.0 && age < 1.4) {
-        let fade = 1.0 - age / 1.4;
-        let radius = 6.0 + age * 52.0;
-        col += coral * line(abs(nodeD - radius), 2.0) * fade * fade;
-        col += coral * exp(-nodeD * nodeD / 50.0) * fade * 0.9;
-      }
-
-      // Idle: a packet climbs the curve, then rides the trunk downstream.
-      if (idle > 0.0) {
-        let phase = fract(clock * 0.09 + hash(f32(j) + 1.0));
-        var dotPos = vec2f(0.0);
-        var dotA = 0.0;
-        if (phase < 0.5) {
-          let s = phase / 0.5;
-          let x = mix(x0, x1, s);
-          dotPos = vec2f(x, curveY(x, x0, x1, youY, laneY));
-          dotA = smoothstep(0.0, 0.08, s);
-        } else {
-          let s = (phase - 0.5) / 0.5;
-          dotPos = vec2f(mix(x1, 1.05, s), laneY);
-          dotA = 1.0 - smoothstep(0.55, 1.0, s);
-        }
-        let dotD = length((uv - dotPos) * scale);
-        col += mix(glowCol, vec3f(1.0), 0.55) * exp(-dotD * dotD / 5.0) * dotA * idle * dim;
-      }
-    }
-  }
-
   return vec4f(col, 1.0);
 }`
     )
-    .$uses({ uniforms, hash, line, curveY });
+    .$uses({ uniforms, line, glowColor });
 
-  const pipeline = root.createRenderPipeline({
-    vertex,
-    fragment,
+  // --- 2. The pull requests -----------------------------------------------
+  // Each part's quad covers what it draws and no more; a part that isn't
+  // there yet keeps an empty quad. Drawn oldest first, so a later merge's
+  // node sits on top of an earlier one's glow.
+  const partVertex = tgpu
+    .vertexFn({
+      in: { vid: d.builtin.vertexIndex, iid: d.builtin.instanceIndex },
+      out: {
+        pos: d.builtin.position,
+        branch: d.interpolate("flat", d.i32),
+        part: d.interpolate("flat", d.i32),
+      },
+    })(
+      /* wgsl */ `{
+  let j = i32(in.iid) / ${PARTS};
+  let part = i32(in.iid) % ${PARTS};
+  ${BRANCH}
+  var lo = vec2f(0.0);
+  var hi = vec2f(0.0);
+  if (part == 0 && reach > x0) {
+    lo = vec2f(x0 - 32.0 / scale.x, min(youY, laneY) - 16.0 / scale.y);
+    hi = vec2f(reach + 16.0 / scale.x, max(youY, laneY) + 16.0 / scale.y);
+  } else if (part == 1 && headX >= x0) {
+    lo = vec2f(x0, youY) - 6.0 / scale;
+    hi = vec2f(x0, youY) + 6.0 / scale;
+  } else if (part == 2 && headX >= x1) {
+    lo = vec2f(x1, laneY - 14.0 / scale.y);
+    hi = vec2f(1.0, laneY + 14.0 / scale.y);
+  } else if (part == 3 && headX >= x1) {
+    let radius = select(26.0, max(26.0, 9.0 + age * 52.0), ringing);
+    lo = vec2f(x1, laneY) - radius / scale;
+    hi = vec2f(x1, laneY) + radius / scale;
+  }
+  ${PLACE_QUAD}
+  var result: Out;
+  result.pos = clip;
+  result.branch = j;
+  result.part = part;
+  return result;
+}`
+    )
+    .$uses({ uniforms });
+
+  const partFragment = tgpu
+    .fragmentFn({
+      in: {
+        pos: d.builtin.position,
+        branch: d.interpolate("flat", d.i32),
+        part: d.interpolate("flat", d.i32),
+      },
+      out: d.vec4f,
+    })(
+      /* wgsl */ `{
+  let j = in.branch;
+  ${BRANCH}
+  let uv = in.pos.xy / uniforms.size.xy;
+  let ink = uniforms.ink.rgb;
+  let glowCol = glowColor();
+  let dim = dimOf(j, lane);
+  let hot = select(0.0, 1.0, i32(uniforms.state.z) == j);
+
+  var col = vec3f(0.0);
+  // How much of the background gives way to the ink.
+  var punch = 0.0;
+
+  if (in.part == 0) {
+    // The curve, drawn up to the playhead.
+    let tipY = curveY(reach, x0, x1, youY, laneY);
+    var dist = 0.0;
+    if (uv.x > reach) {
+      dist = length((uv - vec2f(reach, tipY)) * scale);
+    } else if (uv.x < x0) {
+      dist = length((uv - vec2f(x0, youY)) * scale);
+    } else {
+      // Vertical gap at this x, and horizontal gap at this y (the
+      // smoothstep inverted); together they hold on flat and steep parts.
+      let gapY = abs(uv.y - curveY(uv.x, x0, x1, youY, laneY)) * scale.y;
+      var gapX = 1e4;
+      let rise = (uv.y - youY) / (laneY - youY);
+      if (rise >= 0.0 && rise <= 1.0) {
+        let s = 0.5 - sin(asin(1.0 - 2.0 * rise) / 3.0);
+        let xb = x0 + (x1 - x0) * s;
+        if (xb <= reach) { gapX = abs(uv.x - xb) * scale.x; }
+      }
+      dist = gapX * gapY / sqrt(gapX * gapX + gapY * gapY + 1e-4);
+    }
+    let width = 2.0 + hot * 1.2;
+    col = glowCol * (line(dist, width) * 0.95 + exp(-dist * dist / (14.0 + hot * 50.0)) * (0.2 + hot * 0.35)) * dim;
+
+    // A spark at the tip while it is still on its way.
+    if (headX < x1) {
+      let tipD = length((uv - vec2f(reach, tipY)) * scale);
+      col += mix(glowCol, vec3f(1.0), 0.6) * exp(-tipD * tipD / 10.0) * 1.2 * dim;
+    }
+  } else if (in.part == 1) {
+    // Where it left the owner's line: a small commit dot.
+    let commitD = length((uv - vec2f(x0, youY)) * scale);
+    punch = 1.0 - smoothstep(3.6, 4.6, commitD);
+    col = ink * punch + glowCol * line(commitD, 5.0) * 0.9 * dim;
+  } else if (in.part == 2) {
+    // Downstream of the merge the trunk carries the change.
+    let laneDy = abs(uv.y - laneY) * scale.y;
+    let carry = exp(-(uv.x - x1) * 2.6);
+    col = glowCol * (line(laneDy, 1.6) * 0.45 + exp(-laneDy * laneDy / 20.0) * 0.1) * carry * dim;
+  } else {
+    // The merge node: a ring around a punched-out centre.
+    let nodeD = length((uv - vec2f(x1, laneY)) * scale);
+    punch = 1.0 - smoothstep(4.4, 5.4, nodeD);
+    col = ink * punch;
+    col += glowCol * (line(abs(nodeD - 5.0), 1.8 + hot) + exp(-nodeD * nodeD / 70.0) * (0.3 + hot * 0.5)) * dim;
+    col += mix(glowCol, vec3f(1.0), 0.7) * (1.0 - smoothstep(1.4, 2.4, nodeD)) * dim;
+
+    // The moment it merges: a coral ring goes off.
+    if (ringing) {
+      let fade = 1.0 - age / ${RING_SECONDS.toFixed(1)};
+      let radius = 6.0 + age * 52.0;
+      col += uniforms.signal.rgb * line(abs(nodeD - radius), 2.0) * fade * fade;
+      col += uniforms.signal.rgb * exp(-nodeD * nodeD / 50.0) * fade * 0.9;
+    }
+  }
+  return vec4f(col, punch);
+}`
+    )
+    .$uses({ uniforms, line, curveY, glowColor, dimOf });
+
+  // --- 3. The packets -----------------------------------------------------
+  // Idle: a packet climbs the curve, then rides the trunk downstream.
+  const packetVertex = tgpu
+    .vertexFn({
+      in: { vid: d.builtin.vertexIndex, iid: d.builtin.instanceIndex },
+      out: {
+        pos: d.builtin.position,
+        /** from the packet's centre, css px */
+        offset: d.vec2f,
+        strength: d.interpolate("flat", d.f32),
+      },
+    })(
+      /* wgsl */ `{
+  let j = i32(in.iid);
+  ${BRANCH}
+  let idle = smoothstep(${HEAD_DONE.toFixed(2)}, ${(HEAD_DONE + 0.05).toFixed(2)}, headX);
+  let phase = fract(clock * 0.09 + hash(f32(j) + 1.0));
+  var center = vec2f(0.0);
+  var strength = 0.0;
+  if (phase < 0.5) {
+    let s = phase / 0.5;
+    let x = mix(x0, x1, s);
+    center = vec2f(x, curveY(x, x0, x1, youY, laneY));
+    strength = smoothstep(0.0, 0.08, s);
+  } else {
+    let s = (phase - 0.5) / 0.5;
+    center = vec2f(mix(x1, 1.05, s), laneY);
+    strength = 1.0 - smoothstep(0.55, 1.0, s);
+  }
+  // Nothing before the replay is over: an empty quad.
+  let radius = select(0.0, 6.0, idle > 0.0);
+  let lo = center - radius / scale;
+  let hi = center + radius / scale;
+  ${PLACE_QUAD}
+  var result: Out;
+  result.pos = clip;
+  result.offset = (corner - center) * scale;
+  result.strength = strength * idle * dimOf(j, lane);
+  return result;
+}`
+    )
+    .$uses({ uniforms, hash, curveY, dimOf });
+
+  const packetFragment = tgpu
+    .fragmentFn({
+      in: { offset: d.vec2f, strength: d.interpolate("flat", d.f32) },
+      out: d.vec4f,
+    })(
+      /* wgsl */ `{
+  let glow = exp(-dot(in.offset, in.offset) / 5.0) * in.strength;
+  return vec4f(mix(glowColor(), vec3f(1.0), 0.55) * glow, 0.0);
+}`
+    )
+    .$uses({ glowColor });
+
+  // --- The resting picture (layers 1 and 2) --------------------------------
+  const restingLayout = tgpu.bindGroupLayout({
+    picture: { texture: d.texture2d() },
+  });
+  const restingFragment = tgpu
+    .fragmentFn({ in: { pos: d.builtin.position }, out: d.vec4f })(
+      /* wgsl */ `{
+  return textureLoad(layout.$.picture, vec2i(in.pos.xy), 0);
+}`
+    )
+    .$uses({ layout: restingLayout });
+
+  const panelPipeline = root.createRenderPipeline({
+    vertex: screenVertex,
+    fragment: panelFragment,
     targets: { format },
   });
-  await pipeline.initAsync();
+  const partPipeline = root.createRenderPipeline({
+    vertex: partVertex,
+    fragment: partFragment,
+    targets: { format, blend: PART_BLEND },
+  });
+  const packetPipeline = root.createRenderPipeline({
+    vertex: packetVertex,
+    fragment: packetFragment,
+    targets: { format, blend: PACKET_BLEND },
+  });
+  const restingPipeline = root.createRenderPipeline({
+    vertex: screenVertex,
+    fragment: restingFragment,
+    targets: { format },
+  });
+  await Promise.all(
+    [panelPipeline, partPipeline, packetPipeline, restingPipeline].map(
+      (pipeline) => pipeline.initAsync()
+    )
+  );
+
+  const makePicture = (w: number, h: number) => {
+    const texture = root
+      .createTexture({ size: [w, h], format })
+      .$usage("render", "sampled");
+    const group = root.createBindGroup(restingLayout, { picture: texture });
+    return { texture, group, w, h };
+  };
+  let picture: ReturnType<typeof makePicture> | null = null;
+  /** The picture no longer matches the graph (new size or colours). */
+  let stale = true;
 
   // --- State --------------------------------------------------------------
   let palette = options.palette;
@@ -357,6 +555,7 @@ export async function createMergeScene(
   let ratio = 1;
 
   const fit = () => {
+    stale = true;
     ratio = canvasRatio({ dpr, width, height, lite: options.lite, quality });
     const w = Math.max(1, Math.round(width * ratio));
     const h = Math.max(1, Math.round(height * ratio));
@@ -376,7 +575,6 @@ export async function createMergeScene(
     floats[8] = (pointer?.x ?? -1e4) * ratio;
     floats[9] = (pointer?.y ?? -1e4) * ratio;
     floats[10] = pointerStrength;
-    floats[11] = branches.length;
     floats[12] = graph.youY;
     lanes.forEach((lane, i) => {
       floats[LANES_AT + i * 4] = lane.y;
@@ -407,21 +605,57 @@ export async function createMergeScene(
   });
   let drewFirst = false;
 
-  const draw = () => {
-    if (width < 2 || height < 2) return;
-    write();
-    const encoder = root.createCommandEncoder();
-    const pass = encoder.beginRenderPass({
+  /** The replay and its rings are over and nothing is lit: only packets move. */
+  const resting = () =>
+    playedAt >= 0 &&
+    clock - playedAt > PLAY_SECONDS + RING_SECONDS &&
+    focusLane < 0 &&
+    focusBranch < 0 &&
+    pointerStrength < 0.002;
+
+  type Encoder = ReturnType<typeof root.createCommandEncoder>;
+  type Target = typeof context | ReturnType<typeof makePicture>["texture"];
+  const beginPass = (encoder: Encoder, view: Target) =>
+    encoder.beginRenderPass({
       colorAttachments: [
         {
-          view: context,
+          view,
           clearValue: [0, 0, 0, 0],
           loadOp: "clear",
           storeOp: "store",
         },
       ],
     });
-    pipeline.with(pass).draw(3);
+  const drawGraph = (pass: ReturnType<typeof beginPass>) => {
+    panelPipeline.with(pass).draw(3);
+    partPipeline.with(pass).draw(6, branches.length * PARTS);
+  };
+
+  /** The picture of the resting graph, redrawn only when it is out of date. */
+  const restingPicture = (encoder: Encoder) => {
+    if (picture?.w !== canvas.width || picture.h !== canvas.height) {
+      picture?.texture.destroy();
+      picture = makePicture(canvas.width, canvas.height);
+      stale = true;
+    }
+    if (stale) {
+      const pass = beginPass(encoder, picture.texture);
+      drawGraph(pass);
+      pass.end();
+      stale = false;
+    }
+    return picture.group;
+  };
+
+  const draw = () => {
+    if (width < 2 || height < 2) return;
+    write();
+    const encoder = root.createCommandEncoder();
+    const group = resting() ? restingPicture(encoder) : null;
+    const pass = beginPass(encoder, context);
+    if (group) restingPipeline.with(pass).with(group).draw(3);
+    else drawGraph(pass);
+    packetPipeline.with(pass).draw(6, branches.length);
     pass.end();
     encoder.submit();
     if (!drewFirst) {
@@ -515,7 +749,8 @@ export async function createMergeScene(
       width = canvas.clientWidth;
       height = canvas.clientHeight;
       fit();
-      if (!running) draw();
+      // A new size blanks the canvas: fill it before it is shown.
+      draw();
     },
     play() {
       if (playedAt < 0) playedAt = clock;
@@ -529,6 +764,7 @@ export async function createMergeScene(
     },
     setPalette(next) {
       palette = next;
+      stale = true;
       if (!running) draw();
     },
     onCounts(listener) {
@@ -551,6 +787,7 @@ export async function createMergeScene(
       running = false;
       cancelAnimationFrame(frameId);
       resolveFirstFrame();
+      picture?.texture.destroy();
       root.destroy();
     },
   };
