@@ -304,6 +304,32 @@ test.describe("edit, hide and delete", () => {
     await expect(page.getByText("Rust", { exact: true })).toBeVisible();
   });
 
+  test("editing a project redraws its share image", async ({
+    page,
+    request,
+  }) => {
+    const dashboard = new AdminDashboardPage(page);
+    await dashboard.goto();
+    const { slug, title } = await createProject(dashboard);
+    const shareImage = async () => {
+      const res = await request.get(`/projects/${slug}/opengraph-image`);
+      expect(res.status()).toBe(200);
+      return (await res.body()).toString("base64");
+    };
+    // Draw it once, so there is a cached copy to throw away.
+    const before = await shareImage();
+    expect(await shareImage()).toBe(before);
+
+    const renamed = `Renamed ${title}`;
+    created[created.length - 1]!.title = renamed;
+    await dashboard.edit(title);
+    await dashboard.fillProject({ title: renamed });
+    await dashboard.submit();
+    await dashboard.expectModalClosed();
+
+    await expect.poll(shareImage).not.toBe(before);
+  });
+
   test("hiding a project removes it from the public site; showing it restores it", async ({
     page,
     request,
