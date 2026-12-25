@@ -50,6 +50,30 @@ export function canvasRatio({
 }
 
 /**
+ * The landing hero's own limits. It fills the window and draws with 4×
+ * MSAA, which already smooths its edges, so it stops at a lower ratio than
+ * the small canvases and gets a bigger pixel budget. Only large
+ * high-density windows (2560×1440 at 2×, say) reach the budget.
+ */
+export const HERO_LIMITS = {
+  full: { ratio: 1.75, pixels: 6_000_000 },
+  lite: { ratio: 1.25, pixels: 2_000_000 },
+} as const;
+
+/** `canvasRatio` for the hero: never under one canvas pixel per CSS pixel. */
+export function heroRatio({
+  dpr,
+  width,
+  height,
+  lite = false,
+}: Omit<CanvasRatioInput, "quality">): number {
+  const device = Number.isFinite(dpr) && dpr > 0 ? dpr : 1;
+  const { ratio, pixels } = HERO_LIMITS[lite ? "lite" : "full"];
+  const area = Math.max(1, width) * Math.max(1, height);
+  return Math.min(device, ratio, Math.max(1, Math.sqrt(pixels / area)));
+}
+
+/**
  * The biggest of several canvases that share one ratio, so the budget
  * holds for each of them.
  */
