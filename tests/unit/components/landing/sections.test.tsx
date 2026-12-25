@@ -73,6 +73,13 @@ describe("<QuestionsPanel />", () => {
     expect(container.querySelector("img")).toHaveAttribute("alt", "");
   });
 
+  it("asks for a small photo: it only ever shows under a heavy blur", () => {
+    const { container } = render(
+      <QuestionsPanel data={data.questions} photoUrl="/me.png" />
+    );
+    expect(container.querySelector("img")).toHaveAttribute("sizes", "128px");
+  });
+
   it("skips the backdrop when there is no photo", () => {
     const { container } = render(
       <QuestionsPanel data={data.questions} photoUrl="" />

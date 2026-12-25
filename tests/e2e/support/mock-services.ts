@@ -15,6 +15,7 @@
  *                            (see google-fonts-mock.cjs)
  *   GET  /github/search/issues  GitHub's issue search, answered from
  *                            SEED_GITHUB (read by GET /api/open-source)
+ *   GET  /resume.pdf         the resume, for the preview drawn by the build
  *
  * The Next server reaches `/sql` through `neon-fetch-shim.mjs`, and `/resend`
  * through RESEND_BASE_URL, and `/github` through GITHUB_API_URL.
@@ -29,6 +30,7 @@ import { resolve } from "node:path";
 import type { PGlite } from "@electric-sql/pglite";
 import * as schema from "@/db/schema";
 import { createTestDb } from "@/tests/helpers/test-db";
+import { RESUME_PDF } from "@/tests/e2e/support/assets";
 import {
   SEED_ADMINS,
   SEED_BLOGS,
@@ -135,6 +137,12 @@ export async function startMockServices(port: number) {
     if (req.method === "GET" && /^\/fonts\/[\w-]+\.woff2$/.test(url.pathname)) {
       res.writeHead(200, { "content-type": "font/woff2" });
       res.end(FONT_FILE);
+      return;
+    }
+
+    if (route === "GET /resume.pdf") {
+      res.writeHead(200, { "content-type": "application/pdf" });
+      res.end(RESUME_PDF);
       return;
     }
 

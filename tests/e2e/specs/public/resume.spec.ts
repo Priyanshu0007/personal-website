@@ -1,8 +1,9 @@
 /**
- * /resume: the PDF viewer (real pdfium WASM engine), download and copy-link
- * actions, and the contact form.
+ * /resume: the picture of the resume, the PDF viewer behind it (real pdfium
+ * WASM engine), download and copy-link actions, and the contact form.
  */
 import { readFile } from "node:fs/promises";
+import type { Page } from "@playwright/test";
 import { test, expect } from "@/tests/e2e/fixtures/test";
 import { RESUME_PDF } from "@/tests/e2e/support/assets";
 import { RESUME_URL } from "@/tests/e2e/support/constants";
@@ -18,8 +19,50 @@ test("has a title and heading", async ({ page }) => {
   ).toBeVisible();
 });
 
+const picture = (page: Page) =>
+  page.getByRole("img", { name: /^First page of .* resume$/ });
+
+/** Swaps the picture for the PDF viewer. */
+async function openViewer(page: Page) {
+  await page.getByRole("button", { name: /PDF viewer/ }).click();
+  await expect(picture(page)).toHaveCount(0);
+}
+
+test("shows the resume before downloading the PDF engine", async ({ page }) => {
+  const engine: string[] = [];
+  page.on("request", (request) => {
+    if (/\.wasm$|resume\.pdf$/.test(request.url())) engine.push(request.url());
+  });
+  await page.reload();
+
+  await expect(picture(page)).toBeVisible();
+  // Rejects unless the picture arrived and could be decoded.
+  await picture(page).evaluate((img: HTMLImageElement) => img.decode());
+  expect(engine).toEqual([]);
+
+  await openViewer(page);
+  await expect.poll(() => engine.length).toBeGreaterThan(0);
+});
+
+test("the build drew the picture from the PDF", async ({ page, request }) => {
+  // The browser gets a stub for optimized images, so ask for the original.
+  const src = await picture(page).getAttribute("src");
+  const original = new URL(src!, "http://localhost").searchParams.get("url")!;
+  expect(original).toMatch(/^\/resume\/preview\/[0-9a-f]+$/);
+
+  const res = await request.get(original);
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toBe("image/png");
+  const png = await res.body();
+  expect(png.subarray(1, 4).toString()).toBe("PNG");
+  // Twice the sheet's 860px, and in the fixture's US Letter shape.
+  expect(png.readUInt32BE(16)).toBe(1720);
+  expect(png.readUInt32BE(20)).toBe(Math.round((1720 * 792) / 612));
+});
+
 test("the PDF engine loads and renders the resume", async ({ page }) => {
   const viewer = page.locator("#resume .resume-sheet");
+  await openViewer(page);
 
   // Loading states go away…
   await expect(viewer.getByText("Starting the PDF engine…")).toBeHidden({
@@ -34,8 +77,23 @@ test("the PDF engine loads and renders the resume", async ({ page }) => {
     .toBeGreaterThan(0);
 });
 
+test("falls back to the PDF viewer when the picture is missing", async ({
+  page,
+}) => {
+  await page.route(/\/_next\/image\?/, (route) =>
+    route.fulfill({ status: 404 })
+  );
+  await page.reload();
+
+  await expect(picture(page)).toHaveCount(0);
+  await expect(page.locator("#resume .resume-sheet img").first()).toBeVisible({
+    timeout: 30_000,
+  });
+});
+
 test("the wheel over the resume scrolls the page", async ({ page }) => {
   const viewer = page.locator("#resume .resume-sheet");
+  await openViewer(page);
   await expect(viewer.locator("img").first()).toBeVisible({ timeout: 30_000 });
   await viewer.scrollIntoViewIfNeeded();
 

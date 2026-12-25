@@ -155,6 +155,20 @@ test("the generated project Open Graph image renders", async ({ request }) => {
   expect((await res.body()).subarray(1, 4).toString()).toBe("PNG");
 });
 
+for (const path of [
+  "/projects/orbit-analytics/opengraph-image",
+  "/blogs/rn-performance/opengraph-image",
+]) {
+  test(`${path} comes from the cache, not drawn on request`, async ({
+    request,
+  }) => {
+    const res = await request.get(path);
+    // HIT, or STALE once an hour has passed. Without a prerendered copy
+    // there is no such header.
+    expect(res.headers()["x-nextjs-cache"]).toMatch(/^(HIT|STALE)$/);
+  });
+}
+
 test("blog pages use article Open Graph metadata", async ({
   page,
   request,

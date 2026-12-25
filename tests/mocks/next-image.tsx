@@ -3,7 +3,7 @@
  *
  * Renders a plain <img> so tests can query it by role/alt text. Next-specific
  * props are exposed as `data-*` attributes so tests can still assert on them
- * (e.g. that a hero image is `priority`).
+ * (e.g. that a hero image is `preload`ed).
  */
 import type { ImgHTMLAttributes } from "react";
 
@@ -14,6 +14,7 @@ type NextImageProps = Omit<ImgHTMLAttributes<HTMLImageElement>, "src"> & {
   alt: string;
   fill?: boolean;
   priority?: boolean;
+  preload?: boolean;
   placeholder?: string;
   blurDataURL?: string;
   quality?: number;
@@ -25,6 +26,7 @@ export default function Image({
   alt,
   fill,
   priority,
+  preload,
   placeholder,
   blurDataURL,
   quality,
@@ -38,6 +40,7 @@ export default function Image({
       alt={alt}
       data-fill={fill ? "true" : undefined}
       data-priority={priority ? "true" : undefined}
+      data-preload={preload ? "true" : undefined}
       data-placeholder={placeholder}
       data-blur={blurDataURL ? "true" : undefined}
       data-quality={quality}

@@ -9,12 +9,18 @@
  * each scene's canvas is checked right after it goes live:
  *
  *   - at least ~the ratio `canvasRatio` promises a lite device, allowing
- *     one step of the frame-time governor, and never below 1×
+ *     one step of the frame-time governor, and never below 1× (the hero has
+ *     its own `heroRatio` and no governor)
  *   - never above the screen's own density, nor past `MAX_PIXEL_RATIO`
  */
 import { test, expect } from "@/tests/e2e/fixtures/test";
 import { devices, type Page } from "@playwright/test";
-import { MAX_PIXEL_RATIO, canvasRatio } from "@/lib/gpu/resolution";
+import {
+  MAX_PIXEL_RATIO,
+  canvasRatio,
+  heroRatio,
+  type CanvasRatioInput,
+} from "@/lib/gpu/resolution";
 
 /** `test.use` can't switch browsers inside a file: Chromium for all. */
 function chromiumDevice(name: string) {
@@ -42,7 +48,19 @@ const SCREENS = [
   },
 ];
 
+/** What every scene but the hero promises. */
+const governed = (screen: CanvasRatioInput) => {
+  const promised = canvasRatio({ ...screen, lite: true });
+  return Math.max(Math.min(1, promised), promised * 0.75);
+};
+
 const SCENES = [
+  {
+    name: "hero production line",
+    path: "/",
+    canvas: ".world-canvas",
+    atLeast: (screen: CanvasRatioInput) => heroRatio({ ...screen, lite: true }),
+  },
   {
     name: "project wall",
     path: "/projects",
@@ -122,10 +140,10 @@ for (const screen of SCREENS) {
           scene.canvas,
           logs
         );
-        const promised = canvasRatio({ dpr, width, height, lite: true });
-
-        expect(ratio).toBeGreaterThanOrEqual(Math.min(1, promised) - 0.01);
-        expect(ratio).toBeGreaterThanOrEqual(promised * 0.75 - 0.01);
+        const { atLeast = governed } = scene;
+        expect(ratio).toBeGreaterThanOrEqual(
+          atLeast({ dpr, width, height }) - 0.01
+        );
         expect(ratio).toBeLessThanOrEqual(
           Math.min(dpr, MAX_PIXEL_RATIO) + 0.01
         );

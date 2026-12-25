@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { getProjectBySlug, getPersonalData } from "@/lib/data";
+import { getPersonalData, getProjectBySlug, getProjectSlugs } from "@/lib/data";
 
 export const alt = "Project Social Preview Card";
 export const size = {
@@ -7,6 +7,15 @@ export const size = {
   height: 630,
 };
 export const contentType = "image/png";
+
+// Drawing a card takes ~160ms. These make Next draw each one at build time
+// and serve it from cache; the page's own `generateStaticParams` doesn't
+// cover this route. An admin edit refreshes the card through the data's tag.
+export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  return (await getProjectSlugs()).map((slug) => ({ slug }));
+}
 
 export default async function Image({
   params,

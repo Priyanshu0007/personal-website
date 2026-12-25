@@ -17,6 +17,10 @@
  * The camera, district activation and scene come from `worldLayout.ts`,
  * which the SVG still shares, so both show the same city.
  *
+ * While the story, the pointer, a ripple or the reveal is moving, every
+ * screen refresh is drawn. With only the belts and lights left, it drops to
+ * ~30fps (`pacing.ts`).
+ *
  * Shaders are WGSL bodies: `unplugin-typegpu` (needed for `'use gpu'`
  * TypeScript shaders) has no Turbopack integration.
  *
@@ -44,6 +48,8 @@ import {
   type Camera,
   type World,
 } from "@/lib/gpu/worldLayout";
+import { shouldDraw } from "@/lib/gpu/pacing";
+import { heroRatio } from "@/lib/gpu/resolution";
 
 export type Rgb = readonly [number, number, number];
 
@@ -90,6 +96,12 @@ export interface WorldScene {
 
 const SAMPLES = 4;
 const DEPTH_FORMAT = "depth24plus";
+/** How far a building lifts under the pointer. */
+const HOVER_LIFT = 0.32;
+/** How long one building takes to rise on the reveal. */
+const RISE_SECONDS = 0.9;
+/** How long a click's ripple lasts. */
+const RIPPLE_SECONDS = 2;
 
 const BoxData = d.struct({
   /** x, base y, z, kind index */
@@ -294,11 +306,11 @@ export async function createWorldScene(
   ${FOG}
   var color = scene.world.rgb;
   let age = scene.ripple.z;
-  if (scene.ripple.w > 0.0 && age < 2.0) {
+  if (scene.ripple.w > 0.0 && age < ${RIPPLE_SECONDS.toFixed(1)}) {
     let dist = length(in.ground - scene.ripple.xy);
     let radius = age * 7.0;
     let ring = exp(-pow((dist - radius) / 0.22, 2.0));
-    let fade = (1.0 - age / 2.0) * scene.ripple.w;
+    let fade = (1.0 - age / ${RIPPLE_SECONDS.toFixed(1)}) * scene.ripple.w;
     color = mix(color, scene.accent.rgb, ring * fade * 0.55);
   }
   // Beacon: rings spreading from the project block while it sits at Plan.
@@ -740,6 +752,8 @@ export async function createWorldScene(
   const glow = new Float32Array(world.groups);
   const groupDelay = new Float32Array(world.groups);
   for (const box of world.boxes) groupDelay[box.group] = box.delay;
+  /** How long the whole reveal takes, ms. */
+  const revealMs = (Math.max(...groupDelay) + RISE_SECONDS) * 1000;
 
   const pick = (point: { x: number; y: number }): number => {
     const hh = halfHeight(camera, aspect);
@@ -816,9 +830,26 @@ export async function createWorldScene(
   let elapsed = 0;
   let drewFirst = false;
 
+  /** Nothing is answering the visitor: only belts, dots and lights move. */
+  const isCalm = (now: number) => {
+    const near = (a: number, b: number) => Math.abs(a - b) < 0.002;
+    if (!near(story, shown) || ripple.age < RIPPLE_SECONDS) return false;
+    if (revealAt !== null && now - revealAt < revealMs) return false;
+    if (!near(pointer?.x ?? 0, tilt.x) || !near(pointer?.y ?? 0, tilt.y)) {
+      return false;
+    }
+    for (let g = 0; g < world.groups; g++) {
+      if (!near(lift[g]!, g === hovered ? HOVER_LIFT : 0)) return false;
+      if (!near(liftVelocity[g]!, 0)) return false;
+    }
+    return true;
+  };
+
   const frame = (now: number) => {
     if (!running || destroyed || !color || !depth) return;
-    const dt = lastTime ? Math.min((now - lastTime) / 1000, 1 / 30) : 1 / 60;
+    frameId = requestAnimationFrame(frame);
+    if (!shouldDraw(now, lastTime, isCalm(now))) return;
+    const dt = lastTime ? Math.min((now - lastTime) / 1000, 1 / 20) : 1 / 60;
     lastTime = now;
     elapsed += dt;
 
@@ -839,7 +870,7 @@ export async function createWorldScene(
     hovered = pointer ? pick(pointer) : -1;
     const revealT = revealAt === null ? -1 : (now - revealAt) / 1000;
     for (let g = 0; g < world.groups; g++) {
-      const goal = g === hovered ? 0.32 : 0;
+      const goal = g === hovered ? HOVER_LIFT : 0;
       const force = (goal - lift[g]!) * 160 - liftVelocity[g]! * 16;
       liftVelocity[g] = liftVelocity[g]! + force * dt;
       lift[g] = lift[g]! + liftVelocity[g]! * dt;
@@ -852,7 +883,10 @@ export async function createWorldScene(
       const g = box.group;
       let rise = 0;
       if (revealT >= 0) {
-        const t = Math.min(Math.max((revealT - groupDelay[g]!) / 0.9, 0), 1);
+        const t = Math.min(
+          Math.max((revealT - groupDelay[g]!) / RISE_SECONDS, 0),
+          1
+        );
         // Ease out with a touch of overshoot.
         const k = 1 - t;
         rise = 1 - k * k * k + Math.sin(t * Math.PI) * 0.06;
@@ -899,20 +933,26 @@ export async function createWorldScene(
         .onSubmittedWorkDone()
         .then(resolveFirstFrame, resolveFirstFrame);
     }
-    frameId = requestAnimationFrame(frame);
   };
 
   return {
     firstFrame,
     world,
     resize(cssWidth, cssHeight, dpr) {
-      const ratio = Math.min(dpr, options.lite ? 1.25 : 1.75);
+      const ratio = heroRatio({
+        dpr,
+        width: cssWidth,
+        height: cssHeight,
+        lite: options.lite,
+      });
       const w = Math.max(1, Math.round(cssWidth * ratio));
       const h = Math.max(1, Math.round(cssHeight * ratio));
       aspect = cssWidth / Math.max(1, cssHeight);
       if (canvas.width === w && canvas.height === h && color) return;
       canvas.width = w;
       canvas.height = h;
+      // Resizing blanks the canvas, so the next refresh has to draw.
+      lastTime = 0;
       color?.destroy();
       depth?.destroy();
       color = makeColor(w, h);

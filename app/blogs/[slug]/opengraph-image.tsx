@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { getBlogById, getPersonalData } from "@/lib/data";
+import { getAllBlogs, getBlogById, getPersonalData } from "@/lib/data";
 
 export const alt = "Blog Article Social Preview Card";
 export const size = {
@@ -7,6 +7,13 @@ export const size = {
   height: 630,
 };
 export const contentType = "image/png";
+
+// Drawn at build time and served from cache, like the project cards.
+export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  return (await getAllBlogs()).map((blog) => ({ slug: blog.id }));
+}
 
 export default async function Image({
   params,

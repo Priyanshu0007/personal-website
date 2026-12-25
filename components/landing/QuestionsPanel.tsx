@@ -171,7 +171,9 @@ export default function QuestionsPanel({
               src={photoUrl}
               alt=""
               fill
-              sizes="(min-width: 768px) 75vw, 100vw"
+              // Only ever seen under a 16–20px blur, so a tiny copy
+              // looks the same as a full-size one.
+              sizes="128px"
               className="object-cover"
             />
           </div>
