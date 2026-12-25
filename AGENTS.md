@@ -240,6 +240,7 @@ A personal portfolio/developer website built with **Next.js 16.5** (App Router),
 - Dynamic `robots.ts` and `sitemap.ts` are present — update the sitemap when adding new routes.
 - `manifest.ts` provides PWA metadata.
 - Every new page must export proper `metadata` with title and description.
+- Link previews: `app/opengraph-image.tsx` draws the default card (`seo.ogImage`). Next replaces a parent's `openGraph` whole, so a page that sets its own must list `images: [personal.seo.ogImage]` again. A route with its own `opengraph-image.tsx` must leave `images` out unless it has a picture: even `images: []` turns the generated card off.
 
 ### 11. Error Handling
 

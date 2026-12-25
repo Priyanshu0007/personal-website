@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
 import { screen, within } from "@testing-library/react";
-import BlogsPage from "@/app/blogs/page";
+import BlogsPage, { metadata as blogsMetadata } from "@/app/blogs/page";
 import BlogDetailPage, {
   generateMetadata,
   generateStaticParams,
@@ -63,6 +63,17 @@ describe("/blogs", () => {
   });
 });
 
+describe("/blogs metadata", () => {
+  it("shares this site's own URL and preview image", () => {
+    expect(blogsMetadata.openGraph).toMatchObject({
+      url: "/blogs",
+      images: [personal.seo.ogImage],
+    });
+    // Next copies the Open Graph image to the Twitter card when it has none.
+    expect(blogsMetadata.twitter).not.toHaveProperty("images");
+  });
+});
+
 describe("/blogs/[slug]", () => {
   describe("generateStaticParams", () => {
     it("pre-renders every visible blog only", async () => {
@@ -82,11 +93,28 @@ describe("/blogs/[slug]", () => {
         type: "article",
         url: canonical,
         publishedTime: "2025-01-20",
-        images: [],
       });
       expect(meta.keywords).toEqual(
         expect.arrayContaining(["What's New in Tailwind v4", "Hashnode"])
       );
+    });
+
+    it("shares the cover, or leaves the image to the generated card", async () => {
+      await seedBlogs(testDb.db, [
+        buildBlog({
+          id: "covered",
+          thumbnail: "https://cdn.jsdelivr.net/c.png",
+        }),
+      ]);
+      const covered = await generateMetadata(params("covered"));
+      expect(covered.openGraph?.images).toEqual([
+        { url: "https://cdn.jsdelivr.net/c.png" },
+      ]);
+
+      // Even an empty `images` stops Next from using opengraph-image.tsx.
+      const plain = await generateMetadata(params("tailwind-v4"));
+      expect(plain.openGraph).not.toHaveProperty("images");
+      expect(plain.twitter).not.toHaveProperty("images");
     });
 
     it("falls back to 'Blog Not Found' for unknown or hidden posts", async () => {

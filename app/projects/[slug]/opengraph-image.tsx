@@ -207,7 +207,7 @@ export default async function Image({
           }}
         >
           {/* One string: Satori refuses a div with several text children. */}
-          {`priyanshugupta.in/projects/${slug}`}
+          {`${new URL(personal.seo.siteUrl).host}/projects/${slug}`}
         </div>
       </div>
     </div>,

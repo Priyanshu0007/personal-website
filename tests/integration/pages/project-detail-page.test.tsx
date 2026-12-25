@@ -96,9 +96,10 @@ describe("/projects/[slug]", () => {
       });
     });
 
-    it("omits OG images when the project has no screenshots", async () => {
+    it("leaves the image to the generated card when there are no screenshots", async () => {
       const meta = await generateMetadata(params("no-links"));
-      expect(meta.openGraph).toMatchObject({ images: [] });
+      // Even an empty `images` stops Next from using opengraph-image.tsx.
+      expect(meta.openGraph).not.toHaveProperty("images");
     });
 
     it.each(["missing", "draft"])(

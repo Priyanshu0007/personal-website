@@ -66,6 +66,30 @@ for (const { path, title, canonical } of PAGES) {
   });
 }
 
+for (const path of [...PAGES.map((p) => p.path), "/blogs/rn-performance"]) {
+  test(`${path} has a link preview image that exists`, async ({
+    page,
+    request,
+  }) => {
+    await page.goto(path);
+
+    const image = await meta(page, "property", "og:image")
+      .first()
+      .getAttribute("content");
+    await expect(meta(page, "name", "twitter:image").first()).toHaveAttribute(
+      "content",
+      image!
+    );
+
+    // Screenshots live on the CDN, which the suite doesn't call.
+    if (image!.startsWith("https://cdn.jsdelivr.net/")) return;
+    expect(image).toContain(`${SITE}/`);
+    const res = await request.get(image!.slice(SITE.length));
+    expect(res.status()).toBe(200);
+    expect(res.headers()["content-type"]).toBe("image/png");
+  });
+}
+
 test("the home page declares robots, theme colours, icons and the manifest", async ({
   page,
 }) => {

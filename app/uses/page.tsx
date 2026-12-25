@@ -3,6 +3,8 @@ import PageHeader from "@/components/ui/PageHeader";
 import UsesShowcase from "@/components/uses/UsesShowcase";
 import { getPersonalData, getUsesData } from "@/lib/data";
 
+const personal = getPersonalData();
+
 export const metadata: Metadata = {
   title: "Uses",
   description:
@@ -12,6 +14,7 @@ export const metadata: Metadata = {
     description:
       "The tools, software, and hardware Priyanshu Gupta uses daily for development, design, and productivity.",
     type: "website",
+    images: [personal.seo.ogImage],
   },
   alternates: {
     canonical: "/uses",
@@ -20,7 +23,6 @@ export const metadata: Metadata = {
 
 export default function UsesPage() {
   const uses = getUsesData();
-  const personal = getPersonalData();
   const picks = uses.sections.reduce((sum, s) => sum + s.items.length, 0);
 
   const breadcrumbJsonLd = {

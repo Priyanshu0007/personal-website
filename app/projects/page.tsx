@@ -18,6 +18,7 @@ export const metadata: Metadata = {
     description:
       "Explore Priyanshu Gupta's portfolio of web and mobile projects built with React, Next.js, React Native, TypeScript, and more.",
     type: "website",
+    images: [personal.seo.ogImage],
   },
   alternates: {
     canonical: "/projects",

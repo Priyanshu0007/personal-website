@@ -6,6 +6,8 @@ import ResumeActions from "./ResumeActions";
 import { envConfig } from "@/utils/envConfig";
 import { getPersonalData } from "@/lib/data";
 
+const personal = getPersonalData();
+
 export const metadata: Metadata = {
   title: "Resume",
   description:
@@ -15,6 +17,7 @@ export const metadata: Metadata = {
     description:
       "View Priyanshu Gupta's professional experience, skills, and resume.",
     type: "website",
+    images: [personal.seo.ogImage],
   },
   alternates: {
     canonical: "/resume",
@@ -23,7 +26,6 @@ export const metadata: Metadata = {
 
 export default function ResumePage() {
   const resumeUrl = envConfig.resumeUrl;
-  const personal = getPersonalData();
 
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
