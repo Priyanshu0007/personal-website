@@ -19,7 +19,6 @@ import {
   isNativeIosApp,
   projectKind,
 } from "@/utils/projects";
-import { formatMonthYear } from "@/utils/formatters";
 
 // Revalidate every hour (3600 seconds) - ISR for incremental updates
 export const revalidate = 3600;
@@ -162,10 +161,6 @@ export default async function ProjectDetailPage({
 
   const facts = [
     { label: "Type", value: categoryLabel(project) },
-    {
-      label: "Date",
-      value: formatMonthYear(project.createdAt),
-    },
     { label: "Technologies", value: String(project.techStack.length) },
     { label: "Screenshots", value: String(project.images.length) },
   ];
@@ -187,8 +182,6 @@ export default async function ProjectDetailPage({
         meta={
           <>
             <span>{projectKind(project)}</span>
-            <span aria-hidden="true" className="meta-sep" />
-            <span>{formatMonthYear(project.createdAt, "long")}</span>
             {project.isFavorite && (
               <span className="tag tracking-normal normal-case">
                 <Star aria-hidden="true" className="h-3 w-3 fill-current" />

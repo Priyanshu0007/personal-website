@@ -126,6 +126,16 @@ describe("/projects/[slug]", () => {
       expect(screen.getByText("Paragraph two.")).toBeInTheDocument();
     });
 
+    it("shows no date", async () => {
+      await renderServerComponent(ProjectDetailPage(params("weather")));
+
+      expect(screen.getByText("Technologies")).toBeInTheDocument();
+      expect(screen.queryByText("Date")).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/2025/, { ignore: "script" })
+      ).not.toBeInTheDocument();
+    });
+
     it("links to the live demo and source code", async () => {
       await renderServerComponent(ProjectDetailPage(params("weather")));
 

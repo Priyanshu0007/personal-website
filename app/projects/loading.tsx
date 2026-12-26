@@ -28,7 +28,7 @@ export default function ProjectsLoading() {
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} data-skeleton-card="">
               <span className="skeleton-block aspect-[16/11] w-full animate-pulse rounded-[24px]" />
-              <span className="skeleton-block mt-6 h-3 w-32 animate-pulse" />
+              <span className="skeleton-block mt-6 h-3 w-20 animate-pulse" />
               <span className="skeleton-block mt-4 h-7 w-2/3 animate-pulse" />
               <span className="skeleton-block mt-3 h-4 w-full animate-pulse" />
               <span className="skeleton-block mt-2 h-4 w-4/5 animate-pulse" />

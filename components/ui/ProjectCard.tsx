@@ -7,7 +7,6 @@ import { trackUserAction, AnalyticsEvents } from "@/lib/analytics";
 import type { Project } from "@/types";
 import { IMAGE_BLUR_DATA_URL } from "@/utils/constants";
 import { categoryLabel } from "@/utils/projects";
-import { formatMonthYear } from "@/utils/formatters";
 
 interface ProjectCardProps {
   project: Project;
@@ -41,7 +40,6 @@ export default function ProjectCard({
   layer,
 }: ProjectCardProps) {
   const tone = TONES[index % TONES.length];
-  const date = formatMonthYear(project.createdAt);
 
   return (
     <Link
@@ -96,11 +94,7 @@ export default function ProjectCard({
         </div>
 
         <div className="flex flex-1 flex-col px-1 pt-6">
-          <p className="meta">
-            <span>{categoryLabel(project)}</span>
-            <span aria-hidden="true" className="meta-sep" />
-            <span>{date}</span>
-          </p>
+          <p className="meta">{categoryLabel(project)}</p>
           <Tag className="mt-3 text-[clamp(1.375rem,2.2vw,1.75rem)] leading-tight font-semibold tracking-[-0.03em]">
             <span className="link-draw">{project.title}</span>
           </Tag>

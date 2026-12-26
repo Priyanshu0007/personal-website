@@ -82,9 +82,9 @@ describe("<ProjectCard />", () => {
       expect(screen.getByText("View details")).toBeInTheDocument();
     });
 
-    it("formats createdAt as 'Mon YYYY'", () => {
-      renderCard({ createdAt: "2024-11-20T12:00:00" });
-      expect(screen.getByText("Nov 2024")).toBeInTheDocument();
+    it("shows no date", () => {
+      const { container } = renderCard({ createdAt: "2024-11-20" });
+      expect(container).not.toHaveTextContent("2024");
     });
 
     it("renders the thumbnail lazily with a blur placeholder", () => {

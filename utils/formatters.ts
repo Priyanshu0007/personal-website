@@ -109,18 +109,12 @@ export function parseCalendarDate(
   return isNaN(date.getTime()) ? null : date;
 }
 
-/**
- * "May 2026" (or "September 2023" with `month: "long"`), the same in every
- * browser; the raw text when it isn't a date.
- */
-export function formatMonthYear(
-  input: string | null | undefined,
-  month: "short" | "long" = "short"
-): string {
+/** "May 2026", the same in every browser; the raw text when it isn't a date. */
+export function formatMonthYear(input: string | null | undefined): string {
   const date = parseCalendarDate(input);
   if (!date) return input?.trim() ?? "";
   return date.toLocaleDateString("en-US", {
-    month,
+    month: "short",
     year: "numeric",
     timeZone: "UTC",
   });
