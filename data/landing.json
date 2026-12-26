@@ -45,6 +45,7 @@
   "work": {
     "eyebrow": "Selected work",
     "heading": "Projects I designed, built and shipped.",
+    "order": ["klame", "astrobucket", "isorail", "wearcost"],
     "cta": {
       "label": "Browse all projects",
       "href": "/projects"

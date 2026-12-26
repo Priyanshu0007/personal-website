@@ -100,6 +100,9 @@ export interface SectionIntro {
 }
 
 export interface WorkSectionData extends SectionIntro {
+  /** Slugs in the order the cards stack. It only sorts: a project shows when
+   * it is featured, and featured ones not listed here follow, newest first. */
+  order: string[];
   cta: LinkAction;
 }
 

@@ -6,7 +6,7 @@ export default function ProjectDetailLoading() {
     <div id="project-detail" className="pb-[var(--section-padding)]">
       <div className="page-head container" aria-hidden="true">
         <span className="skeleton-block h-10 w-24 animate-pulse rounded-full" />
-        <span className="skeleton-block mt-14 h-3 w-40 animate-pulse" />
+        <span className="skeleton-block mt-14 h-3 w-24 animate-pulse" />
         <span className="skeleton-block mt-6 h-[clamp(2.25rem,5vw,4rem)] w-2/3 max-w-[620px] animate-pulse" />
         <span className="skeleton-block mt-6 h-6 w-full max-w-[520px] animate-pulse" />
         <div className="mt-9 flex gap-3">

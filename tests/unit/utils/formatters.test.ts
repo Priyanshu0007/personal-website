@@ -174,7 +174,7 @@ describe("utils/formatters", () => {
         Date.UTC(2026, 4, 1)
       );
       expect(formatMonthYear("Oct 2023")).toBe("Oct 2023");
-      expect(formatMonthYear("June 2026", "long")).toBe("June 2026");
+      expect(formatMonthYear("June 2026")).toBe("Jun 2026");
     });
 
     it("falls back to the engine for full timestamps", () => {
@@ -195,7 +195,7 @@ describe("utils/formatters", () => {
     it("formats month and year the same on every timezone", () => {
       expect(formatMonthYear("2026-07-01")).toBe("Jul 2026");
       expect(formatMonthYear("May 2026")).toBe("May 2026");
-      expect(formatMonthYear("2025-03-03", "long")).toBe("March 2025");
+      expect(formatMonthYear("2025-03-03")).toBe("Mar 2025");
     });
 
     it("shows the raw text when it isn't a date, never 'Invalid Date'", () => {

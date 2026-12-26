@@ -126,6 +126,16 @@ describe("/projects/[slug]", () => {
       expect(screen.getByText("Paragraph two.")).toBeInTheDocument();
     });
 
+    it("shows no date", async () => {
+      await renderServerComponent(ProjectDetailPage(params("weather")));
+
+      expect(screen.getByText("Technologies")).toBeInTheDocument();
+      expect(screen.queryByText("Date")).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/2025/, { ignore: "script" })
+      ).not.toBeInTheDocument();
+    });
+
     it("links to the live demo and source code", async () => {
       await renderServerComponent(ProjectDetailPage(params("weather")));
 
@@ -208,6 +218,43 @@ describe("/projects/[slug]", () => {
       expect(
         breadcrumb?.itemListElement.map((i: { name: string }) => i.name)
       ).toEqual(["Home", "Projects", "Weather Now"]);
+    });
+
+    it("treats a native iOS app as a phone app", async () => {
+      await testDb.reset();
+      await seedProjects(testDb.db, [
+        buildProject({
+          slug: "swift-app",
+          category: "other",
+          techStack: ["Swift", "SwiftUI"],
+          title: "Swift App",
+          thumbnail: "https://cdn.jsdelivr.net/swift-cover.png",
+        }),
+      ]);
+      try {
+        await renderServerComponent(ProjectDetailPage(params("swift-app")));
+        expect(screen.getByText("Mobile app")).toBeInTheDocument();
+        expect(screen.queryByText("Other")).not.toBeInTheDocument();
+        expect(document.querySelector(".shot-img")).toHaveClass(
+          "aspect-[9/16]"
+        );
+        // The width the landscape cover is drawn at, not the frame's 288px.
+        expect(
+          screen.getByRole("img", { name: "Main screenshot for Swift App" })
+        ).toHaveAttribute("sizes", "820px");
+        const app = Array.from(
+          document.querySelectorAll('script[type="application/ld+json"]')
+        )
+          .map((s) => JSON.parse(s.textContent ?? "{}"))
+          .find((b) => b.applicationCategory);
+        expect(app).toMatchObject({
+          applicationCategory: "MobileApplication",
+          operatingSystem: "iOS",
+        });
+      } finally {
+        await testDb.reset();
+        await seedProjects(testDb.db, PROJECTS);
+      }
     });
 
     it.each(["missing", "draft"])("404s for %s", async (slug) => {

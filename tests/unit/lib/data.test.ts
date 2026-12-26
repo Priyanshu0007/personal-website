@@ -162,6 +162,27 @@ describe("lib/data", () => {
       const [project] = await data.getFeaturedProjects();
       expect(project?.thumbnail).toBe("https://x.dev/t.png");
     });
+
+    it("follows work.order, then lists the rest newest first", async () => {
+      const [first = "", second = "", third = ""] = landingJson.work.order;
+      dbMock.queueResult("select", [
+        buildProject({ slug: "older", createdAt: "2027-01-01" }),
+        buildProject({ slug: third, createdAt: "2026-12-24" }),
+        buildProject({ slug: "newer", createdAt: "2027-02-01" }),
+        buildProject({ slug: first, createdAt: "2020-01-01" }),
+        buildProject({ slug: second, createdAt: "2026-07-13" }),
+      ]);
+
+      const result = await data.getFeaturedProjects();
+
+      expect(result.map((p) => p.slug)).toEqual([
+        first,
+        second,
+        third,
+        "newer",
+        "older",
+      ]);
+    });
   });
 
   describe("getProjectBySlug", () => {

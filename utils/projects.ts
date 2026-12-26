@@ -15,3 +15,28 @@ export const PROJECT_KINDS: Record<Project["category"], string> = {
   "react-js": "Web app",
   other: "Project",
 };
+
+type Filed = Pick<Project, "category" | "techStack">;
+
+/** A native iOS app. The database has no category for those, so they are
+ * filed under "other" and recognised by their stack. */
+export function isNativeIosApp({ category, techStack }: Filed): boolean {
+  return category === "other" && techStack.includes("SwiftUI");
+}
+
+/** A phone app: its screenshots are portrait. */
+export function isMobileApp(project: Filed): boolean {
+  return project.category === "react-native" || isNativeIosApp(project);
+}
+
+/** `CATEGORY_LABELS` for one project, native iOS apps included. */
+export function categoryLabel(project: Filed): string {
+  return isNativeIosApp(project) ? "Swift" : CATEGORY_LABELS[project.category];
+}
+
+/** `PROJECT_KINDS` for one project, native iOS apps included. */
+export function projectKind(project: Filed): string {
+  return isMobileApp(project)
+    ? PROJECT_KINDS["react-native"]
+    : PROJECT_KINDS[project.category];
+}

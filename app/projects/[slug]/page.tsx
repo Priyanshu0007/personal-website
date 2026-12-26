@@ -13,8 +13,12 @@ import PageHeader from "@/components/ui/PageHeader";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Code2, Star } from "lucide-react";
 import dynamic from "next/dynamic";
 import { IMAGE_BLUR_DATA_URL } from "@/utils/constants";
-import { CATEGORY_LABELS, PROJECT_KINDS } from "@/utils/projects";
-import { formatMonthYear } from "@/utils/formatters";
+import {
+  categoryLabel,
+  isMobileApp,
+  isNativeIosApp,
+  projectKind,
+} from "@/utils/projects";
 
 // Revalidate every hour (3600 seconds) - ISR for incremental updates
 export const revalidate = 3600;
@@ -83,7 +87,7 @@ export default async function ProjectDetailPage({
   }
 
   const { prev, next } = await getAdjacentProjects(slug);
-  const isMobile = project.category === "react-native";
+  const isMobile = isMobileApp(project);
 
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
@@ -111,7 +115,7 @@ export default async function ProjectDetailPage({
   };
 
   const isSoftwareApp =
-    project.category === "react-native" ||
+    isMobile ||
     project.category === "react-js" ||
     project.category === "next-js";
 
@@ -122,12 +126,10 @@ export default async function ProjectDetailPage({
       : "CreativeWork",
     name: project.title,
     description: project.description,
-    applicationCategory:
-      project.category === "react-native"
-        ? "MobileApplication"
-        : "WebApplication",
-    operatingSystem:
-      project.category === "react-native"
+    applicationCategory: isMobile ? "MobileApplication" : "WebApplication",
+    operatingSystem: isNativeIosApp(project)
+      ? "iOS"
+      : isMobile
         ? "iOS, Android"
         : "Web, Cross-platform",
     author: {
@@ -158,11 +160,7 @@ export default async function ProjectDetailPage({
   };
 
   const facts = [
-    { label: "Type", value: CATEGORY_LABELS[project.category] },
-    {
-      label: "Date",
-      value: formatMonthYear(project.createdAt),
-    },
+    { label: "Type", value: categoryLabel(project) },
     { label: "Technologies", value: String(project.techStack.length) },
     { label: "Screenshots", value: String(project.images.length) },
   ];
@@ -183,9 +181,7 @@ export default async function ProjectDetailPage({
         back={<BackButton />}
         meta={
           <>
-            <span>{PROJECT_KINDS[project.category]}</span>
-            <span aria-hidden="true" className="meta-sep" />
-            <span>{formatMonthYear(project.createdAt, "long")}</span>
+            <span>{projectKind(project)}</span>
             {project.isFavorite && (
               <span className="tag tracking-normal normal-case">
                 <Star aria-hidden="true" className="h-3 w-3 fill-current" />
@@ -246,8 +242,10 @@ export default async function ProjectDetailPage({
                   fill
                   className="object-cover object-top"
                   priority
+                  // Phone apps have a 16:10 cover too: filling a 288×512 frame
+                  // draws it 820px wide, and "300px" fetched a blurry copy.
                   sizes={
-                    isMobile ? "300px" : "(max-width: 1200px) 100vw, 1040px"
+                    isMobile ? "820px" : "(max-width: 1200px) 100vw, 1040px"
                   }
                   placeholder="blur"
                   blurDataURL={IMAGE_BLUR_DATA_URL}
