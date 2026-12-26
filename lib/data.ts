@@ -71,22 +71,34 @@ export const getAllProjects = cache(
   )
 );
 
-export const getFeaturedProjects = cache(
-  unstable_cache(
-    async (): Promise<Project[]> => {
-      const result = await db
-        .select()
-        .from(projects)
-        .where(eq(projects.featured, true));
-      return result
-        .filter((p) => !p.hide)
-        .map(mapProject)
-        .sort(newestProjectsFirst);
-    },
-    ["featured-projects"],
-    { tags: ["projects"], revalidate: 3600 }
-  )
+const readFeaturedProjects = unstable_cache(
+  async (): Promise<Project[]> => {
+    const result = await db
+      .select()
+      .from(projects)
+      .where(eq(projects.featured, true));
+    return result
+      .filter((p) => !p.hide)
+      .map(mapProject)
+      .sort(newestProjectsFirst);
+  },
+  ["featured-projects"],
+  { tags: ["projects"], revalidate: 3600 }
 );
+
+/**
+ * The landing's projects, in the order `work.order` gives (the rest follow,
+ * newest first). Ordered outside the cached read, so a new order shows with
+ * the deploy that brings it.
+ */
+export const getFeaturedProjects = cache(async (): Promise<Project[]> => {
+  const { order } = getLandingData().work;
+  const place = ({ slug }: Project) => {
+    const index = order.indexOf(slug);
+    return index === -1 ? order.length : index;
+  };
+  return (await readFeaturedProjects()).toSorted((a, b) => place(a) - place(b));
+});
 
 export const getProjectBySlug = cache(
   (slug: string): Promise<Project | undefined> =>
