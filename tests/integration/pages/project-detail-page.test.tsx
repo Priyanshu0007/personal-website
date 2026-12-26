@@ -238,6 +238,10 @@ describe("/projects/[slug]", () => {
         expect(document.querySelector(".shot-img")).toHaveClass(
           "aspect-[9/16]"
         );
+        // The width the landscape cover is drawn at, not the frame's 288px.
+        expect(
+          screen.getByRole("img", { name: "Main screenshot for Swift App" })
+        ).toHaveAttribute("sizes", "820px");
         const app = Array.from(
           document.querySelectorAll('script[type="application/ld+json"]')
         )

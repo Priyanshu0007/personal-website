@@ -242,8 +242,10 @@ export default async function ProjectDetailPage({
                   fill
                   className="object-cover object-top"
                   priority
+                  // Phone apps have a 16:10 cover too: filling a 288×512 frame
+                  // draws it 820px wide, and "300px" fetched a blurry copy.
                   sizes={
-                    isMobile ? "300px" : "(max-width: 1200px) 100vw, 1040px"
+                    isMobile ? "820px" : "(max-width: 1200px) 100vw, 1040px"
                   }
                   placeholder="blur"
                   blurDataURL={IMAGE_BLUR_DATA_URL}
