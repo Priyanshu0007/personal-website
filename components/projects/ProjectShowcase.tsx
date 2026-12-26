@@ -13,7 +13,7 @@ import { hasWebGPU } from "@/lib/gpu/support";
 import { CardsKeyContext } from "@/components/projects/ProjectGrid";
 import { usePrefersReducedMotion } from "@/lib/hooks/usePrefersReducedMotion";
 import { trackUserAction, AnalyticsEvents } from "@/lib/analytics";
-import { CATEGORY_LABELS } from "@/utils/projects";
+import { categoryLabel } from "@/utils/projects";
 
 interface ProjectShowcaseProps {
   /** Every visible project, in a stable order: the wall's tiles. */
@@ -126,7 +126,7 @@ export default function ProjectShowcase({
           shots: shots.map((p) => ({
             url: shotUrl(p.thumbnail),
             title: p.title,
-            label: CATEGORY_LABELS[p.category],
+            label: categoryLabel(p),
           })),
           palette: readPalette(),
           lite: liteDevice(),

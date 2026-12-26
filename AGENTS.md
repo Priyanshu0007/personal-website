@@ -109,7 +109,7 @@ A personal portfolio/developer website built with **Next.js 16.5** (App Router),
 ├── utils/
 │   ├── envConfig.ts        # Centralized environment variable access
 │   ├── formatters.ts       # URL cleaning + formatDate (date-only strings format in UTC, so they don't slip a day)
-│   └── projects.ts         # CATEGORY_LABELS / PROJECT_KINDS: the one source for project category wording
+│   └── projects.ts         # categoryLabel / projectKind: the one source for project category wording; isMobileApp also spots native iOS apps (category "other" with SwiftUI in the stack), which get phone-shaped frames
 ├── public/                 # Static assets (SVGs, custom cursors, service worker)
 ├── tests/                  # All tests — see tests/README.md
 │   ├── setup/              # Global + DOM setup files (run before every test file)

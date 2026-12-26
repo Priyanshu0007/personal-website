@@ -6,7 +6,7 @@ import { ArrowUpRight, Star } from "lucide-react";
 import { trackUserAction, AnalyticsEvents } from "@/lib/analytics";
 import type { Project } from "@/types";
 import { IMAGE_BLUR_DATA_URL } from "@/utils/constants";
-import { CATEGORY_LABELS } from "@/utils/projects";
+import { categoryLabel } from "@/utils/projects";
 import { formatMonthYear } from "@/utils/formatters";
 
 interface ProjectCardProps {
@@ -97,7 +97,7 @@ export default function ProjectCard({
 
         <div className="flex flex-1 flex-col px-1 pt-6">
           <p className="meta">
-            <span>{CATEGORY_LABELS[project.category]}</span>
+            <span>{categoryLabel(project)}</span>
             <span aria-hidden="true" className="meta-sep" />
             <span>{date}</span>
           </p>

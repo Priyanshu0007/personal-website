@@ -210,6 +210,39 @@ describe("/projects/[slug]", () => {
       ).toEqual(["Home", "Projects", "Weather Now"]);
     });
 
+    it("treats a native iOS app as a phone app", async () => {
+      await testDb.reset();
+      await seedProjects(testDb.db, [
+        buildProject({
+          slug: "swift-app",
+          category: "other",
+          techStack: ["Swift", "SwiftUI"],
+          title: "Swift App",
+          thumbnail: "https://cdn.jsdelivr.net/swift-cover.png",
+        }),
+      ]);
+      try {
+        await renderServerComponent(ProjectDetailPage(params("swift-app")));
+        expect(screen.getByText("Mobile app")).toBeInTheDocument();
+        expect(screen.queryByText("Other")).not.toBeInTheDocument();
+        expect(document.querySelector(".shot-img")).toHaveClass(
+          "aspect-[9/16]"
+        );
+        const app = Array.from(
+          document.querySelectorAll('script[type="application/ld+json"]')
+        )
+          .map((s) => JSON.parse(s.textContent ?? "{}"))
+          .find((b) => b.applicationCategory);
+        expect(app).toMatchObject({
+          applicationCategory: "MobileApplication",
+          operatingSystem: "iOS",
+        });
+      } finally {
+        await testDb.reset();
+        await seedProjects(testDb.db, PROJECTS);
+      }
+    });
+
     it.each(["missing", "draft"])("404s for %s", async (slug) => {
       await expect(ProjectDetailPage(params(slug))).rejects.toSatisfy(
         isNotFoundError

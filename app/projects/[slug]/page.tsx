@@ -13,7 +13,12 @@ import PageHeader from "@/components/ui/PageHeader";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Code2, Star } from "lucide-react";
 import dynamic from "next/dynamic";
 import { IMAGE_BLUR_DATA_URL } from "@/utils/constants";
-import { CATEGORY_LABELS, PROJECT_KINDS } from "@/utils/projects";
+import {
+  categoryLabel,
+  isMobileApp,
+  isNativeIosApp,
+  projectKind,
+} from "@/utils/projects";
 import { formatMonthYear } from "@/utils/formatters";
 
 // Revalidate every hour (3600 seconds) - ISR for incremental updates
@@ -83,7 +88,7 @@ export default async function ProjectDetailPage({
   }
 
   const { prev, next } = await getAdjacentProjects(slug);
-  const isMobile = project.category === "react-native";
+  const isMobile = isMobileApp(project);
 
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
@@ -111,7 +116,7 @@ export default async function ProjectDetailPage({
   };
 
   const isSoftwareApp =
-    project.category === "react-native" ||
+    isMobile ||
     project.category === "react-js" ||
     project.category === "next-js";
 
@@ -122,12 +127,10 @@ export default async function ProjectDetailPage({
       : "CreativeWork",
     name: project.title,
     description: project.description,
-    applicationCategory:
-      project.category === "react-native"
-        ? "MobileApplication"
-        : "WebApplication",
-    operatingSystem:
-      project.category === "react-native"
+    applicationCategory: isMobile ? "MobileApplication" : "WebApplication",
+    operatingSystem: isNativeIosApp(project)
+      ? "iOS"
+      : isMobile
         ? "iOS, Android"
         : "Web, Cross-platform",
     author: {
@@ -158,7 +161,7 @@ export default async function ProjectDetailPage({
   };
 
   const facts = [
-    { label: "Type", value: CATEGORY_LABELS[project.category] },
+    { label: "Type", value: categoryLabel(project) },
     {
       label: "Date",
       value: formatMonthYear(project.createdAt),
@@ -183,7 +186,7 @@ export default async function ProjectDetailPage({
         back={<BackButton />}
         meta={
           <>
-            <span>{PROJECT_KINDS[project.category]}</span>
+            <span>{projectKind(project)}</span>
             <span aria-hidden="true" className="meta-sep" />
             <span>{formatMonthYear(project.createdAt, "long")}</span>
             {project.isFavorite && (
