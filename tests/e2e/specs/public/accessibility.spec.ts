@@ -16,6 +16,7 @@ const ROUTES = [
   "/",
   "/projects",
   "/projects/orbit-analytics",
+  "/projects/klame/privacy",
   "/blogs",
   "/blogs/rn-performance",
   "/uses",

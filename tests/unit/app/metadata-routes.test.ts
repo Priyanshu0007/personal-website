@@ -48,6 +48,7 @@ describe("app/sitemap", () => {
       `${SITE}/uses`,
       `${SITE}/resume`,
       `${SITE}/rss.xml`,
+      `${SITE}/projects/klame/privacy`,
     ]);
   });
 
@@ -116,7 +117,7 @@ describe("app/sitemap", () => {
     const urls = (await sitemap()).map((e) => e.url);
 
     expect(new Set(urls).size).toBe(urls.length);
-    expect(urls).toHaveLength(6 + 2 + 2);
+    expect(urls).toHaveLength(7 + 2 + 2);
   });
 
   it("never lists the admin area", async () => {

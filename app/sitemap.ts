@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getProjectSlugs, getPersonalData, getAllBlogs } from "@/lib/data";
+import { PRIVACY_POLICIES } from "@/utils/projects";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const personal = getPersonalData();
@@ -44,6 +45,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly",
       priority: 0.5,
     },
+    ...Object.values(PRIVACY_POLICIES).map((path) => ({
+      url: `${baseUrl}${path}`,
+      lastModified: new Date(),
+      changeFrequency: "yearly" as const,
+      priority: 0.3,
+    })),
   ];
 
   const projectPages: MetadataRoute.Sitemap = projectSlugs.map((slug) => ({
