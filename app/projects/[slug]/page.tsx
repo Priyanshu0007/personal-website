@@ -10,13 +10,21 @@ import {
 } from "@/lib/data";
 import BackButton from "@/components/ui/BackButton";
 import PageHeader from "@/components/ui/PageHeader";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Code2, Star } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Code2,
+  ShieldCheck,
+  Star,
+} from "lucide-react";
 import dynamic from "next/dynamic";
 import { IMAGE_BLUR_DATA_URL } from "@/utils/constants";
 import {
   categoryLabel,
   isMobileApp,
   isNativeIosApp,
+  PRIVACY_POLICIES,
   projectKind,
 } from "@/utils/projects";
 
@@ -88,6 +96,7 @@ export default async function ProjectDetailPage({
 
   const { prev, next } = await getAdjacentProjects(slug);
   const isMobile = isMobileApp(project);
+  const privacyPath = PRIVACY_POLICIES[slug];
 
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
@@ -193,7 +202,7 @@ export default async function ProjectDetailPage({
         title={project.title}
         lede={project.description}
         actions={
-          (project.liveUrl || project.githubUrl) && (
+          (project.liveUrl || project.githubUrl || privacyPath) && (
             <>
               {project.liveUrl && (
                 <a
@@ -220,6 +229,16 @@ export default async function ProjectDetailPage({
                   <Code2 aria-hidden="true" className="h-4 w-4" />
                   Source code
                 </a>
+              )}
+              {privacyPath && (
+                <Link
+                  href={privacyPath}
+                  id="project-privacy-link"
+                  className="btn btn-ghost"
+                >
+                  <ShieldCheck aria-hidden="true" className="h-4 w-4" />
+                  Privacy policy
+                </Link>
               )}
             </>
           )

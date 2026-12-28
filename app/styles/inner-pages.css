@@ -326,8 +326,37 @@
     font-size: clamp(1.0625rem, 1.3vw, 1.1875rem);
     line-height: 1.7;
   }
-  .prose-lite > p + p {
+  .prose-lite > * + * {
     margin-top: 1.1em;
+  }
+  .prose-lite > ul {
+    max-width: 65ch;
+    padding-left: 1.25em;
+    list-style: disc;
+    font-size: clamp(1.0625rem, 1.3vw, 1.1875rem);
+    line-height: 1.7;
+    color: var(--color-text-secondary);
+  }
+  .prose-lite li::marker {
+    color: var(--color-primary);
+  }
+  .prose-lite li + li {
+    margin-top: 0.5em;
+  }
+  .prose-lite strong {
+    font-weight: 600;
+    color: var(--color-text);
+  }
+  .prose-lite code {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+    color: var(--color-text);
+  }
+  .prose-lite a {
+    color: var(--color-primary);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    overflow-wrap: anywhere;
   }
 
   /* Previous / next */

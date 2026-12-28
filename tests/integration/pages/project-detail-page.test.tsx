@@ -136,6 +136,30 @@ describe("/projects/[slug]", () => {
       ).not.toBeInTheDocument();
     });
 
+    it("links to the privacy policy of an app that has one", async () => {
+      await testDb.reset();
+      await seedProjects(testDb.db, [
+        buildProject({ slug: "klame", liveUrl: null, githubUrl: null }),
+      ]);
+      try {
+        await renderServerComponent(ProjectDetailPage(params("klame")));
+        expect(
+          screen.getByRole("link", { name: "Privacy policy" })
+        ).toHaveAttribute("href", "/projects/klame/privacy");
+      } finally {
+        await testDb.reset();
+        await seedProjects(testDb.db, PROJECTS);
+      }
+    });
+
+    it("shows no privacy link for a project without a policy", async () => {
+      await renderServerComponent(ProjectDetailPage(params("weather")));
+
+      expect(
+        screen.queryByRole("link", { name: "Privacy policy" })
+      ).not.toBeInTheDocument();
+    });
+
     it("links to the live demo and source code", async () => {
       await renderServerComponent(ProjectDetailPage(params("weather")));
 

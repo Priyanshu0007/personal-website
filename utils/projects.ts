@@ -16,6 +16,12 @@ export const PROJECT_KINDS: Record<Project["category"], string> = {
   other: "Project",
 };
 
+/** Apps with a privacy policy on this site, by slug. App stores and Google
+ * keep these addresses, so don't move them. */
+export const PRIVACY_POLICIES: Readonly<Record<string, string>> = {
+  klame: "/projects/klame/privacy",
+};
+
 type Filed = Pick<Project, "category" | "techStack">;
 
 /** A native iOS app. The database has no category for those, so they are
